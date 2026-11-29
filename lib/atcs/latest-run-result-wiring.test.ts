@@ -7,6 +7,7 @@ const SURFACES = [
   { name: 'ATC page (editor and archived detail)', path: 'app/(app)/projects/[projectSlug]/atcs/[atcId]/page.tsx', applies: 'withLatestResult(' },
   { name: 'ATC search endpoint (workbench box, CLI)', path: 'app/api/v1/atcs/search/route.ts', applies: 'withLatestResults(' },
   { name: 'ATC read endpoint', path: 'app/api/v1/atcs/[id]/route.ts', applies: 'latestResultOf(' },
+  { name: 'ATC CSV export', path: 'app/api/v1/projects/[id]/atcs/export/route.ts', applies: 'latestResultOf(' },
 ];
 
 const CHAIN_SURFACES = [
@@ -42,5 +43,20 @@ describe('bK-2486 — a missing signed-in user is a read failure, not an empty r
 describe('bK-2486 — the tab and preview dots carry the status word', () => {
   it.each(['app/(app)/projects/[projectSlug]/project-shell.tsx', 'components/atcs/AtcPreview.tsx', 'components/tests/ChainedAtcCard.tsx'])('%s names its dot', (path) => {
     expect(readFileSync(resolve(process.cwd(), path), 'utf8')).toContain('aria-label={latestResultName(');
+  });
+});
+
+describe('bK-2771 — every write answer that carries an ATC status carries the latest Run result', () => {
+  it('the ATC edit answers (write and both no-op paths) go through one helper', () => {
+    const source = readFileSync(resolve(process.cwd(), 'app/api/v1/atcs/[id]/route.ts'), 'utf8');
+    const patch = source.slice(source.indexOf('export const PATCH'), source.indexOf('export const DELETE'));
+    expect(patch.match(/atc: data/g)).toBeNull();
+    expect(patch.match(/answerWithLatestResult\(/g)).toHaveLength(3);
+  });
+
+  it.each(['app/api/v1/tests/[id]/route.ts', 'app/api/v1/tests/[id]/tags/route.ts'])('%s overlays the chain results on its write answer', (path) => {
+    const source = readFileSync(resolve(process.cwd(), path), 'utf8');
+    const write = source.slice(source.lastIndexOf('export const P'));
+    expect(write).toContain('withChainLatestResults(');
   });
 });

@@ -7,6 +7,7 @@ import {
   fetchChainLatestResults,
   fetchLatestResults,
   latestResultOf,
+  withAtcLatestResult,
   withLatestResult,
   withLatestResults,
 } from './latest-run-result';
@@ -125,5 +126,25 @@ describe('fetchChainLatestResults (a Test chain can span Projects)', () => {
   it('throws when a read fails instead of returning a partial map', async () => {
     const { db } = fakeDb({ data: null, error: { message: 'boom' } });
     expect(await failureOf(async () => fetchChainLatestResults(db, { actorUserId: ACTOR, projectIds: [PROJECT], atcIds: ['a1'] }))).toContain('Run results cannot be read');
+  });
+});
+
+describe('withAtcLatestResult (one ATC answer)', () => {
+  const atc = { id: 'a1', project_id: PROJECT, status: 'unrun', title: 'x' };
+
+  it('reads the ATC in its own Project and replaces the stored status', async () => {
+    const { db, calls } = fakeDb({ data: [{ atc_id: 'a1', status: 'fail' }], error: null });
+    expect(await withAtcLatestResult(db, ACTOR, atc)).toEqual({ ...atc, status: 'fail' });
+    expect(calls[0].args).toMatchObject({ p_actor_user_id: ACTOR, p_project_id: PROJECT, p_atc_ids: ['a1'] });
+  });
+
+  it('answers Unrun for an ATC in no Run, whatever the stored value', async () => {
+    const { db } = fakeDb({ data: [], error: null });
+    expect((await withAtcLatestResult(db, ACTOR, { ...atc, status: 'pass' })).status).toBe('unrun');
+  });
+
+  it('throws when the read fails instead of answering the stored status', async () => {
+    const { db } = fakeDb({ data: null, error: { message: 'boom' } });
+    expect(await failureOf(async () => withAtcLatestResult(db, ACTOR, atc))).toContain('Run results cannot be read');
   });
 });

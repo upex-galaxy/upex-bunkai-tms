@@ -4,6 +4,7 @@ import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
 import { getTestExpanded, setTestTags } from '@lib/supabase/rpc';
+import { withChainLatestResults } from '@lib/tests/chain-latest-results';
 import { mapTestTagsError } from '@lib/tests/errors';
 import { TestTagsBodySchema } from '@lib/tests/validation';
 
@@ -75,7 +76,14 @@ export const PUT = withApiHandler(async (request: NextRequest, ctx) => {
     mapTestTagsError(error);
   }
 
-  return jsonResponse({ test: data }, { status: 200 });
+  let answer;
+  try {
+    answer = await withChainLatestResults(supabase, { actorUserId: principal.userId, testId }, data as unknown as { atcs: { id: string, status: string }[] });
+  }
+  catch (readError) {
+    throw new ApiError('internal_error', (readError as Error).message);
+  }
+  return jsonResponse({ test: answer }, { status: 200 });
 }, { auth: 'required', requires: ['atc:write'] });
 
 function extractTestId(request: NextRequest): string {

@@ -5,6 +5,7 @@ import { fetchChainLatestResults, withLatestResults } from '@lib/atcs/latest-run
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
 import { archiveTest, getTestExpanded, renameTest } from '@lib/supabase/rpc';
+import { withChainLatestResults } from '@lib/tests/chain-latest-results';
 import { mapTestRpcError } from '@lib/tests/errors';
 import { fetchTestChainProjectIds } from '@lib/tests/project-scope';
 import { TEST_TITLE_MAX, TestRenameBodySchema, testTitleFault } from '@lib/tests/validation';
@@ -85,7 +86,8 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'X-If-Match must be a decimal integer version.');
   }
 
-  const { data, error } = await renameTest(createAdminClient(), {
+  const supabase = createAdminClient();
+  const { data, error } = await renameTest(supabase, {
     actorUserId: principal.userId,
     testId,
     title: body.title.trim(),
@@ -94,8 +96,15 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   if (error) {
     mapTestRpcError(error);
   }
-  const { changed, ...test } = data as unknown as Record<string, unknown> & { changed: boolean };
-  return jsonResponse({ test, changed }, { status: 200 });
+  const { changed, ...test } = data as unknown as { changed: boolean, atcs: { id: string, status: string }[] };
+  let answer;
+  try {
+    answer = await withChainLatestResults(supabase, { actorUserId: principal.userId, testId }, test);
+  }
+  catch (readError) {
+    throw new ApiError('internal_error', (readError as Error).message);
+  }
+  return jsonResponse({ test: answer, changed }, { status: 200 });
 }, { auth: 'required', requires: ['atc:write'] });
 
 // DELETE /api/v1/tests/{id} — archive one Test (BK-596, the published
