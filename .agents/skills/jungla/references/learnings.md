@@ -307,7 +307,8 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 
 ## 2026-11-28 · Following the "from the code" findings pays off
 - Each worker was asked for follow-ups and each shift-left reported what it noticed from reading code. One morning of that chain turned a QA race (BK-2703) into BK-2704, and a refinement note (BK-2098) into BK-2708, BK-2709 and BK-2710. All but the last were reproduced and closed the same day. Brief shape: "confirm it, report one line of evidence, do not fix it here".
-- Delivery shape of the day: six Orca workers, one at a time, 35 to 95 minutes each, ten pull requests, three migrations. Dispatching a queued follow-up as soon as the worker slot freed kept it busy until 13:36.
+- Delivery shape of the day: five Orca workers, one at a time, 35 to 95 minutes each, nine pull requests (#425 to #433), three migrations. Dispatching a queued follow-up as soon as the worker slot freed kept it busy until 13:36.
+- I wrote the day's PR and worker counts from memory in this file and in the close post, and both were wrong. Count them from `git log --merges` and `state.json` in the same call that writes the report.
 
 ## 2026-11-28 · Smaller traps
 - `orca orchestration reply` takes no `--terminal` (`check` does): use `reply --id <msg> --body-file <file> --run <run> --from <handle>`.
