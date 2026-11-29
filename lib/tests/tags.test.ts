@@ -51,12 +51,15 @@ function service() {
 type Db = ReturnType<typeof service>;
 
 async function loadFixtures(db: Db) {
-  const { data: tests, error: te } = await db.from('tests').select('id, workspace_id, version, tags');
+  const { data: liveWorkspaces, error: we } = await db.from('workspaces').select('id').is('deleted_at', null);
+  if (we) { throw we; }
+  const live = new Set((liveWorkspaces ?? []).map(w => w.id as string));
+  const { data: tests, error: te } = await db.from('tests').select('id, workspace_id, version, tags').is('archived_at', null);
   if (te) { throw te; }
   const { data: members, error: me } = await db.from('workspace_members').select('user_id, workspace_id, role, status');
   if (me) { throw me; }
   const activeMembers = ((members ?? []) as MemberRow[]).filter(m => m.status === 'active');
-  return { tests: (tests ?? []) as TestRow[], activeMembers };
+  return { tests: ((tests ?? []) as TestRow[]).filter(t => live.has(t.workspace_id)), activeMembers };
 }
 
 // A (test, writer-actor) where the actor can write the Test's workspace.
@@ -113,7 +116,8 @@ describeOrSkip('BK-33 — bunkai_filter_tests_by_tag', () => {
 
     const since = new Date().toISOString();
     const probe = `bk33probe${Date.now()}`;
-    await db.rpc(SET_RPC, { p_actor_user_id: pick.userId, p_test_id: pick.test.id, p_if_match: null, p_tags: [probe] });
+    const set = await db.rpc(SET_RPC, { p_actor_user_id: pick.userId, p_test_id: pick.test.id, p_if_match: null, p_tags: [probe] });
+    expect(set.error).toBeNull();
 
     const { data, error } = await db.rpc(FILTER_RPC, { p_actor_user_id: pick.userId, p_tag: probe });
     expect(error).toBeNull();
@@ -160,7 +164,8 @@ describeOrSkip('BK-33 — bunkai_filter_tests_by_tag', () => {
 
     const since = new Date().toISOString();
     const probe = `bk742probe${Date.now()}`;
-    await db.rpc(SET_RPC, { p_actor_user_id: pick.userId, p_test_id: pick.test.id, p_if_match: null, p_tags: [probe] });
+    const set = await db.rpc(SET_RPC, { p_actor_user_id: pick.userId, p_test_id: pick.test.id, p_if_match: null, p_tags: [probe] });
+    expect(set.error).toBeNull();
 
     // One matching Test: limit 1 is exactly the last page.
     const one = await db.rpc(FILTER_RPC, { p_actor_user_id: pick.userId, p_tag: probe, p_limit: 1 });
