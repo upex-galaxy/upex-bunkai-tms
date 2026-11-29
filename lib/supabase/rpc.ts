@@ -873,6 +873,24 @@ export async function listWorkspaceBugsRpc(supabase: Client, args: ListWorkspace
   });
 }
 
+// BK-2486 — the latest Run result of the Project's ATCs (0148), derived from Run
+// history. `atcIds` omitted reads every live ATC of the Project; a list reads
+// exactly those. Returns a jsonb array `[{ atc_id, status }]`; an ATC in no Run
+// is absent.
+export interface AtcLatestResultsArgs {
+  actorUserId: string
+  projectId: string
+  atcIds?: string[] | null
+}
+
+export async function atcLatestResults(supabase: Client, args: AtcLatestResultsArgs) {
+  return supabase.rpc('bunkai_atc_latest_results', {
+    p_actor_user_id: args.actorUserId,
+    p_project_id: args.projectId,
+    p_atc_ids: args.atcIds ?? undefined,
+  });
+}
+
 // BK-46 — whole-project coverage rollup (untested ACs / not-run filter /
 // fully-covered modules). Same explicit-actor contract; the SECURITY DEFINER
 // RPC resolves the Project's workspace and gates the actor's active
