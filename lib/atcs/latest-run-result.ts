@@ -58,6 +58,11 @@ export function withLatestResult<T extends { id: string, status: string }>(row: 
   return { ...row, status: latestResultOf(results, row.id) };
 }
 
+export async function withAtcLatestResult<T extends { id: string, project_id: string, status: string }>(db: Db, actorUserId: string, atc: T): Promise<T> {
+  const results = await fetchLatestResults(db, { actorUserId, projectId: atc.project_id, atcIds: [atc.id] });
+  return withLatestResult(atc, results);
+}
+
 export function withLatestResults<T extends { id: string, status: string }>(rows: readonly T[], results: LatestResults): T[] {
   return rows.map(row => withLatestResult(row, results));
 }

@@ -2173,7 +2173,8 @@
           },
           "status": {
             "type": "string",
-            "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"]
+            "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"],
+            "description": "The ATC's latest Run result, the value the workbench shows: `unrun` when no Run holds the ATC. Never the stored column, which has no writer."
           },
           "tags": {
             "type": "array",
@@ -7719,7 +7720,8 @@
             "description": "Set when this chain step points at an archived ATC (BK-571). The step stays in the chain."
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "description": "The ATC's latest Run result (`pass`, `fail`, `blocked`, `skipped`, `running`, `unrun`), the value the workbench shows. Never the stored column, which has no writer."
           },
           "steps": {
             "type": "array",
@@ -11560,7 +11562,8 @@
                         },
                         "status": {
                           "type": "string",
-                          "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"]
+                          "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"],
+                          "description": "The ATC's latest Run result, the value the workbench shows: `unrun` when no Run holds the ATC. Never the stored column, which has no writer."
                         },
                         "tags": {
                           "type": "array",
@@ -15122,7 +15125,7 @@
       "get": {
         "tags": ["ATCs"],
         "summary": "Export a Project's whole ATC library as a CSV file",
-        "description": "Bearer `atc:read` (or cookie session). Columns, fixed order: ATC ID, Slug, Title, Module, Layer, Tags, Status. Multiple Tags for one ATC join into a single cell with `; ` (semicolon-space). Any cell containing a comma, a double quote, or a line break is RFC4180-quoted, with embedded double quotes doubled. A cell whose content starts with `=`, `+`, `-`, `@`, a tab, or a CR is prefixed with a literal `'` before that escaping, to neutralize spreadsheet formula injection (OWASP guidance). The body is prefixed with a UTF-8 BOM so non-ASCII Title/Tag content renders correctly in Windows Excel. A Project with zero ATCs returns a header-only CSV (200, never an error). No row cap: every non-archived ATC is included regardless of library size.",
+        "description": "Bearer `atc:read` (or cookie session). Columns, fixed order: ATC ID, Slug, Title, Module, Layer, Tags, Status. Status is the ATC's latest Run result (`pass`, `fail`, `blocked`, `skipped`, `running`, `unrun`), the value the workbench shows. Multiple Tags for one ATC join into a single cell with `; ` (semicolon-space). Any cell containing a comma, a double quote, or a line break is RFC4180-quoted, with embedded double quotes doubled. A cell whose content starts with `=`, `+`, `-`, `@`, a tab, or a CR is prefixed with a literal `'` before that escaping, to neutralize spreadsheet formula injection (OWASP guidance). The body is prefixed with a UTF-8 BOM so non-ASCII Title/Tag content renders correctly in Windows Excel. A Project with zero ATCs returns a header-only CSV (200, never an error). No row cap: every non-archived ATC is included regardless of library size.",
         "security": [
           {
             "cookieAuth": []

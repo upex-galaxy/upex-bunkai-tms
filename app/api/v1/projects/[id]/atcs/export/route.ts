@@ -4,6 +4,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, withApiHandler } from '@lib/api/handler';
 import { atcsExportFilename, renderAtcsCsv, withUtf8Bom } from '@lib/atcs/csv-export';
 import { fetchAllPages } from '@lib/atcs/export-query';
+import { fetchLatestResults, latestResultOf } from '@lib/atcs/latest-run-result';
 import { NextResponse } from 'next/server';
 
 interface ModuleSourceRow {
@@ -18,7 +19,6 @@ interface AtcSourceRow {
   module_id: string
   layer: string
   tags: string[] | null
-  status: string
 }
 
 // GET /api/v1/projects/{id}/atcs/export — a Project's whole ATC library as an
@@ -31,7 +31,7 @@ interface AtcSourceRow {
 // to completion; a buffered (not streamed) response is still sufficient for
 // an occasional, human-triggered audit pull.
 //
-// No RPC, no migration (story constraint). Uses `principal.db`, the
+// No migration (story constraint). Reads go through `principal.db`, the
 // RLS-scoped impersonating client ADR-0001 gives both cookie and Bearer PAT
 // callers — same non-RPC shape as `modules/[id]/route.ts` DELETE's
 // `assertActiveModule`: read the Project by id through the RLS-scoped client,
@@ -47,7 +47,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Project id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   const { data: project, error: projectError } = await db
     .from('projects')
@@ -67,7 +67,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
   // first ATC pointing at one of them trips the hard throw below — turning a
   // silent truncation into a permanent 500 for that Project. `.order('id')`
   // is what makes the offset windows stable across pages.
-  const [modules, atcs] = await Promise.all([
+  const [modules, atcs, results] = await Promise.all([
     fetchAllPages<ModuleSourceRow>(async (offset, limit) => {
       const { data, error } = await db
         .from('modules')
@@ -80,12 +80,15 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     fetchAllPages<AtcSourceRow>(async (offset, limit) => {
       const { data, error } = await db
         .from('atcs')
-        .select('id, slug, title, module_id, layer, tags, status')
+        .select('id, slug, title, module_id, layer, tags')
         .eq('project_id', projectId)
         .is('archived_at', null)
         .order('id', { ascending: true })
         .range(offset, offset + limit - 1);
       return { data, error };
+    }),
+    fetchLatestResults(db, { actorUserId: principal.userId, projectId }).catch((readError: Error) => {
+      throw new ApiError('internal_error', readError.message);
     }),
   ]);
 
@@ -106,7 +109,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
       module_path: modulePath,
       layer: a.layer,
       tags: a.tags ?? [],
-      status: a.status,
+      status: latestResultOf(results, a.id),
     };
   });
 

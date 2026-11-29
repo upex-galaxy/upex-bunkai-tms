@@ -1,9 +1,10 @@
+import type { LatestResults } from '@lib/atcs/latest-run-result';
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { mapAtcRpcError } from '@lib/atcs/errors';
 import { parseAtcExpand } from '@lib/atcs/expand';
-import { fetchLatestResults, latestResultOf } from '@lib/atcs/latest-run-result';
+import { fetchLatestResults, latestResultOf, withAtcLatestResult, withLatestResult } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { sanitizeAtcAssertions, sanitizeAtcSteps } from '@lib/atcs/sanitize';
 import { AtcUpdateBodySchema, stepPositionsError } from '@lib/atcs/validation';
@@ -27,6 +28,13 @@ import { archiveAtc, atcUsage, getAtc, updateAtc } from '@lib/supabase/rpc';
 
 interface AtcReturn {
   version: number
+}
+
+interface AtcAnswer {
+  id: string
+  project_id: string
+  status: string
+  [key: string]: unknown
 }
 
 // GET /api/v1/atcs/{id} — read one ATC (BK-595). Routes through the same
@@ -127,7 +135,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
       mapAtcRpcError(error);
     }
     return jsonResponse(
-      { atc: data, version: (data as unknown as AtcReturn).version, affected_test_count: 0 },
+      { atc: await answerWithLatestResult(supabase, principal.userId, data), version: (data as unknown as AtcReturn).version, affected_test_count: 0 },
       { status: 200 },
     );
   }
@@ -145,7 +153,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
       mapAtcRpcError(error);
     }
     return jsonResponse(
-      { atc: data, version: (data as unknown as AtcReturn).version, affected_test_count: 0 },
+      { atc: await answerWithLatestResult(supabase, principal.userId, data), version: (data as unknown as AtcReturn).version, affected_test_count: 0 },
       { status: 200 },
     );
   }
@@ -167,6 +175,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   }
   const ifMatch = precondition.version;
 
+  const before = await readAtcLatestResults(supabase, principal.userId, atcId).catch(() => null);
   const { data, error } = await updateAtc(supabase, {
     actorUserId: principal.userId,
     atcId,
@@ -207,7 +216,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
 
   return jsonResponse(
     {
-      atc: data,
+      atc: await answerWithLatestResult(supabase, principal.userId, data, before),
       version: (data as unknown as AtcReturn).version,
       affected_test_count: affectedTestCount,
       affected_archived_test_count: affectedArchivedTestCount,
@@ -233,6 +242,26 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
   }
   return new Response(null, { status: 204 });
 }, { auth: 'required', requires: ['atc:write'] });
+
+async function readAtcLatestResults(supabase: ReturnType<typeof createAdminClient>, actorUserId: string, atcId: string): Promise<LatestResults> {
+  const { data, error } = await supabase.from('atcs').select('project_id').eq('id', atcId).maybeSingle();
+  if (error || !data) {
+    throw new Error(error?.message ?? 'ATC not found.');
+  }
+  return fetchLatestResults(supabase, { actorUserId, projectId: data.project_id, atcIds: [atcId] });
+}
+
+async function answerWithLatestResult(supabase: ReturnType<typeof createAdminClient>, actorUserId: string, data: unknown, before: LatestResults | null = null): Promise<AtcAnswer> {
+  if (before) {
+    return withLatestResult(data as AtcAnswer, before);
+  }
+  try {
+    return await withAtcLatestResult(supabase, actorUserId, data as AtcAnswer);
+  }
+  catch (readError) {
+    throw new ApiError('internal_error', (readError as Error).message);
+  }
+}
 
 function extractAtcId(request: NextRequest): string {
   const segments = new URL(request.url).pathname.split('/').filter(Boolean);

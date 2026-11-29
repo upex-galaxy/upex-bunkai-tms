@@ -45,7 +45,7 @@ const AtcSchema = z
     technique: z.enum(ATC_TECHNIQUES_ENUM).nullable().describe('BK-399 — test-design technique that produced this ATC. `null` means "not specified"; it is never defaulted to a real value.'),
     priority: z.enum(ATC_PRIORITIES_ENUM).nullable().describe('BK-399 — ATC priority (distinct from Bug severity). `null` means "not specified".'),
     version: z.number().int().describe('Monotonic per ATC. Starts at 1, +1 per edit.'),
-    status: z.enum(['pass', 'fail', 'blocked', 'skipped', 'running', 'unrun']),
+    status: z.enum(['pass', 'fail', 'blocked', 'skipped', 'running', 'unrun']).describe('The ATC\'s latest Run result, the value the workbench shows: `unrun` when no Run holds the ATC. Never the stored column, which has no writer.'),
     tags: z.array(z.string()),
     created_at: z.string().datetime(),
     updated_at: z.string().datetime(),
