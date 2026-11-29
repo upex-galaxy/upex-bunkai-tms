@@ -1,4 +1,5 @@
 import type { ChainedAtc } from '@components/tests/TestDetailView';
+import { latestResultName } from '@lib/atcs/status-label';
 import { shortSlug } from '@lib/utils';
 import { ArrowUpRight, GitBranch } from 'lucide-react';
 import Link from 'next/link';
@@ -6,9 +7,9 @@ import Link from 'next/link';
 // BK-32 — one expanded ATC inside the Test chain. Read-only projection: the
 // header mirrors the ATCDetail "Used by" chain-row anatomy (project.jsx:528-546),
 // steps use the ATCDetail ordered-`<ol>` anatomy (:476-501), assertions the
-// stacked `<code>` anatomy (:502-518) — neutral styling, NO pass/fail color
-// (no Runs exist, §7 data-model gate). NO chevron-to-collapse, NO mutation
-// controls. The header links out to the ATC's own page (navigation, read-only).
+// stacked `<code>` anatomy (:502-518). The header dot is the ATC's latest Run
+// result (BK-2486). NO chevron-to-collapse, NO mutation controls. The header
+// links out to the ATC's own page (navigation, read-only).
 
 interface ChainedAtcCardProps {
   atc: ChainedAtc
@@ -53,7 +54,7 @@ export function ChainedAtcCard({ atc, projectSlug }: ChainedAtcCardProps) {
             className="shrink-0 text-fg-4 opacity-0 transition-opacity group-hover:opacity-100"
           />
         </Link>
-        <span className="dot shrink-0" data-status="unrun" />
+        <span className="dot shrink-0" data-status={atc.status} role="img" aria-label={latestResultName(atc.status)} title={latestResultName(atc.status)} />
       </div>
 
       {/* steps section */}

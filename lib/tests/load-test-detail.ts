@@ -1,5 +1,6 @@
 import type { ExpandedTest } from '@components/tests/TestDetailView';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
+import { fetchChainLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { readProjectReadOnly } from '@lib/billing/project-read-only-state';
 import { getTestExpanded } from '@lib/supabase/rpc';
 import { createClient } from '@lib/supabase/server';
@@ -76,7 +77,7 @@ export const loadTestDetail = cache(async (projectSlug: string, testId: string):
   });
   if (error || !data) { notFound(); }
 
-  const test = data as unknown as ExpandedTest;
+  const storedTest = data as unknown as ExpandedTest;
 
   // The self-row select is permitted by `workspace_members_select_self_or_admin`;
   // viewers fall through to the read-only chain (no drag handles). The RPC's own
@@ -108,7 +109,15 @@ export const loadTestDetail = cache(async (projectSlug: string, testId: string):
   const chainProjectIds = await fetchTestChainProjectIds(supabase, testId);
   if (!isTestChainInProject(chainProjectIds, project.id)) { notFound(); }
 
-  const readOnly = await readProjectReadOnly(activeWorkspaceId, project.id);
+  const [latestResults, readOnly] = await Promise.all([
+    fetchChainLatestResults(supabase, {
+      actorUserId: user.id,
+      projectIds: chainProjectIds,
+      atcIds: storedTest.atcs.map(atc => atc.id),
+    }),
+    readProjectReadOnly(activeWorkspaceId, project.id),
+  ]);
+  const test: ExpandedTest = { ...storedTest, atcs: withLatestResults(storedTest.atcs, latestResults) };
 
   const { data: envRows } = await supabase
     .from('project_environments')
