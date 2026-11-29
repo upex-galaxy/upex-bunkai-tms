@@ -287,6 +287,29 @@ describe('the confirmation and the outcome', () => {
     expect(document.activeElement).toBe(byId(container, 'tests-select-all'));
   });
 
+  test('S18, E35: when the refreshed filter empties the list, focus moves on to the toolbar tag box', async () => {
+    const tagBox = document.createElement('input');
+    tagBox.setAttribute('data-testid', 'test-tag-filter');
+    document.body.appendChild(tagBox);
+    workbench.filteredTestIds = ['t1', 't2'];
+    workbench.testTagFilter = 'smoke';
+    workbench.tagInput = 'smoke';
+    respond = body => json(report([['t1', 'changed', null], ['t2', 'changed', null]], body.dry_run === true));
+    const { container, rerender } = mount();
+    click(byId(container, 'tests-select-all'));
+    await review(container, 'smoke');
+    click(byId(container, 'tests-bulk-apply'));
+    await flush();
+    expect(document.activeElement).toBe(byId(container, 'tests-select-all'));
+
+    workbench.filteredTestIds = [];
+    rerender();
+    expect(byId(container, 'tests-list-no-match')).not.toBeNull();
+    expect(document.activeElement).toBe(tagBox);
+    tagBox.remove();
+    workbench.tagInput = '';
+  });
+
   test('S19, S20: with refusals the report stays until Done, then only the refused Tests stay selected', async () => {
     respond = body => json(report([['t1', 'changed', null], ['t2', 'refused', 'tags_limit_exceeded'], ['t3', 'refused', 'archived']], body.dry_run === true));
     const { container, rerender } = mount();

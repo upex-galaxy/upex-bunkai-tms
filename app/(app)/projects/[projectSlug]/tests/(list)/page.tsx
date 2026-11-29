@@ -80,17 +80,27 @@ function TestsListScreen() {
   const [bulkChange, setBulkChange] = useState<TestBulkChange | null>(null);
   const names = useMemo(() => new Map(tests.map(t => [t.id, t.title])), [tests]);
 
-  // The bar's buttons unmount with it: focus goes to a stable target, never the body.
+  // The bar's buttons unmount with it, and the refreshed filter can unmount the
+  // table next: focus follows to a stable target until that view change lands.
   const previousCount = useRef(selection.count);
+  const previousViewState = useRef(viewState);
+  const focusPending = useRef(false);
   useEffect(() => {
+    const barGone = previousCount.current > 0 && selection.count === 0;
+    const viewChanged = previousViewState.current !== viewState;
+    previousCount.current = selection.count;
+    previousViewState.current = viewState;
+    if (barGone) { focusPending.current = true; }
+    if (selection.count > 0) { focusPending.current = false; }
+    if (!focusPending.current) { return; }
     const lostFocus = document.activeElement === null || document.activeElement === document.body;
-    if (previousCount.current > 0 && selection.count === 0 && lostFocus) {
+    if (lostFocus) {
       const target = document.querySelector<HTMLElement>('[data-testid="tests-select-all"]')
         ?? document.querySelector<HTMLElement>('[data-testid="test-tag-filter"]');
       target?.focus();
     }
-    previousCount.current = selection.count;
-  }, [selection.count]);
+    if (viewChanged && !barGone) { focusPending.current = false; }
+  }, [selection.count, viewState]);
 
   const onBulkFinished = (report: TestBulkEditReport | null) => {
     setBulkChange(null);
