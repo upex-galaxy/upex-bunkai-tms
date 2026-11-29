@@ -2,10 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
-// BK-2486 — the stored `atcs.status` has no writer, so every server entry that
-// hands an ATC's status to the workbench must replace it with the latest Run
-// result. A source scan, like `route-forwarding.test.ts`: no database, no mocks.
-
 const SURFACES = [
   { name: 'project layout (explorer tree, chips, Table, Mind map, tabs)', path: 'app/(app)/projects/[projectSlug]/layout.tsx', applies: 'withLatestResults(' },
   { name: 'ATC page (editor and archived detail)', path: 'app/(app)/projects/[projectSlug]/atcs/[atcId]/page.tsx', applies: 'withLatestResult(' },
@@ -17,5 +13,19 @@ describe('bK-2486 — every surface that shows an ATC status reads the latest Ru
     const source = readFileSync(resolve(process.cwd(), path), 'utf8');
     expect(source).toContain('fetchLatestResults(');
     expect(source).toContain(applies);
+  });
+});
+
+describe('bK-2486 — a missing signed-in user is a read failure, not an empty result', () => {
+  it('the layout throws instead of returning an empty map', () => {
+    const source = readFileSync(resolve(process.cwd(), 'app/(app)/projects/[projectSlug]/layout.tsx'), 'utf8');
+    expect(source).toContain('if (!user) { throw new Error(');
+    expect(source).not.toContain('new Map<string, AtcStatus>()');
+  });
+});
+
+describe('bK-2486 — the tab and preview dots carry the status word', () => {
+  it.each(['app/(app)/projects/[projectSlug]/project-shell.tsx', 'components/atcs/AtcPreview.tsx'])('%s names its dot', (path) => {
+    expect(readFileSync(resolve(process.cwd(), path), 'utf8')).toContain('aria-label={latestResultName(');
   });
 });

@@ -3,6 +3,7 @@
 import type { AcceptanceCriterion, AtcLayer, AtcPriority, AtcStatus, AtcTechnique, AtcUsageReport, UserStory } from '@lib/types';
 import { parseAssertionsYaml, parseStepsMarkdown } from '@lib/atc-parse';
 import { ATC_UNSPECIFIED_LABEL } from '@lib/atcs/list-filters';
+import { latestResultName } from '@lib/atcs/status-label';
 import { atcUsageLabel, formatPositions } from '@lib/atcs/usage';
 import { Check, ListChecks, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -80,7 +81,7 @@ export function AtcPreview({
               {draft
                 ? <span className="status-chip" data-status="skipped">draft</span>
                 : status
-                  ? <span className="dot" data-status={status} />
+                  ? <span className="dot" data-status={status} role="img" aria-label={latestResultName(status)} title={latestResultName(status)} />
                   : null}
               {breadcrumb.length > 0 && (
                 <span className="truncate font-mono text-2xs text-fg-4">

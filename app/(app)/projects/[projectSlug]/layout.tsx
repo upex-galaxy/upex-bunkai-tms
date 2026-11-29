@@ -1,5 +1,4 @@
 import type { ReadOnlyAudience } from '@components/billing/ReadOnlyProjectNotice';
-import type { AtcStatus } from '@lib/types';
 import type { ReactNode } from 'react';
 import type { ExplorerEnvironmentItem, ExplorerTestItem } from './project-explorer';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
@@ -130,11 +129,8 @@ export default async function ProjectLayout({ children, params }: LayoutProps) {
     return data;
   };
 
-  // BK-2486 — the stored `atcs.status` has no writer, so the explorer, the Table
-  // and the Mind map read each ATC's latest Run result instead. One call covers
-  // every live ATC of the Project; a failed read throws, it never reads as Unrun.
   const loadLatestResults = async () => {
-    if (!user) { return new Map<string, AtcStatus>(); }
+    if (!user) { throw new Error('Run results cannot be read: no signed-in user'); }
     return fetchLatestResults(supabase, { actorUserId: user.id, projectId: project.id });
   };
 
