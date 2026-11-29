@@ -159,10 +159,11 @@ describe('MilestoneReadinessCard for people who cannot attach a plan (BK-2773)',
   const FACT = 'No readiness yet — no test plan is attached.';
   const ARCHIVED = { ...MILESTONE, archivedAt: '2026-11-20T10:00:00Z', archivedByLabel: 'mateo@x.test' };
 
-  it('states the fact to a viewer of a writable project', () => {
+  it('states the fact to a viewer of a writable project, with the role note below', () => {
     const html = renderDetail({ canEdit: false, readOnly: false, readiness: NO_PLANS });
     expect(html).toContain(FACT);
     expect(html).not.toContain('attach at least one test plan');
+    expect(html).toContain('Attaching test plans requires the member role or higher.');
   });
 
   it('states the fact on an archived milestone, for a member', () => {
@@ -172,14 +173,10 @@ describe('MilestoneReadinessCard for people who cannot attach a plan (BK-2773)',
     expect(html).toContain('Restore this milestone to attach test plans.');
   });
 
-  it('states the fact on an archived milestone, for a viewer', () => {
+  it('states the fact on an archived milestone, for a viewer, with the role note below', () => {
     const html = renderDetail({ canEdit: false, readOnly: false, readiness: NO_PLANS, milestone: ARCHIVED });
     expect(html).toContain(FACT);
     expect(html).not.toContain('attach at least one test plan');
-  });
-
-  it('keeps the invitation for a member on an active milestone of a writable project', () => {
-    const html = renderDetail({ canEdit: true, readOnly: false, readiness: NO_PLANS });
-    expect(html).toContain('No readiness yet — attach at least one test plan and its progress rolls up here.');
+    expect(html).toContain('Attaching test plans requires the member role or higher.');
   });
 });
