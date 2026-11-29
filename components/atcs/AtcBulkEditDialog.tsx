@@ -31,9 +31,7 @@ export interface AtcBulkEditDialogProps {
   onFinished: (report: BulkEditReport | null) => void
   onCancel: () => void
   onSubmittingChange?: (submitting: boolean) => void
-  // Called when the outcome report is on screen with refusals, so the overlay can
-  // treat Esc or a click outside like Done (the selection narrows to the refused).
-  onReportShown?: (report: BulkEditReport) => void
+  onSettled?: (report: BulkEditReport | null) => void
 }
 
 type Failure
@@ -70,7 +68,7 @@ export function AtcBulkEditDialog({
   onFinished,
   onCancel,
   onSubmittingChange,
-  onReportShown,
+  onSettled,
 }: AtcBulkEditDialogProps) {
   const [phase, setPhase] = useState<Phase>({ kind: 'previewing' });
   const applyingRef = useRef(false);
@@ -107,12 +105,19 @@ export function AtcBulkEditDialog({
     onSubmittingChange?.(true);
 
     const result = await runBulkEdit(requestRef.current, { dryRun: false });
-    applyingRef.current = false;
-    onSubmittingChange?.(false);
+    // Dismissable again only once the outcome is recorded, so Esc is never Cancel.
+    const finish = () => {
+      applyingRef.current = false;
+      onSubmittingChange?.(false);
+    };
 
     if (!result.ok) {
       // No answer: the write may have happened, so the list must be refreshed.
-      if (result.kind === 'unknown') { await revalidateAfterAtcBulkEdit().catch(() => {}); }
+      if (result.kind === 'unknown') {
+        await revalidateAfterAtcBulkEdit().catch(() => {});
+        onSettled?.(null);
+      }
+      finish();
       setPhase({
         kind: 'failed',
         failure: result.kind === 'rejected'
@@ -126,6 +131,7 @@ export function AtcBulkEditDialog({
     await revalidateAfterAtcBulkEdit().catch(() => {});
     const { report } = result;
     if (report.refused === 0) {
+      finish();
       toast.success(
         report.changed === 0
           ? `Nothing to change: ${pluralAtcs(report.unchanged)} already as requested.`
@@ -134,9 +140,10 @@ export function AtcBulkEditDialog({
       onFinished(report);
       return;
     }
-    onReportShown?.(report);
+    onSettled?.(report);
+    finish();
     setPhase({ kind: 'done', report });
-  }, [onFinished, onSubmittingChange, onReportShown]);
+  }, [onFinished, onSubmittingChange, onSettled]);
 
   const changeText = describeBulkChange(change, moduleLabel);
 
@@ -341,20 +348,16 @@ function ReportBlock({ report, mode }: { report: BulkEditReport, mode: 'preview'
   );
 }
 
-// The overlay grammar every explorer dialog uses (fixed scrim, click-outside
-// closes, panel stops propagation). `useModalDismiss` adds Escape and the focus
-// trap. While the write is in flight nothing dismisses it: it would read as
-// cancelled while the write completes (E5).
-export function AtcBulkEditOverlay(props: Omit<AtcBulkEditDialogProps, 'onSubmittingChange' | 'onReportShown'>) {
+// Once a write has an outcome, closing from outside counts as Done or Refresh.
+export function AtcBulkEditOverlay(props: Omit<AtcBulkEditDialogProps, 'onSubmittingChange' | 'onSettled'>) {
   const { onCancel, onFinished } = props;
   const panelRef = useRef<HTMLDivElement>(null);
   const submittingRef = useRef(false);
-  // The report a partial failure left on screen: closing from outside is Done.
-  const reportRef = useRef<BulkEditReport | null>(null);
+  const settledRef = useRef<{ report: BulkEditReport | null } | null>(null);
 
   const requestClose = useCallback(() => {
     if (submittingRef.current) { return; }
-    if (reportRef.current) { onFinished(reportRef.current); }
+    if (settledRef.current) { onFinished(settledRef.current.report); }
     else { onCancel(); }
   }, [onCancel, onFinished]);
 
@@ -369,7 +372,7 @@ export function AtcBulkEditOverlay(props: Omit<AtcBulkEditDialogProps, 'onSubmit
   }, []);
 
   const onSubmittingChange = useCallback((submitting: boolean) => { submittingRef.current = submitting; }, []);
-  const onReportShown = useCallback((report: BulkEditReport) => { reportRef.current = report; }, []);
+  const onSettled = useCallback((report: BulkEditReport | null) => { settledRef.current = { report }; }, []);
 
   return (
     <div
@@ -378,7 +381,7 @@ export function AtcBulkEditOverlay(props: Omit<AtcBulkEditDialogProps, 'onSubmit
       onClick={requestClose}
     >
       <div ref={panelRef} className="w-full max-w-[460px]" onClick={e => e.stopPropagation()}>
-        <AtcBulkEditDialog {...props} onSubmittingChange={onSubmittingChange} onReportShown={onReportShown} />
+        <AtcBulkEditDialog {...props} onSubmittingChange={onSubmittingChange} onSettled={onSettled} />
       </div>
     </div>
   );

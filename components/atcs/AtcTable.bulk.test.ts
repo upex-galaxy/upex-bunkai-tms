@@ -20,9 +20,10 @@ void mock.module('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string, children?: unknown }) => createElementLater('a', { href, ...rest }, children),
 }));
 void mock.module('sonner', () => ({ toast: { success: () => {}, error: () => {} } }));
+let revalidateGate: Promise<void> = Promise.resolve();
 void mock.module('@app/(app)/atcs/actions', () => ({
   revalidateAfterArchiveChange: async () => {},
-  revalidateAfterAtcBulkEdit: async () => {},
+  revalidateAfterAtcBulkEdit: async () => { await revalidateGate; },
 }));
 
 const workbench = {
@@ -126,6 +127,7 @@ function report(outcomes: Array<[string, 'changed' | 'unchanged' | 'refused', st
 }
 
 beforeEach(() => {
+  revalidateGate = Promise.resolve();
   bodies = [];
   refreshes = 0;
   workbench.canCreate = true;
@@ -266,10 +268,49 @@ describe('the bulk bar and the confirmation', () => {
     expect(byId(container, 'atc-selection-count')?.textContent).toBe('1 selected');
   });
 
+  test('Escape while the answered write is still being recorded does not close the dialog', async () => {
+    let release: () => void = () => {};
+    revalidateGate = new Promise<void>((resolve) => { release = resolve; });
+    respond = body => json(report([['atc-1', 'changed', null], ['atc-2', 'refused', 'stale_version']], body.dry_run === true));
+    const { container } = mount(FOUR);
+    click(all(container, 'atc-row-select')[0]);
+    click(all(container, 'atc-row-select')[1]);
+    choose(byId(container, 'atc-bulk-field'), 'layer');
+    choose(byId(container, 'atc-bulk-layer'), 'API');
+    click(byId(container, 'atc-bulk-review'));
+    await flush();
+    click(byId(container, 'atc-bulk-apply'));
+    await flush();
+    act(() => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(byId(container, 'atc-bulk-modal')).not.toBeNull();
+    release();
+    await flush();
+    expect(byId(container, 'atc-bulk-result')).not.toBeNull();
+  });
+
+  test('Escape after an unanswered write is Refresh, never Cancel', async () => {
+    respond = body => (body.dry_run === true
+      ? json(report([['atc-1', 'changed', null]], true))
+      : json({ error: { code: 'internal_error', message: 'Lost.' } }, 500));
+    const { container } = mount(FOUR);
+    click(all(container, 'atc-row-select')[0]);
+    choose(byId(container, 'atc-bulk-field'), 'layer');
+    choose(byId(container, 'atc-bulk-layer'), 'API');
+    click(byId(container, 'atc-bulk-review'));
+    await flush();
+    click(byId(container, 'atc-bulk-apply'));
+    await flush();
+    expect(byId(container, 'atc-bulk-unknown')).not.toBeNull();
+    act(() => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(byId(container, 'atc-bulk-modal')).toBeNull();
+    expect(refreshes).toBe(1);
+    expect(byId(container, 'atc-selection-count')?.textContent).toBe('1 selected');
+  });
+
   test('E10: a rejected write keeps the whole selection', async () => {
     respond = body => (body.dry_run === true
       ? json(report([['atc-1', 'changed', null], ['atc-2', 'changed', null]], true))
-      : json({ error: { message: 'Down.' } }, 500));
+      : json({ error: { code: 'validation_failed', message: 'Too many.' } }, 422));
     const { container } = mount(FOUR);
     click(all(container, 'atc-row-select')[0]);
     click(all(container, 'atc-row-select')[1]);

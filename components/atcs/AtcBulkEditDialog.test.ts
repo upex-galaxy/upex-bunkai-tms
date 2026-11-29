@@ -185,12 +185,12 @@ describe('applying', () => {
   });
 
   test('E10: a server rejection says nothing changed, keeps the dialog, and can retry', async () => {
-    respond = body => (body.dry_run ? json(PREVIEW) : json({ error: { message: 'Database unavailable.' } }, 500));
+    respond = body => (body.dry_run ? json(PREVIEW) : json({ error: { code: 'validation_failed', message: 'Selection too large.' } }, 422));
     const dialog = await render();
     click(byId(dialog, 'atc-bulk-apply'));
     await flush();
     expect(byId(dialog, 'atc-bulk-failed')?.textContent).toContain('Nothing changed.');
-    expect(byId(dialog, 'atc-bulk-failed')?.textContent).toContain('Database unavailable.');
+    expect(byId(dialog, 'atc-bulk-failed')?.textContent).toContain('Selection too large.');
     expect(finished).toHaveLength(0);
 
     respond = body => json(body.dry_run ? PREVIEW : APPLIED);
