@@ -34,9 +34,8 @@ import { useMemo, useState } from 'react';
 //
 // Scope trim vs. the mockup (Critical Rule #15 — logged here as the ratified
 // departure, not a silent omission): omits the "Open Traceability" header
-// button, the "Last 30 days" chip, the "Median
-// recovery cycle" KPI tile, and the Recovery-cycle/Defect-density sections
-// below the fold. All of those belong to BK-45/47/48 or an unbuilt
+// button, the "Last 30 days" chip, the "Median recovery cycle" KPI tile, and
+// the Recovery-cycle/Defect-density sections below the fold. All of those belong to BK-45/47/48 or an unbuilt
 // `traceability-chain.html` route — a dead link into a route that does not
 // exist yet is worse than omitting it for this story.
 
