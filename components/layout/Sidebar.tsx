@@ -6,8 +6,9 @@ import type { ReactNode } from 'react';
 import { Button } from '@components/ui/button';
 import { latestResultName, rollupResultName } from '@lib/atcs/status-label';
 import { archiveLine } from '@lib/modules/restore-copy';
+import { traceabilityHref } from '@lib/traceability/story-picker';
 import { cn, shortSlug } from '@lib/utils';
-import { Archive, ArchiveRestore, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Copy, FilePlus, Files, FileText, FlaskConical, FolderClosed, FolderInput, FolderOpen, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Copy, FilePlus, Files, FileText, FlaskConical, FolderClosed, FolderInput, FolderOpen, GitBranch, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -932,9 +933,12 @@ function ExplorerContextMenu({
           entries: [{ label: 'Copy ID', icon: Copy, shortcut: '⌘C', onClick: () => copyId(story.external_id ?? story.id) }],
         };
       }
-      const entries: MenuEntry[] = [];
+      const entries: MenuEntry[] = [
+        { label: 'View evidence chain', icon: GitBranch, onClick: () => openEvidenceChain(story.id) },
+      ];
       if (canCreate) {
         entries.push(
+          'divider',
           ...(onManageCriteria ? [{ label: 'Manage criteria', icon: ListChecks, onClick: () => onManageCriteria(story) }] : []),
           ...(onEditUserStory ? [{ label: 'Edit', icon: Pencil, shortcut: 'E', onClick: () => onEditUserStory(story) }] : []),
         );
@@ -970,6 +974,13 @@ function ExplorerContextMenu({
       { label: 'Copy ID', icon: Copy, shortcut: '⌘C', onClick: () => copyId(atc.id) },
     );
     return { title: atc.id, kind: 'ATC', entries };
+  }
+
+  function openEvidenceChain(storyId: string) {
+    const href = traceabilityHref(projectSlug, { story: storyId });
+    const shown = new URLSearchParams(window.location.search).get('story') === storyId
+      && window.location.pathname === href.split('?')[0];
+    if (!shown) { router.push(href); }
   }
 
   // Clamp into the viewport so the menu never spills off-screen. Width/height

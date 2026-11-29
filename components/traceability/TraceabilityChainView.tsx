@@ -71,11 +71,6 @@ import { toast } from 'sonner';
 // `.status-chip[data-status]`, `Card`, the skeleton/error grammar
 // `ProjectRunsReportView`/`ProjectCoverageView` already established.
 //
-// Scope trim vs. the mockup (Critical Rule #15 — logged, not silent): omits
-// the mockup's hardcoded 4-story segmented picker — no AC in this story
-// describes browsing/switching stories from inside the view (every AC
-// scenario begins "navigates to the traceability view for THAT user story"
-// — arrival is via deep link). See the Stage 1 plan for the full rationale.
 // Renders the 6 in-scope states: full chain, partial/mixed, zero-coverage
 // banner, zero-AC, loading skeleton, error+retry — plus the archived-story
 // banner (AC-06, PO-ratified, part of "full chain" rendering, not a
@@ -339,7 +334,9 @@ export function TraceabilityChainView({ projectId, userStoryId, initialPayload, 
   useEffect(() => {
     if (typeof window === 'undefined') { return; }
     const hydrate = () => {
-      const parsed = parseFilterStateFromParams(new URLSearchParams(window.location.search));
+      const params = new URLSearchParams(window.location.search);
+      if ((params.get('story') || null) !== userStoryId) { return; }
+      const parsed = parseFilterStateFromParams(params);
       // `resolveKnownModuleId` (AC5.4) needs the real module set, which only
       // exists once a payload has loaded. `payload` here is the mount-time
       // value (this effect is intentionally mount-only, per the comment
@@ -472,7 +469,7 @@ export function TraceabilityChainView({ projectId, userStoryId, initialPayload, 
       <div data-testid="traceability-no-story-selected" className="flex flex-1 flex-col items-center gap-2 p-8 text-center">
         <FileText size={18} className="text-fg-3" />
         <span className="text-md font-semibold text-fg-1">Select a user story</span>
-        <span className="max-w-[46ch] text-sm text-fg-3">Open the evidence chain from a user story's link, or from the Metrics dashboard's coverage and recovery-cycle tables.</span>
+        <span className="max-w-[46ch] text-sm text-fg-3">Pick a user story above to see its evidence chain.</span>
       </div>
     );
   }

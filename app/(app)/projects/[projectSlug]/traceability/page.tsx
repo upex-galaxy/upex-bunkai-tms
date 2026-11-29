@@ -1,5 +1,6 @@
 import type { StoryTraceabilityPayload } from '@lib/traceability/chain-view';
 import { TraceabilityChainSkeleton, TraceabilityChainView } from '@components/traceability/TraceabilityChainView';
+import { TraceabilityStoryPicker } from '@components/traceability/TraceabilityStoryPicker';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { reportStoryTraceability } from '@lib/supabase/rpc';
 import { createClient } from '@lib/supabase/server';
@@ -10,7 +11,7 @@ import { Suspense } from 'react';
 
 interface PageProps {
   params: Promise<{ projectSlug: string }>
-  searchParams: Promise<{ story?: string }>
+  searchParams: Promise<{ story?: string | string[], scope?: string | string[] }>
 }
 
 // BK-45 — the per-story evidence chain (`/projects/[projectSlug]/traceability?story={userStoryId}`,
@@ -28,13 +29,17 @@ interface PageProps {
 // API route without a full page reload.
 export default async function ProjectTraceabilityPage({ params, searchParams }: PageProps) {
   const { projectSlug } = await params;
-  const { story: userStoryId } = await searchParams;
+  const { story, scope } = await searchParams;
+  if (Array.isArray(story)) { notFound(); }
+  const userStoryId = story || null;
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <Suspense fallback={<TraceabilityChainSkeleton />}>
-        <TraceabilitySection projectSlug={projectSlug} userStoryId={userStoryId ?? null} />
-      </Suspense>
+      <TraceabilityStoryPicker userStoryId={userStoryId} scope={typeof scope === 'string' ? scope : null}>
+        <Suspense fallback={<TraceabilityChainSkeleton />}>
+          <TraceabilitySection projectSlug={projectSlug} userStoryId={userStoryId} />
+        </Suspense>
+      </TraceabilityStoryPicker>
     </div>
   );
 }
@@ -79,6 +84,7 @@ async function TraceabilitySection({ projectSlug, userStoryId }: { projectSlug: 
   if (!userStoryId) {
     return (
       <TraceabilityChainView
+        key="none"
         projectId={project.id}
         userStoryId={null}
         initialPayload={null}
@@ -117,6 +123,7 @@ async function TraceabilitySection({ projectSlug, userStoryId }: { projectSlug: 
 
     return (
       <TraceabilityChainView
+        key={userStoryId}
         projectId={project.id}
         userStoryId={userStoryId}
         initialPayload={data as unknown as StoryTraceabilityPayload}
@@ -128,6 +135,7 @@ async function TraceabilitySection({ projectSlug, userStoryId }: { projectSlug: 
   catch {
     return (
       <TraceabilityChainView
+        key={userStoryId}
         projectId={project.id}
         userStoryId={userStoryId}
         initialPayload={null}

@@ -1,7 +1,9 @@
 import type { RecoveryCycleReport, RecoveryCycleReportItem } from '@lib/metrics/recovery-cycle';
 import { Card } from '@components/ui/card';
 import { formatCycleDuration } from '@lib/metrics/recovery-cycle';
+import { traceabilityHref } from '@lib/traceability/story-picker';
 import { CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
 
 // BK-47 — the project-wide recovery-cycle view: renders the mockup
 // (`bk-44-metrics-coverage/metrics-dashboard.html`, `#cycle-time-table` +
@@ -34,11 +36,12 @@ import { CheckCircle2 } from 'lucide-react';
 // button with no handler.
 
 interface RecoveryCycleSectionProps {
+  projectSlug: string
   initialPayload: RecoveryCycleReport | null
   initialError?: string | null
 }
 
-export function RecoveryCycleSection({ initialPayload, initialError }: RecoveryCycleSectionProps) {
+export function RecoveryCycleSection({ projectSlug, initialPayload, initialError }: RecoveryCycleSectionProps) {
   if (initialError !== null && initialError !== undefined) {
     return (
       <div data-testid="recovery-cycle-error" className="flex flex-1 flex-col items-start gap-3 overflow-hidden p-4">
@@ -109,7 +112,7 @@ export function RecoveryCycleSection({ initialPayload, initialError }: RecoveryC
                   </tr>
                 </thead>
                 <tbody data-testid="recovery-cycle-rows">
-                  {report.items.map(item => <RecoveryCycleRow key={item.user_story_id} item={item} />)}
+                  {report.items.map(item => <RecoveryCycleRow key={item.user_story_id} item={item} projectSlug={projectSlug} />)}
                 </tbody>
               </table>
             </div>
@@ -160,17 +163,21 @@ const STATE_CHIP: Record<RecoveryCycleReportItem['state'], { label: string, stat
   no_cycle: { label: 'No cycle · never failed', status: 'skipped', dot: false },
 };
 
-function RecoveryCycleRow({ item }: { item: RecoveryCycleReportItem }) {
+function RecoveryCycleRow({ item, projectSlug }: { item: RecoveryCycleReportItem, projectSlug: string }) {
   const chip = STATE_CHIP[item.state];
   return (
     <tr data-testid={`recovery-cycle-row-${item.user_story_id}`} className="transition-colors duration-token ease-token hover:bg-surface-3">
       <td className="border-t border-stroke-1 px-3 py-1.5">
-        <div className="flex items-center gap-1.5">
+        <Link
+          href={traceabilityHref(projectSlug, { story: item.user_story_id })}
+          data-testid={`recovery-cycle-link-${item.user_story_id}`}
+          className="group inline-flex items-center gap-1.5 rounded-1"
+        >
           {item.external_id !== null && (
             <span className="font-mono text-xs text-fg-3">{item.external_id}</span>
           )}
-          <span className="text-sm font-medium text-fg-1">{item.title}</span>
-        </div>
+          <span className="text-sm font-medium text-fg-1 transition-colors duration-token ease-token group-hover:text-fg-0 group-hover:underline">{item.title}</span>
+        </Link>
       </td>
       <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5">
         <span className="text-xs text-fg-2">{item.module_path}</span>
