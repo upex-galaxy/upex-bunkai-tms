@@ -49,10 +49,10 @@ function has(html: string, testId: string): boolean {
   return html.includes(`data-testid="${testId}"`);
 }
 
-function renderDetail(args: { canEdit: boolean, readOnly: boolean, readiness?: MilestoneReadiness }): string {
+function renderDetail(args: { canEdit: boolean, readOnly: boolean, readiness?: MilestoneReadiness, milestone?: MilestoneDetail }): string {
   return renderToStaticMarkup(
     <MilestoneDetailView
-      milestone={MILESTONE}
+      milestone={args.milestone ?? MILESTONE}
       canEdit={args.canEdit}
       readOnly={args.readOnly}
       readiness={args.readiness ?? READINESS}
@@ -152,5 +152,31 @@ describe('MilestoneReadinessCard on a read-only project (BK-2712)', () => {
   it('keeps the invitation on a writable project', () => {
     const html = renderDetail({ canEdit: true, readOnly: false, readiness: NO_PLANS });
     expect(html).toContain('No readiness yet — attach at least one test plan and its progress rolls up here.');
+  });
+});
+
+describe('MilestoneReadinessCard for people who cannot attach a plan (BK-2773)', () => {
+  const FACT = 'No readiness yet — no test plan is attached.';
+  const ARCHIVED = { ...MILESTONE, archivedAt: '2026-11-20T10:00:00Z', archivedByLabel: 'mateo@x.test' };
+
+  it('states the fact to a viewer of a writable project, with the role note below', () => {
+    const html = renderDetail({ canEdit: false, readOnly: false, readiness: NO_PLANS });
+    expect(html).toContain(FACT);
+    expect(html).not.toContain('attach at least one test plan');
+    expect(html).toContain('Attaching test plans requires the member role or higher.');
+  });
+
+  it('states the fact on an archived milestone, for a member', () => {
+    const html = renderDetail({ canEdit: true, readOnly: false, readiness: NO_PLANS, milestone: ARCHIVED });
+    expect(html).toContain(FACT);
+    expect(html).not.toContain('attach at least one test plan');
+    expect(html).toContain('Restore this milestone to attach test plans.');
+  });
+
+  it('states the fact on an archived milestone, for a viewer, with the role note below', () => {
+    const html = renderDetail({ canEdit: false, readOnly: false, readiness: NO_PLANS, milestone: ARCHIVED });
+    expect(html).toContain(FACT);
+    expect(html).not.toContain('attach at least one test plan');
+    expect(html).toContain('Attaching test plans requires the member role or higher.');
   });
 });
