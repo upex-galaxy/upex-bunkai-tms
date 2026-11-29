@@ -1,6 +1,7 @@
 'use client';
 
 import type { CoverageModule, CoverageNoCoverageItem, CoverageSegment } from '@lib/coverage/coverage-view';
+import { useWorkbench } from '@app/(app)/projects/[projectSlug]/workbench-context';
 import { Card } from '@components/ui/card';
 import {
   buildNoCoverageDisplayList,
@@ -14,8 +15,10 @@ import {
   resolveCoverageEmptyState,
   resolveModuleStatusChip,
 } from '@lib/coverage/coverage-view';
-import { CheckCircle2, Inbox } from 'lucide-react';
-import { useState } from 'react';
+import { modulesWithDirectStories, traceabilityHref } from '@lib/traceability/story-picker';
+import { ArrowUpRight, CheckCircle2, Inbox } from 'lucide-react';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
 
 // BK-46 — the project-wide Coverage view: renders the mockup
 // (`bk-44-metrics-coverage/metrics-dashboard.html`) with the LIVE design
@@ -31,7 +34,7 @@ import { useState } from 'react';
 //
 // Scope trim vs. the mockup (Critical Rule #15 — logged here as the ratified
 // departure, not a silent omission): omits the "Open Traceability" header
-// button, per-module "Trace" links, the "Last 30 days" chip, the "Median
+// button, the "Last 30 days" chip, the "Median
 // recovery cycle" KPI tile, and the Recovery-cycle/Defect-density sections
 // below the fold. All of those belong to BK-45/47/48 or an unbuilt
 // `traceability-chain.html` route — a dead link into a route that does not
@@ -66,6 +69,8 @@ const SEGMENT_LABEL: Record<CoverageSegment, string> = {
 
 export function ProjectCoverageView({ initialPayload, initialError }: ProjectCoverageViewProps) {
   const [segment, setSegment] = useState<CoverageSegment>('all');
+  const { tree, projectSlug } = useWorkbench();
+  const traceable = useMemo(() => modulesWithDirectStories(tree), [tree]);
 
   if (initialError !== null && initialError !== undefined) {
     return (
@@ -184,10 +189,19 @@ export function ProjectCoverageView({ initialPayload, initialError }: ProjectCov
                                 {column}
                               </th>
                             ))}
+                            <th scope="col" className="border-b border-stroke-2 bg-surface-1 px-3 py-2">
+                              <span className="sr-only">Traceability</span>
+                            </th>
                           </tr>
                         </thead>
                         <tbody data-testid="coverage-module-rows">
-                          {visibleModules.map(mod => <ModuleRow key={mod.module_id} mod={mod} />)}
+                          {visibleModules.map(mod => (
+                            <ModuleRow
+                              key={mod.module_id}
+                              mod={mod}
+                              traceHref={traceable.has(mod.module_id) ? traceabilityHref(projectSlug, { scope: mod.module_id }) : null}
+                            />
+                          ))}
                         </tbody>
                       </table>
                     </div>
@@ -254,7 +268,7 @@ function KpiTile({ label, value, testId }: { label: string, value: string, testI
   );
 }
 
-function ModuleRow({ mod }: { mod: CoverageModule }) {
+function ModuleRow({ mod, traceHref }: { mod: CoverageModule, traceHref: string | null }) {
   const chip = resolveModuleStatusChip(mod);
   const fractions = coverageBarFractions(mod);
 
@@ -283,6 +297,19 @@ function ModuleRow({ mod }: { mod: CoverageModule }) {
         <span className="status-chip" data-status={chip.tone === 'neutral' ? 'skipped' : chip.tone}>
           {chip.label}
         </span>
+      </td>
+      <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5">
+        {traceHref && (
+          <Link
+            href={traceHref}
+            data-testid={`coverage-trace-${mod.module_id}`}
+            aria-label={`Trace ${mod.module_name}`}
+            className="inline-flex items-center gap-1 rounded-1 text-sm font-medium text-fg-2 transition-colors duration-token ease-token hover:text-fg-0 hover:underline"
+          >
+            Trace
+            <ArrowUpRight size={11} />
+          </Link>
+        )}
       </td>
     </tr>
   );
