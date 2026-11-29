@@ -47,10 +47,10 @@ export function latestResultOf(results: LatestResults, atcId: string): AtcStatus
 }
 
 // The row with its `status` replaced by the derived result.
-export function withLatestResult<T extends { id: string, status: AtcStatus }>(row: T, results: LatestResults): T {
+export function withLatestResult<T extends { id: string, status: string }>(row: T, results: LatestResults): T {
   return { ...row, status: latestResultOf(results, row.id) };
 }
 
-export function withLatestResults<T extends { id: string, status: AtcStatus }>(rows: readonly T[], results: LatestResults): T[] {
+export function withLatestResults<T extends { id: string, status: string }>(rows: readonly T[], results: LatestResults): T[] {
   return rows.map(row => withLatestResult(row, results));
 }
