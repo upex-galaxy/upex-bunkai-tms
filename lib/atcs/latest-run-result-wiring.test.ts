@@ -8,11 +8,23 @@ const SURFACES = [
   { name: 'ATC search endpoint (workbench box, CLI)', path: 'app/api/v1/atcs/search/route.ts', applies: 'withLatestResults(' },
 ];
 
+const CHAIN_SURFACES = [
+  { name: 'Test detail page (chained ATC cards)', path: 'lib/tests/load-test-detail.ts' },
+];
+
 describe('bK-2486 — every surface that shows an ATC status reads the latest Run result', () => {
   it.each(SURFACES)('$name reads it and applies it', ({ path, applies }) => {
     const source = readFileSync(resolve(process.cwd(), path), 'utf8');
     expect(source).toContain('fetchLatestResults(');
     expect(source).toContain(applies);
+  });
+});
+
+describe('bK-2486 — every Test chain read overlays the latest Run result on its ATCs', () => {
+  it.each(CHAIN_SURFACES)('$name reads it and applies it', ({ path }) => {
+    const source = readFileSync(resolve(process.cwd(), path), 'utf8');
+    expect(source).toContain('fetchChainLatestResults(');
+    expect(source).toContain('withLatestResults(');
   });
 });
 
@@ -25,7 +37,7 @@ describe('bK-2486 — a missing signed-in user is a read failure, not an empty r
 });
 
 describe('bK-2486 — the tab and preview dots carry the status word', () => {
-  it.each(['app/(app)/projects/[projectSlug]/project-shell.tsx', 'components/atcs/AtcPreview.tsx'])('%s names its dot', (path) => {
+  it.each(['app/(app)/projects/[projectSlug]/project-shell.tsx', 'components/atcs/AtcPreview.tsx', 'components/tests/ChainedAtcCard.tsx'])('%s names its dot', (path) => {
     expect(readFileSync(resolve(process.cwd(), path), 'utf8')).toContain('aria-label={latestResultName(');
   });
 });

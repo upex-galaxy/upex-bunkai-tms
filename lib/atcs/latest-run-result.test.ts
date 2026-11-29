@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { atcExecutionStatus, pickLatestPosition } from '@lib/chat/entity-refs';
 import { describe, expect, it } from 'bun:test';
 import {
+  fetchChainLatestResults,
   fetchLatestResults,
   latestResultOf,
   withLatestResult,
@@ -93,5 +94,36 @@ describe('applying the results', () => {
       { id: 'a2', status: 'unrun', title: 'x' },
       { id: 'a1', status: 'fail', title: 'y' },
     ]);
+  });
+});
+
+describe('fetchChainLatestResults (a Test chain can span Projects)', () => {
+  const OTHER = '00000000-0000-0000-0000-0000000000cc';
+
+  it('reads each distinct Project of the chain once, for the chained ATCs, and merges the results', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const db = {
+      rpc: async (_fn: string, args: Record<string, unknown>) => {
+        calls.push(args);
+        return { data: args.p_project_id === PROJECT ? [{ atc_id: 'a1', status: 'pass' }] : [{ atc_id: 'a3', status: 'fail' }], error: null };
+      },
+    } as unknown as SupabaseClient<Database>;
+    const results = await fetchChainLatestResults(db, { actorUserId: ACTOR, projectIds: [PROJECT, null, OTHER, PROJECT], atcIds: ['a1', 'a2', 'a3'] });
+    expect(calls.map(c => c.p_project_id)).toEqual([PROJECT, OTHER]);
+    expect(calls.every(c => JSON.stringify(c.p_atc_ids) === JSON.stringify(['a1', 'a2', 'a3']))).toBe(true);
+    expect(latestResultOf(results, 'a1')).toBe('pass');
+    expect(latestResultOf(results, 'a2')).toBe('unrun');
+    expect(latestResultOf(results, 'a3')).toBe('fail');
+  });
+
+  it('reads nothing for an empty chain', async () => {
+    const { db, calls } = fakeDb({ data: [], error: null });
+    expect((await fetchChainLatestResults(db, { actorUserId: ACTOR, projectIds: [], atcIds: [] })).size).toBe(0);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('throws when a read fails instead of returning a partial map', async () => {
+    const { db } = fakeDb({ data: null, error: { message: 'boom' } });
+    expect(await failureOf(async () => fetchChainLatestResults(db, { actorUserId: ACTOR, projectIds: [PROJECT], atcIds: ['a1'] }))).toContain('Run results cannot be read');
   });
 });

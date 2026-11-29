@@ -34,6 +34,23 @@ export async function fetchLatestResults(db: Db, args: FetchLatestResultsArgs): 
   return parseResults(data);
 }
 
+export interface FetchChainLatestResultsArgs {
+  actorUserId: string
+  projectIds: ReadonlyArray<string | null>
+  atcIds: string[]
+}
+// A Test chain can span Projects, and the RPC reads one Project at a time.
+export async function fetchChainLatestResults(db: Db, args: FetchChainLatestResultsArgs): Promise<Map<string, AtcStatus>> {
+  const merged = new Map<string, AtcStatus>();
+  if (args.atcIds.length === 0) { return merged; }
+  const projectIds = [...new Set(args.projectIds.filter((id): id is string => id !== null))];
+  const parts = await Promise.all(projectIds.map(async projectId => fetchLatestResults(db, { actorUserId: args.actorUserId, projectId, atcIds: args.atcIds })));
+  for (const part of parts) {
+    for (const [atcId, status] of part) { merged.set(atcId, status); }
+  }
+  return merged;
+}
+
 export function latestResultOf(results: LatestResults, atcId: string): AtcStatus {
   return results.get(atcId) ?? 'unrun';
 }
