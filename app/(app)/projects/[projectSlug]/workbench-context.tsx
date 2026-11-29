@@ -49,6 +49,7 @@ export interface WorkbenchData {
   projectSlug: string
   projectName: string
   workspaceName: string
+  workspaceId: string
   tree: ModuleTreeNode[]
   rows: ProjectRow[]
   tests: ExplorerTestItem[]
@@ -169,6 +170,7 @@ export function WorkbenchProvider({
   projectSlug,
   projectName,
   workspaceName,
+  workspaceId,
   tree,
   rows,
   tests,
@@ -363,6 +365,7 @@ export function WorkbenchProvider({
     projectSlug,
     projectName,
     workspaceName,
+    workspaceId,
     tree,
     rows,
     tests,
@@ -400,6 +403,7 @@ export function WorkbenchProvider({
     projectSlug,
     projectName,
     workspaceName,
+    workspaceId,
     tree,
     rows,
     tests,

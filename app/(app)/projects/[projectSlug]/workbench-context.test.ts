@@ -33,6 +33,7 @@ const DATA = {
   projectSlug: 'web',
   projectName: 'Web',
   workspaceName: 'Acme',
+  workspaceId: 'w1',
   tree: [],
   rows: [],
   tests: [],
