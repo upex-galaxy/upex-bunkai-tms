@@ -8,8 +8,8 @@ import { toWireChange } from '@lib/atcs/bulk-edit';
 // A failure is one of TWO different facts, and the UI words them differently:
 //   * `rejected`: the server ANSWERED with an error envelope. A request-level
 //     failure writes nothing, so "nothing changed" is true.
-//   * `unknown`: no answer arrived (network drop, timeout). The write may have
-//     happened, so the UI must not claim otherwise.
+//   * `unknown`: no answer arrived (network drop, timeout), or the write got a
+//     5xx. The write may have happened, so the UI must not claim otherwise.
 
 interface ApiErrorBody {
   error?: { code?: string, message?: string }
@@ -60,6 +60,8 @@ export async function runBulkEdit(request: BulkEditRequest, options: { dryRun: b
   }
 
   if (!response.ok) {
+    // The route answers 500 for any unmapped error, including one raised after the write committed.
+    if (!options.dryRun && response.status >= 500) { return { ok: false, kind: 'unknown' }; }
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     return {
       ok: false,

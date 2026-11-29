@@ -269,7 +269,7 @@ describe('the bulk bar and the confirmation', () => {
   test('E10: a rejected write keeps the whole selection', async () => {
     respond = body => (body.dry_run === true
       ? json(report([['atc-1', 'changed', null], ['atc-2', 'changed', null]], true))
-      : json({ error: { message: 'Down.' } }, 500));
+      : json({ error: { code: 'validation_failed', message: 'Too many.' } }, 422));
     const { container } = mount(FOUR);
     click(all(container, 'atc-row-select')[0]);
     click(all(container, 'atc-row-select')[1]);

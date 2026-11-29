@@ -47,6 +47,14 @@ describe('runBugBulkEdit', () => {
     expect(await runBugBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'rejected', status: 422, message: 'This project is read-only.' });
   });
 
+  test('a 5xx envelope is a rejection on the preview and unknown on the write, which may have committed', async () => {
+    stub(() => Response.json({ error: { code: 'internal_error', message: 'Failed to apply the change.' } }, { status: 500 }));
+    expect(await runBugBulkEdit(REQUEST, { dryRun: true })).toEqual({ ok: false, kind: 'rejected', status: 500, message: 'Failed to apply the change.' });
+    expect(await runBugBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });
+    stub(() => new Response('<html>Gateway Timeout</html>', { status: 504 }));
+    expect(await runBugBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });
+  });
+
   test('a network failure or an unreadable 2xx is unknown, never success', async () => {
     stub(() => { throw new TypeError('network'); });
     expect(await runBugBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });

@@ -4,7 +4,7 @@ import { BUG_BULK_FIELDS, toBugBulkWireChange } from '@lib/bugs/bulk-edit';
 // BK-2098 — the browser-side call behind the confirmation and the write, the
 // shape of `lib/atcs/bulk-edit-client.ts`. `rejected` means the server answered
 // with an error envelope, so nothing was written; `unknown` means no usable
-// answer arrived, so the write may have happened.
+// answer arrived, or the write got a 5xx, so the write may have happened.
 
 interface ApiErrorBody {
   error?: { code?: string, message?: string }
@@ -53,6 +53,7 @@ export async function runBugBulkEdit(request: BugBulkEditRequest, options: { dry
   }
 
   if (!response.ok) {
+    if (!options.dryRun && response.status >= 500) { return { ok: false, kind: 'unknown' }; }
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     return {
       ok: false,

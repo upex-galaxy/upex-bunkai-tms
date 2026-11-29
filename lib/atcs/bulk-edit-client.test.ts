@@ -48,6 +48,14 @@ describe('runBulkEdit', () => {
     expect(result).toEqual({ ok: false, kind: 'rejected', status: 422, forbidden: false, message: 'Too many.' });
   });
 
+  test('a 5xx envelope is a rejection on the preview and unknown on the write, which may have committed', async () => {
+    stub(() => Response.json({ error: { code: 'internal_error', message: 'Failed to apply the change.' } }, { status: 500 }));
+    expect(await runBulkEdit(REQUEST, { dryRun: true })).toEqual({ ok: false, kind: 'rejected', status: 500, forbidden: false, message: 'Failed to apply the change.' });
+    expect(await runBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });
+    stub(() => new Response('<html>Gateway Timeout</html>', { status: 504 }));
+    expect(await runBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });
+  });
+
   test('a 403 says forbidden', async () => {
     stub(() => Response.json({}, { status: 403 }));
     const result = await runBulkEdit(REQUEST, { dryRun: false });
