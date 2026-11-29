@@ -13,7 +13,7 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 // Stable doubles, like Next's: a fresh object per render loops any hook that lists them.
 const router = { push: () => {}, replace: () => {}, refresh: () => {} };
-const params = {};
+const params: { atcId?: string } = {};
 void mock.module('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => '/projects/web/tests',
@@ -81,5 +81,49 @@ describe('WorkbenchProvider context value', () => {
     const last = seen[seen.length - 1];
     expect(last).not.toBe(first);
     expect(last.view).toBe('table');
+  });
+});
+
+describe('open ATC tab', () => {
+  const atc = (status: string) => ({
+    id: 'a1',
+    project_id: 'p1',
+    module_id: 'm1',
+    user_story_id: 's1',
+    slug: 'web-1',
+    title: 'Apply a code',
+    layer: 'UI',
+    version: 1,
+    status,
+    tags: [],
+    technique: null,
+    priority: null,
+    created_at: '',
+    updated_at: '',
+    archived_at: null,
+    module_path: 'm',
+  });
+
+  test('takes the new status when the layout refreshes the rows', async () => {
+    params.atcId = 'a1';
+    const seen: Workbench[] = [];
+    function Probe() {
+      seen.push(useWorkbench());
+      return null;
+    }
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted = { container, root };
+    const render = async (status: string) => {
+      await act(async () => {
+        root.render(createElement(WorkbenchProvider, { ...DATA, rows: [atc(status)] as never, children: createElement(Probe) }));
+      });
+    };
+    await render('unrun');
+    expect(seen[seen.length - 1].openTabs[0].status).toBe('unrun');
+    await render('fail');
+    expect(seen[seen.length - 1].openTabs[0].status).toBe('fail');
+    delete params.atcId;
   });
 });
