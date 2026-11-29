@@ -314,12 +314,22 @@ export function WorkbenchProvider({
       if (!existing) { return [...prev, tab]; }
       // A run tab's label refines when `registerRunLabel` populates `runLabels`
       // — swap in the fresh label if it changed, otherwise keep prev identity.
-      if (existing.label !== tab.label || existing.status !== tab.status) {
+      if (existing.label !== tab.label) {
         return prev.map(t => (t.kind === kind && t.id === id ? tab : t));
       }
       return prev;
     });
   }, [activeAtcId, activeTestId, activeRunId, rows, tests, runLabels, projectSlug]);
+
+  useEffect(() => {
+    setOpenTabs((prev) => {
+      const next = prev.map((t) => {
+        const status = t.kind === 'atc' ? rows.find(r => r.id === t.id)?.status : undefined;
+        return status && status !== t.status ? { ...t, status } : t;
+      });
+      return next.some((t, i) => t !== prev[i]) ? next : prev;
+    });
+  }, [rows]);
 
   const closeTab = useCallback((kind: WorkbenchTabKind, id: string) => {
     const idx = openTabs.findIndex(t => t.kind === kind && t.id === id);

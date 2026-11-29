@@ -126,4 +126,29 @@ describe('open ATC tab', () => {
     expect(seen[seen.length - 1].openTabs[0].status).toBe('fail');
     delete params.atcId;
   });
+
+  test('takes the new status while another item is the active one', async () => {
+    const other = { ...atc('unrun'), id: 'a2', slug: 'web-2' };
+    const seen: Workbench[] = [];
+    function Probe() {
+      seen.push(useWorkbench());
+      return null;
+    }
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted = { container, root };
+    const render = async (status: string) => {
+      await act(async () => {
+        root.render(createElement(WorkbenchProvider, { ...DATA, rows: [atc(status), other] as never, children: createElement(Probe) }));
+      });
+    };
+    params.atcId = 'a1';
+    await render('running');
+    params.atcId = 'a2';
+    await render('running');
+    await render('fail');
+    expect(seen[seen.length - 1].openTabs.map(t => [t.id, t.status])).toEqual([['a1', 'fail'], ['a2', 'unrun']]);
+    delete params.atcId;
+  });
 });
