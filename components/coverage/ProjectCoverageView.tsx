@@ -131,9 +131,9 @@ export function ProjectCoverageView({ initialPayload, initialError }: ProjectCov
             />
           </div>
 
-          <div className="cov-grid grid grid-cols-1 gap-3 lg:grid-cols-[1fr_360px]">
+          <div className="cov-grid flex flex-wrap gap-3">
             {/* Coverage by module */}
-            <Card className="overflow-hidden">
+            <Card className="min-w-[min(100%,34rem)] flex-[999_1_0%] overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stroke-2 px-4 py-3">
                 <div>
                   <div className="text-sm font-semibold text-fg-0">Coverage by module</div>
@@ -208,7 +208,7 @@ export function ProjectCoverageView({ initialPayload, initialError }: ProjectCov
             </Card>
 
             {/* No coverage panel */}
-            <Card className="flex flex-col overflow-hidden">
+            <Card className="flex flex-[1_1_360px] flex-col overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b border-stroke-2 px-4 py-3">
                 <div>
                   <div className="text-sm font-semibold text-fg-0">No coverage</div>
