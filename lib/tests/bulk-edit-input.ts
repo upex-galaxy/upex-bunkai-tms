@@ -3,10 +3,7 @@ import { TEST_BULK_CEILING, TEST_BULK_REFUSAL_REASONS } from '@lib/tests/bulk-ed
 import { normalizeTestTagForCompare } from '@lib/tests/tag-input';
 import { TEST_TAG_MAX_LEN, TEST_TAGS_MAX_COUNT, testTagLength } from '@lib/tests/validation';
 
-// BK-2474 — what the Tests list bulk bar and its confirmation say and send. The
-// Test tag rules (BK-33, BK-2099) apply, never the ATC ones: only a comma
-// separates, empty entries are dropped, reserved suite tags are lowercased,
-// custom tags keep their casing and length counts code points.
+// The Test tag rules of BK-33 and BK-2099, never the ATC ones.
 
 export function parseTestBulkTagInput(text: string): string[] {
   const seen = new Set<string>();

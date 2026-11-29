@@ -11,16 +11,11 @@ import { AlertTriangle, Check, Pencil, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-// BK-2474 — the confirmation and outcome report of a Test bulk tag edit
-// (master-design-plan §4.23, §5 D89), the live ATC bulk dialog (D64). The API
-// answers with ids only, so the names come from the list the user saw (E17).
-
 export interface TestBulkEditDialogProps {
   request: TestBulkEditRequest
   names: ReadonlyMap<string, string>
   hiddenCount: number
-  // After a write attempt. `report` is null when no answer arrived: the caller
-  // refreshes the list and keeps the selection.
+  // `report` is null when no answer arrived: the caller refreshes and keeps the selection.
   onFinished: (report: TestBulkEditReport | null) => void
   onCancel: () => void
   onSubmittingChange?: (submitting: boolean) => void
@@ -64,6 +59,7 @@ export function TestBulkEditDialog({
   const applyingRef = useRef(false);
   const [request] = useState(initialRequest);
   const [names] = useState(initialNames);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let current = true;
@@ -84,6 +80,11 @@ export function TestBulkEditDialog({
     return () => window.removeEventListener('beforeunload', warn);
   }, [phase.kind]);
 
+  useEffect(() => {
+    if (phase.kind !== 'done' && phase.kind !== 'failed') { return; }
+    rootRef.current?.querySelector<HTMLElement>('[data-testid="tests-bulk-done"], [data-testid="tests-bulk-retry"], [data-testid="tests-bulk-refresh"]')?.focus();
+  }, [phase.kind]);
+
   const apply = useCallback(async () => {
     if (applyingRef.current) { return; }
     applyingRef.current = true;
@@ -91,14 +92,17 @@ export function TestBulkEditDialog({
     onSubmittingChange?.(true);
 
     const result = await runTestBulkEdit(request, { dryRun: false });
-    applyingRef.current = false;
-    onSubmittingChange?.(false);
+    const finish = () => {
+      applyingRef.current = false;
+      onSubmittingChange?.(false);
+    };
 
     if (!result.ok) {
       if (result.kind === 'unknown') {
         await revalidateAfterTestBulkEdit().catch(() => {});
         onSettled?.(null);
       }
+      finish();
       setPhase({ kind: 'failed', failure: toFailure(result) });
       return;
     }
@@ -106,16 +110,19 @@ export function TestBulkEditDialog({
     await revalidateAfterTestBulkEdit().catch(() => {});
     const { report } = result;
     if (report.refused === 0) {
+      finish();
       toast.success(testBulkSuccessMessage(report));
       onFinished(report);
       return;
     }
     onSettled?.(report);
+    finish();
     setPhase({ kind: 'done', report });
   }, [onFinished, onSettled, onSubmittingChange, request]);
 
   return (
     <div
+      ref={rootRef}
       data-testid="tests-bulk-dialog"
       role="dialog"
       aria-modal="true"
@@ -319,9 +326,7 @@ function ReportBlock({ report, names, mode }: { report: TestBulkEditReport, name
   );
 }
 
-// The live overlay grammar (fixed scrim, click outside closes, `useModalDismiss`
-// for Escape and the focus trap). Nothing dismisses it while the write runs; once
-// a write has an outcome, closing from outside counts as Done or Refresh.
+// Once a write has an outcome, closing from outside counts as Done or Refresh.
 export function TestBulkEditOverlay(props: Omit<TestBulkEditDialogProps, 'onSubmittingChange' | 'onSettled'>) {
   const { onCancel, onFinished } = props;
   const panelRef = useRef<HTMLDivElement>(null);

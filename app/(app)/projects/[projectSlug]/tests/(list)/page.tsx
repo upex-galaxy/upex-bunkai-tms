@@ -72,26 +72,28 @@ function TestsListScreen() {
     statusVisibleCount: statusVisible.length,
   });
 
-  // BK-2474 — selection by id over every Test of the Project, so it outlives a
-  // sort and both filters; the header checkbox speaks about the rows shown.
   const allIds = useMemo(() => tests.map(t => t.id), [tests]);
   const visibleIds = useMemo(() => (viewState === 'rows' ? rows.map(t => t.id) : []), [viewState, rows]);
   const selection = useRowSelection(allIds, visibleIds);
   const [bulkChange, setBulkChange] = useState<TestBulkChange | null>(null);
   const names = useMemo(() => new Map(tests.map(t => [t.id, t.title])), [tests]);
+  const hiddenCount = viewState === 'pending' || viewState === 'failed' ? 0 : selection.hiddenCount;
 
-  // The bar's buttons unmount with it, and the refreshed filter can unmount the
-  // table next: focus follows to a stable target until that view change lands.
+  // After a write under a tag filter the table can unmount once the lookup answers, so focus follows it.
   const previousCount = useRef(selection.count);
-  const previousViewState = useRef(viewState);
+  const previousIds = useRef(filteredTestIds);
+  const writeFinished = useRef(false);
   const focusPending = useRef(false);
   useEffect(() => {
     const barGone = previousCount.current > 0 && selection.count === 0;
-    const viewChanged = previousViewState.current !== viewState;
+    const lookupAnswered = previousIds.current !== filteredTestIds;
     previousCount.current = selection.count;
-    previousViewState.current = viewState;
+    previousIds.current = filteredTestIds;
+    if (selection.count > 0) {
+      focusPending.current = false;
+      return;
+    }
     if (barGone) { focusPending.current = true; }
-    if (selection.count > 0) { focusPending.current = false; }
     if (!focusPending.current) { return; }
     const lostFocus = document.activeElement === null || document.activeElement === document.body;
     if (lostFocus) {
@@ -99,11 +101,14 @@ function TestsListScreen() {
         ?? document.querySelector<HTMLElement>('[data-testid="test-tag-filter"]');
       target?.focus();
     }
-    if (viewChanged && !barGone) { focusPending.current = false; }
-  }, [selection.count, viewState]);
+    const awaitLookup = barGone && writeFinished.current && testTagFilter !== null;
+    if (barGone) { writeFinished.current = false; }
+    if (!awaitLookup && (barGone || lookupAnswered)) { focusPending.current = false; }
+  }, [selection.count, filteredTestIds, testTagFilter]);
 
   const onBulkFinished = (report: TestBulkEditReport | null) => {
     setBulkChange(null);
+    writeFinished.current = true;
     if (report) {
       const refused = refusedTestIds(report);
       if (refused.length > 0) { selection.replace(refused); }
@@ -137,50 +142,50 @@ function TestsListScreen() {
   };
 
   return (
-    <TestsListView
-      projectSlug={projectSlug}
-      rows={rows}
-      totalCount={tests.length}
-      viewState={viewState}
-      appliedTag={testTagFilter}
-      sort={sort}
-      canCreate={canCreate}
-      onSort={onSort}
-      onClearTag={onClearTag}
-      onRetry={retryTestTagLookup}
-      automationStatus={automationStatus}
-      statusCounts={statusCounts}
-      onAutomationStatus={status => setAutomationStatus(nextAutomationStatusFilter(automationStatus, status))}
-      onClearAutomationStatus={() => setAutomationStatus(null)}
-      selection={canCreate
-        ? {
-            count: selection.count,
-            headerState: selection.headerState,
-            isSelected: selection.isSelected,
-            onToggle: selection.toggle,
-            onToggleVisible: selection.toggleVisible,
-          }
-        : undefined}
-      bulkBar={canCreate && selection.count > 0 && (
-        <>
+    <>
+      <TestsListView
+        projectSlug={projectSlug}
+        rows={rows}
+        totalCount={tests.length}
+        viewState={viewState}
+        appliedTag={testTagFilter}
+        sort={sort}
+        canCreate={canCreate}
+        onSort={onSort}
+        onClearTag={onClearTag}
+        onRetry={retryTestTagLookup}
+        automationStatus={automationStatus}
+        statusCounts={statusCounts}
+        onAutomationStatus={status => setAutomationStatus(nextAutomationStatusFilter(automationStatus, status))}
+        onClearAutomationStatus={() => setAutomationStatus(null)}
+        selection={canCreate
+          ? {
+              count: selection.count,
+              headerState: selection.headerState,
+              isSelected: selection.isSelected,
+              onToggle: selection.toggle,
+              onToggleVisible: selection.toggleVisible,
+            }
+          : undefined}
+        bulkBar={canCreate && selection.count > 0 && (
           <TestBulkEditBar
             count={selection.count}
-            hiddenCount={selection.hiddenCount}
+            hiddenCount={hiddenCount}
             onClear={selection.clear}
             onReview={setBulkChange}
           />
-          {bulkChange && (
-            <TestBulkEditOverlay
-              request={{ workspaceId, testIds: [...selection.selected], mode: bulkChange.mode, tags: bulkChange.tags }}
-              names={names}
-              hiddenCount={selection.hiddenCount}
-              onCancel={() => setBulkChange(null)}
-              onFinished={onBulkFinished}
-            />
-          )}
-        </>
+        )}
+      />
+      {canCreate && bulkChange && (
+        <TestBulkEditOverlay
+          request={{ workspaceId, testIds: [...selection.selected], mode: bulkChange.mode, tags: bulkChange.tags }}
+          names={names}
+          hiddenCount={hiddenCount}
+          onCancel={() => setBulkChange(null)}
+          onFinished={onBulkFinished}
+        />
       )}
-    />
+    </>
   );
 }
 

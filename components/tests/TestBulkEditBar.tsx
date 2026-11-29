@@ -8,9 +8,6 @@ import { parseTestBulkTagInput, pluralTests, testBulkSelectionProblem, testBulkT
 import { Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 
-// BK-2474 — the Tests list bulk bar (master-design-plan §4.23, §5 D89): the live
-// ATC bulk bar (D64) with the Test tag rules. It never writes.
-
 export interface TestBulkChange {
   mode: TestBulkTagMode
   tags: string[]

@@ -1,10 +1,7 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
-// BK-2474 — selection, the bulk bar and the confirmation as the Project Tests
-// list wires them, rendered in happy-dom (the AtcTable.bulk.test.ts setup). Every
-// hook double is ONE module-level object, so each render sees the same reference.
-// This is not live-UI evidence: no browser runs here.
+// Hook doubles are ONE module-level object each, so every render sees the same reference.
 GlobalRegistrator.register();
 afterAll(async () => { await GlobalRegistrator.unregister(); });
 
@@ -22,12 +19,16 @@ void mock.module('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string, children?: unknown }) => createElementLater('a', { href, ...rest }, children),
 }));
 const toasts: string[] = [];
+let revalidateGate: Promise<void> = Promise.resolve();
 void mock.module('sonner', () => ({ toast: { success: (m: string) => { toasts.push(m); }, error: () => {} } }));
 void mock.module('@app/(app)/atcs/actions', () => ({
   revalidateAfterArchiveChange: async () => {},
   revalidateAfterAtcBulkEdit: async () => {},
   revalidateAfterAtcCreated: async () => {},
-  revalidateAfterTestBulkEdit: async () => { events.push('revalidate'); },
+  revalidateAfterTestBulkEdit: async () => {
+    events.push('revalidate');
+    await revalidateGate;
+  },
 }));
 
 function test_(n: number, tags: string[] = []) {
@@ -129,6 +130,7 @@ beforeEach(() => {
   workbench.tests = [test_(1), test_(2), test_(3), test_(4)];
   workbench.filteredTestIds = null;
   workbench.testTagFilter = null;
+  workbench.tagInput = '';
   respond = () => new Response('{}');
   globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -319,6 +321,7 @@ describe('the confirmation and the outcome', () => {
     await flush();
     expect(byId(container, 'tests-bulk-result')).not.toBeNull();
     expect(byId(container, 'tests-bulk-refusals')?.textContent).toContain('The changes that succeeded were kept.');
+    expect(document.activeElement).toBe(byId(container, 'tests-bulk-done'));
     click(byId(container, 'tests-bulk-done'));
     expect(byId(container, 'tests-bulk-modal')).toBeNull();
     expect(events).toEqual(['revalidate', 'refresh', 'lookup']);
@@ -346,6 +349,41 @@ describe('the confirmation and the outcome', () => {
     expect(byId(container, 'tests-selection-count')?.textContent).toBe('2 selected');
   });
 
+  test('S24: Escape after an unanswered write is Refresh, never Cancel', async () => {
+    respond = (body) => {
+      if (body.dry_run === true) { return json(report([['t1', 'changed', null]], true)); }
+      return json({ error: { code: 'internal_error', message: 'Lost.' } }, 500);
+    };
+    const { container } = mount();
+    select(container, 1);
+    await review(container, 'smoke');
+    click(byId(container, 'tests-bulk-apply'));
+    await flush();
+    expect(byId(container, 'tests-bulk-unknown')).not.toBeNull();
+    expect(document.activeElement).toBe(byId(container, 'tests-bulk-refresh'));
+    act(() => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(byId(container, 'tests-bulk-modal')).toBeNull();
+    expect(events).toEqual(['revalidate', 'refresh', 'lookup']);
+    expect(byId(container, 'tests-selection-count')?.textContent).toBe('1 selected');
+  });
+
+  test('Escape while the answered write is still being recorded does not close the dialog', async () => {
+    let release: () => void = () => {};
+    revalidateGate = new Promise<void>((resolve) => { release = resolve; });
+    respond = body => json(report([['t1', 'changed', null], ['t2', 'refused', 'archived']], body.dry_run === true));
+    const { container } = mount();
+    select(container, 1);
+    await review(container, 'smoke');
+    click(byId(container, 'tests-bulk-apply'));
+    await flush();
+    act(() => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(byId(container, 'tests-bulk-modal')).not.toBeNull();
+    release();
+    await flush();
+    revalidateGate = Promise.resolve();
+    expect(byId(container, 'tests-bulk-result')).not.toBeNull();
+  });
+
   test('S22: a refused preview says nothing changed and why, and Apply stays unavailable', async () => {
     respond = () => json({ error: { code: 'insufficient_role', message: 'Requires write access.' } }, 403);
     const { container } = mount();
@@ -358,13 +396,14 @@ describe('the confirmation and the outcome', () => {
   test('E24: a rejected write shows the server message and keeps the whole selection', async () => {
     respond = body => (body.dry_run === true
       ? json(report([['t1', 'changed', null], ['t2', 'changed', null]], true))
-      : json({ error: { code: 'internal_error', message: 'Failed to apply the change.' } }, 500));
+      : json({ error: { code: 'validation_failed', message: 'At most 200 distinct Tests per request.' } }, 422));
     const { container } = mount();
     select(container, 1, 2);
     await review(container, 'smoke');
     click(byId(container, 'tests-bulk-apply'));
     await flush();
-    expect(byId(container, 'tests-bulk-server-message')?.textContent).toBe('Failed to apply the change.');
+    expect(byId(container, 'tests-bulk-server-message')?.textContent).toBe('At most 200 distinct Tests per request.');
+    expect(document.activeElement).toBe(byId(container, 'tests-bulk-retry'));
     click(byId(container, 'tests-bulk-close'));
     expect(byId(container, 'tests-selection-count')?.textContent).toBe('2 selected');
     expect(events).toEqual([]);
