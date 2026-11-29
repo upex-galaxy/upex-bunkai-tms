@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { fetchLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { atcSearchText, parseAtcSearchParams } from '@lib/atcs/search-validation';
 import { createAdminClient } from '@lib/supabase/admin';
 import { searchAtcs } from '@lib/supabase/rpc';
@@ -46,5 +47,20 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   // The RPC returns a jsonb array (already isolated, ranked, and capped).
-  return jsonResponse({ items: data ?? [] }, { status: 200 });
+  const items = (data ?? []) as unknown as { id: string, status: string }[];
+  if (items.length === 0) {
+    return jsonResponse({ items }, { status: 200 });
+  }
+  let results;
+  try {
+    results = await fetchLatestResults(supabase, {
+      actorUserId: principal.userId,
+      projectId: query.project_id,
+      atcIds: items.map(item => item.id),
+    });
+  }
+  catch (readError) {
+    throw new ApiError('internal_error', (readError as Error).message);
+  }
+  return jsonResponse({ items: withLatestResults(items, results) }, { status: 200 });
 }, { auth: 'required', requires: ['atc:read'] });

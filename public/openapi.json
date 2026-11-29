@@ -2848,7 +2848,8 @@
           },
           "status": {
             "type": "string",
-            "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"]
+            "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"],
+            "description": "BK-2486 — the ATC's latest Run result: the Run that started last, the last position of a repeated ATC, `running` while that Run is open, `unrun` when no Run holds the ATC. Never the stored column, which has no writer."
           },
           "module_path": {
             "type": "string",

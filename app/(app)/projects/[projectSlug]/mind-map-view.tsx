@@ -1,6 +1,7 @@
 'use client';
 
 import type { ModuleTreeNode } from '@lib/types';
+import { latestResultName } from '@lib/atcs/status-label';
 import { cn, shortSlug } from '@lib/utils';
 import { Minus, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -245,6 +246,7 @@ export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], pro
                         : STATUS_VAR[n.status ?? 'unrun'] ?? 'var(--skipped)';
                   const inner = (
                     <g>
+                      {n.kind === 'atc' && <title>{latestResultName(n.status ?? 'unrun')}</title>}
                       <rect
                         x={n.x}
                         y={top}

@@ -2,6 +2,7 @@ import type { ReadOnlyAudience } from '@components/billing/ReadOnlyProjectNotice
 import type { ReactNode } from 'react';
 import type { ExplorerEnvironmentItem, ExplorerTestItem } from './project-explorer';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
+import { fetchLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { readProjectReadOnly } from '@lib/billing/project-read-only-state';
 import {
   fetchExplorerTests,
@@ -128,12 +129,20 @@ export default async function ProjectLayout({ children, params }: LayoutProps) {
     return data;
   };
 
-  const [{ modules, stories, acceptanceCriteria }, atcs, testsData, environmentsData] = await Promise.all([
+  const loadLatestResults = async () => {
+    if (!user) { throw new Error('Run results cannot be read: no signed-in user'); }
+    return fetchLatestResults(supabase, { actorUserId: user.id, projectId: project.id });
+  };
+
+  const [{ modules, stories, acceptanceCriteria }, treeAtcs, testsData, environmentsData, latestResults] = await Promise.all([
     loadModuleChain(),
     fetchTreeAtcs(supabase, project.id),
     fetchExplorerTests(supabase, activeWorkspaceId, project.id),
     loadEnvironments(),
+    loadLatestResults(),
   ]);
+
+  const atcs = withLatestResults(treeAtcs, latestResults);
 
   const tree = buildModuleTree({
     modules,

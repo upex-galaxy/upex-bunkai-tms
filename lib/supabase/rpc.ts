@@ -873,6 +873,20 @@ export async function listWorkspaceBugsRpc(supabase: Client, args: ListWorkspace
   });
 }
 
+export interface AtcLatestResultsArgs {
+  actorUserId: string
+  projectId: string
+  atcIds?: string[] | null
+}
+
+export async function atcLatestResults(supabase: Client, args: AtcLatestResultsArgs) {
+  return supabase.rpc('bunkai_atc_latest_results', {
+    p_actor_user_id: args.actorUserId,
+    p_project_id: args.projectId,
+    p_atc_ids: args.atcIds ?? undefined,
+  });
+}
+
 // BK-46 — whole-project coverage rollup (untested ACs / not-run filter /
 // fully-covered modules). Same explicit-actor contract; the SECURITY DEFINER
 // RPC resolves the Project's workspace and gates the actor's active

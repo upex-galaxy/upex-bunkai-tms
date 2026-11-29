@@ -2637,6 +2637,10 @@ export interface Database {
         }
         Returns: Json
       }
+      bunkai_atc_latest_results: {
+        Args: { p_actor_user_id: string, p_atc_ids?: string[], p_project_id: string }
+        Returns: Json
+      }
       bunkai_archive_acceptance_criterion: {
         Args: { p_id: string }
         Returns: Json

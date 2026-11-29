@@ -9,6 +9,7 @@ import type {
 import { ArchivedAtcDetail } from '@components/atcs/ArchivedAtcDetail';
 import { AtcEditor } from '@components/atcs/AtcEditor';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
+import { fetchLatestResults, withLatestResult } from '@lib/atcs/latest-run-result';
 import { archivedAtcSource, resolveArchiveActors } from '@lib/atcs/library';
 import { buildAtcUsageReport } from '@lib/atcs/usage';
 import { createClient } from '@lib/supabase/server';
@@ -55,14 +56,23 @@ export default async function AtcEditorPage({ params }: PageProps) {
   // ATC's parents are read with it, because what "archived" means depends on
   // them: a live ATC under an archived Module or User Story has always been a
   // 404 and still is.
-  const { data: atc } = await supabase
+  const { data: atcRow } = await supabase
     .from('atcs')
     .select('*')
     .eq('id', atcId)
     .eq('project_id', project.id)
     .maybeSingle();
 
-  if (!atc) { notFound(); }
+  if (!atcRow) { notFound(); }
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) { notFound(); }
+  const latestResults = await fetchLatestResults(supabase, {
+    actorUserId: user.id,
+    projectId: project.id,
+    atcIds: [atcRow.id],
+  });
+  const atc = withLatestResult(atcRow, latestResults);
 
   const [{ data: stepsData }, { data: assertionsData }, { data: boundData }, { data: moduleData }, { data: ownStoryData }] = await Promise.all([
     supabase.from('atc_steps').select('*').eq('atc_id', atc.id).order('position', { ascending: true }),

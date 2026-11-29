@@ -231,7 +231,7 @@
 ### {{PROJECT_KEY}}-029 — Tree view query
 - **Relacionado a**: US 8.1
 - **Input**: `project_id`, optional `expanded_module_ids[]`.
-- **Processing**: Single recursive CTE: traverse `modules` tree; aggregate child counts per type (US, ATC, Test); compute `status_dot` based on most-recent run of any test under the subtree.
+- **Processing**: Single recursive CTE: traverse `modules` tree; aggregate child counts per type (US, ATC, Test); compute `status_dot` per ATC from its latest Run (the most recently started Run containing it, the last position of a repeated ATC, `Running` while that Run is open, `Unrun` with no Run), and per Module and User Story as the most severe ATC result beneath it (order: Fail, Blocked, Running, Unrun, Skipped, Pass). Corrected 2026-11-29 (BK-2486): the earlier text read "most-recent run of any test under the subtree", which the shipped worst-result roll-up never did.
 - **Output**: 200 `{ tree: [{ type, id, name, path, status_dot, children: [...] }] }`.
 
 ### {{PROJECT_KEY}}-030 — Table view query

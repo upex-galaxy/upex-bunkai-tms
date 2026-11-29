@@ -5,6 +5,7 @@ import type { WorkbenchData, WorkbenchView } from './workbench-context';
 import { ReadOnlyProjectNotice } from '@components/billing/ReadOnlyProjectNotice';
 import { Breadcrumb, Topbar } from '@components/layout/Topbar';
 import { SavedViewsMenu } from '@components/saved-views/SavedViewsMenu';
+import { latestResultName } from '@lib/atcs/status-label';
 import { cn } from '@lib/utils';
 import { GitBranch, ListTree, Network, Play, Table2, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -193,7 +194,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
                     )}
                   >
                     {t.kind === 'atc'
-                      ? <span className="dot" data-status={t.status} />
+                      ? <span className="dot" data-status={t.status} role="img" aria-label={latestResultName(t.status ?? 'unrun')} title={latestResultName(t.status ?? 'unrun')} />
                       : t.kind === 'run'
                         ? <Play size={11} className="shrink-0 text-fg-3" />
                         : <GitBranch size={11} className="shrink-0 text-fg-3" />}

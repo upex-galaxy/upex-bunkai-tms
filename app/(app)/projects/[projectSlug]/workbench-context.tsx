@@ -297,9 +297,6 @@ export function WorkbenchProvider({
   });
 
   // Visiting a detail route registers it as a tab (dedup) and makes it active.
-  // `rows`/`tests`/`projectSlug` are stable for the provider's life (the layout
-  // loads them once; a project switch remounts via the slug key), so this only
-  // meaningfully fires when the active item changes.
   useEffect(() => {
     const kind: WorkbenchTabKind | null = activeAtcId
       ? 'atc'
@@ -323,6 +320,16 @@ export function WorkbenchProvider({
       return prev;
     });
   }, [activeAtcId, activeTestId, activeRunId, rows, tests, runLabels, projectSlug]);
+
+  useEffect(() => {
+    setOpenTabs((prev) => {
+      const next = prev.map((t) => {
+        const status = t.kind === 'atc' ? rows.find(r => r.id === t.id)?.status : undefined;
+        return status && status !== t.status ? { ...t, status } : t;
+      });
+      return next.some((t, i) => t !== prev[i]) ? next : prev;
+    });
+  }, [rows]);
 
   const closeTab = useCallback((kind: WorkbenchTabKind, id: string) => {
     const idx = openTabs.findIndex(t => t.kind === kind && t.id === id);
