@@ -138,3 +138,77 @@ describe('Explorer User Story menu: View evidence chain', () => {
     expect(window.location.search).toBe('?story=live&result=fail');
   });
 });
+
+describe('Explorer context menu from the keyboard', () => {
+  async function openFromKeyboard(container: HTMLElement, rowTestId: string) {
+    const row = byTestId(container, rowTestId)!;
+    row.focus();
+    await act(async () => {
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 0, clientY: 0 }));
+    });
+    return row;
+  }
+
+  async function press(key: string) {
+    await act(async () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    });
+  }
+
+  function focusedTestId(): string | null {
+    return document.activeElement?.getAttribute('data-testid') ?? null;
+  }
+
+  test('opening the menu moves focus to its first entry', async () => {
+    const container = await render(true);
+    await openFromKeyboard(container, 'story-row-live');
+
+    expect(focusedTestId()).toBe('ctx-view-evidence-chain');
+  });
+
+  test('arrow keys, Home and End move between the entries and wrap', async () => {
+    const container = await render(true);
+    await openFromKeyboard(container, 'story-row-live');
+
+    await press('ArrowDown');
+    expect(focusedTestId()).toBe('ctx-manage-criteria');
+    await press('End');
+    expect(focusedTestId()).toBe('ctx-remove');
+    await press('ArrowDown');
+    expect(focusedTestId()).toBe('ctx-view-evidence-chain');
+    await press('ArrowUp');
+    expect(focusedTestId()).toBe('ctx-remove');
+    await press('Home');
+    expect(focusedTestId()).toBe('ctx-view-evidence-chain');
+  });
+
+  test('arrow keys skip an entry that cannot be chosen', async () => {
+    const container = await render(true);
+    await openFromKeyboard(container, 'module-row-checkout');
+
+    expect(focusedTestId()).toBe('ctx-open');
+    await press('ArrowDown');
+    expect(focusedTestId()).toBe('ctx-copy-id');
+  });
+
+  test('Escape closes the menu and gives focus back to the row', async () => {
+    const container = await render(true);
+    await openFromKeyboard(container, 'story-row-live');
+
+    await press('ArrowDown');
+    await press('Escape');
+    expect(byTestId(container, 'explorer-context-menu')).toBeNull();
+    expect(focusedTestId()).toBe('story-row-live');
+  });
+
+  test('choosing an entry gives focus back to the row', async () => {
+    const container = await render(true);
+    await openFromKeyboard(container, 'story-row-live');
+
+    await act(async () => {
+      byTestId(container, 'ctx-view-evidence-chain')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(byTestId(container, 'explorer-context-menu')).toBeNull();
+    expect(focusedTestId()).toBe('story-row-live');
+  });
+});

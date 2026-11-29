@@ -11,7 +11,7 @@ import { cn, shortSlug } from '@lib/utils';
 import { Archive, ArchiveRestore, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Copy, FilePlus, Files, FileText, FlaskConical, FolderClosed, FolderInput, FolderOpen, GitBranch, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 // Explorer status filter (BK-9). `all` shows everything; the others narrow the
@@ -36,6 +36,7 @@ interface CtxState {
   x: number
   y: number
   target: CtxTarget
+  returnFocus: HTMLElement | null
 }
 
 type OpenCtx = (e: React.MouseEvent, target: CtxTarget) => void;
@@ -129,7 +130,14 @@ export function Sidebar({
 
   const openCtx: OpenCtx = (e, target) => {
     e.preventDefault();
-    setCtx({ x: e.clientX, y: e.clientY, target });
+    const focused = document.activeElement;
+    setCtx({ x: e.clientX, y: e.clientY, target, returnFocus: focused instanceof HTMLElement ? focused : null });
+  };
+
+  const closeCtx = () => {
+    const returnFocus = ctx?.returnFocus;
+    setCtx(null);
+    if (returnFocus?.isConnected) { returnFocus.focus({ preventScroll: true }); }
   };
 
   return (
@@ -254,7 +262,7 @@ export function Sidebar({
           state={ctx}
           projectSlug={projectSlug}
           canCreate={canCreate}
-          onClose={() => setCtx(null)}
+          onClose={closeCtx}
           router={router}
           onSelect={onSelect}
           onAddSubModule={onAddSubModule}
@@ -875,6 +883,35 @@ function ExplorerContextMenu({
     };
   }, [onClose]);
 
+  const menuRef = useRef<HTMLDivElement>(null);
+  const enabledItems = () => [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+
+  useEffect(() => {
+    enabledItems()[0]?.focus({ preventScroll: true });
+  }, []);
+
+  const onMenuKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab') {
+      onClose();
+      return;
+    }
+    const items = enabledItems();
+    if (items.length === 0) { return; }
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = e.key === 'ArrowDown'
+      ? items[(at + 1) % items.length]
+      : e.key === 'ArrowUp'
+        ? items[(at <= 0 ? items.length : at) - 1]
+        : e.key === 'Home'
+          ? items[0]
+          : e.key === 'End'
+            ? items[items.length - 1]
+            : null;
+    if (!next) { return; }
+    e.preventDefault();
+    next.focus({ preventScroll: true });
+  };
+
   const copyId = (id: string) => {
     navigator.clipboard?.writeText(id).then(
       () => toast.success('ID copied to clipboard'),
@@ -998,8 +1035,10 @@ function ExplorerContextMenu({
         onContextMenu={(e) => { e.preventDefault(); onClose(); }}
       />
       <div
+        ref={menuRef}
         data-testid="explorer-context-menu"
         role="menu"
+        onKeyDown={onMenuKeyDown}
         className="fixed z-[51] w-[230px] rounded-2 border border-stroke-3 bg-surface-3 p-1 shadow-pop"
         style={{ left, top }}
         onContextMenu={e => e.preventDefault()}
