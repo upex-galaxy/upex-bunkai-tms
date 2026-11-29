@@ -301,3 +301,17 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 
 ## 2026-11-27 · Busy day shape
 - Seven Orca workers, one at a time, 18 to 52 minutes each, delivered nine pull requests and four migrations. A worker with three small defects in sequence took 45 minutes. Dispatching on the GANK line, instead of waiting for a slot, kept a worker busy most of the afternoon.
+
+## 2026-11-28 · A new day keeps `last_seen_ts` (promoted)
+- Third start in a row that needed the one-off pass for owner messages after the close. **Promoted** into `routine.md` Phase 0 step 3: a new day keeps `last_seen_ts`. That pass also reports the Jira delta since the close: on this start it returned the two new defects, and because it rewrites `jira-seen.json` they never fire again, so read its whole verdict line.
+
+## 2026-11-28 · Following the "from the code" findings pays off
+- Each worker was asked for follow-ups and each shift-left reported what it noticed from reading code. One morning of that chain turned a QA race (BK-2703) into BK-2704, and a refinement note (BK-2098) into BK-2708, BK-2709 and BK-2710. All but the last were reproduced and closed the same day. Brief shape: "confirm it, report one line of evidence, do not fix it here".
+- Delivery shape of the day: six Orca workers, one at a time, 35 to 95 minutes each, ten pull requests, three migrations. Dispatching a queued follow-up as soon as the worker slot freed kept it busy until 13:36.
+
+## 2026-11-28 · Smaller traps
+- `orca orchestration reply` takes no `--terminal` (`check` does): use `reply --id <msg> --body-file <file> --run <run> --from <handle>`.
+- With the `Agent` tool, subagents run in the background in this harness: the G4 subagent moved its story to `Ready For Dev` and the watcher fired the GANK before the report arrived. Wait for the report before dispatching the worker, it carries the design and dependency notes.
+- A discovery subagent edits the roadmap and the design plan in the shared checkout and does not commit: commit those two files before creating the next worktree, or the new story's worker starts without its rows.
+- The `jira:sync-issues` cache writes `_` as `*` in identifiers (`project*id`, `revoke*pats`). Two subagents hit it. Briefs say to read identifiers from Jira or the code until the sync is fixed.
+- Free disk fell from 12 to 5 GiB over the day while `/private/tmp/claude-501` held about 9 GB of other projects' agent scratch folders. Not ours to delete: name it to the owners.
