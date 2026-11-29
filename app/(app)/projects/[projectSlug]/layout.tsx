@@ -179,6 +179,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps) {
       projectSlug={project.slug}
       projectName={project.name}
       workspaceName={workspace.name}
+      workspaceId={project.workspace_id}
       tree={tree}
       rows={rows}
       tests={tests}
