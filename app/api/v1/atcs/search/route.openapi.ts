@@ -9,7 +9,7 @@ const AtcSearchResultSchema = z
     slug: z.string(),
     title: z.string(),
     layer: z.enum(['UI', 'API', 'Unit']),
-    status: z.enum(['pass', 'fail', 'blocked', 'skipped', 'running', 'unrun']),
+    status: z.enum(['pass', 'fail', 'blocked', 'skipped', 'running', 'unrun']).describe('BK-2486 — the ATC\'s latest Run result: the Run that started last, the last position of a repeated ATC, `running` while that Run is open, `unrun` when no Run holds the ATC. Never the stored column, which has no writer.'),
     module_path: z.string().describe('Slash-separated module breadcrumb.'),
   })
   .openapi('AtcSearchResult');
