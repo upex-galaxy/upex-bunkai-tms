@@ -1,11 +1,6 @@
 import type { AtcPosition } from '@lib/chat/entity-refs';
 import type { AtcStatus } from '@lib/types';
 
-// BK-2486 — shared parity fixture. `latest-run-result.test.ts` proves the TS
-// rule (`pickLatestPosition` + `atcExecutionStatus`) returns `expected` for
-// each case; `latest-run-result-rpc.test.ts` seeds the same cases in the
-// database and proves `bunkai_atc_latest_results` (0148) returns the same.
-
 export interface ParityCase {
   name: string
   positions: AtcPosition[]
