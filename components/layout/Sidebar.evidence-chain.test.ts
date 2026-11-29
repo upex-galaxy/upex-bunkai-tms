@@ -201,14 +201,36 @@ describe('Explorer context menu from the keyboard', () => {
     expect(focusedTestId()).toBe('story-row-live');
   });
 
-  test('choosing an entry gives focus back to the row', async () => {
+  test('Tab closes the menu and gives focus back to the row', async () => {
     const container = await render(true);
     await openFromKeyboard(container, 'story-row-live');
 
+    await press('Tab');
+    expect(byTestId(container, 'explorer-context-menu')).toBeNull();
+    expect(focusedTestId()).toBe('story-row-live');
+  });
+
+  test('a click outside closes the menu and gives focus back to the row', async () => {
+    const container = await render(true);
+    await openFromKeyboard(container, 'story-row-live');
+
+    const overlay = byTestId(container, 'explorer-context-menu')!.previousElementSibling!;
     await act(async () => {
-      byTestId(container, 'ctx-view-evidence-chain')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(byTestId(container, 'explorer-context-menu')).toBeNull();
     expect(focusedTestId()).toBe('story-row-live');
+  });
+
+  test('choosing an entry leaves focus to what the entry opens, never the row behind it', async () => {
+    const container = await render(true);
+    await openFromKeyboard(container, 'story-row-live');
+
+    await press('End');
+    await act(async () => {
+      byTestId(container, 'ctx-remove')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(byTestId(container, 'explorer-context-menu')).toBeNull();
+    expect(focusedTestId()).not.toBe('story-row-live');
   });
 });

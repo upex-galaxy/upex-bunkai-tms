@@ -263,6 +263,7 @@ export function Sidebar({
           projectSlug={projectSlug}
           canCreate={canCreate}
           onClose={closeCtx}
+          onChosen={() => setCtx(null)}
           router={router}
           onSelect={onSelect}
           onAddSubModule={onAddSubModule}
@@ -833,6 +834,7 @@ interface ContextMenuProps {
   projectSlug: string
   canCreate: boolean
   onClose: () => void
+  onChosen: () => void
   router: ReturnType<typeof useRouter>
   onSelect?: (moduleId: string) => void
   onAddSubModule?: (node: ModuleTreeNode) => void
@@ -853,6 +855,7 @@ function ExplorerContextMenu({
   projectSlug,
   canCreate,
   onClose,
+  onChosen,
   router,
   onSelect,
   onAddSubModule,
@@ -1059,7 +1062,7 @@ function ExplorerContextMenu({
                   disabled={it.soon || !it.onClick}
                   onClick={() => {
                     it.onClick?.();
-                    onClose();
+                    onChosen();
                   }}
                   className={cn(
                     'grid w-full grid-cols-[14px_1fr_auto] items-center gap-2 rounded-1 px-2 py-1.5 text-left text-sm',
