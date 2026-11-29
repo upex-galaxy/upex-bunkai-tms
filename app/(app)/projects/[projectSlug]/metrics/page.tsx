@@ -155,9 +155,9 @@ async function RecoveryCycleSectionServer({ projectSlug }: { projectSlug: string
     }
 
     const report = buildRecoveryCycleReport(data as unknown as RecoveryCycleRawPayload, Date.now());
-    return <RecoveryCycleSection initialPayload={report} />;
+    return <RecoveryCycleSection projectSlug={projectSlug} initialPayload={report} />;
   }
   catch {
-    return <RecoveryCycleSection initialPayload={null} initialError="Could not load the recovery-cycle report." />;
+    return <RecoveryCycleSection projectSlug={projectSlug} initialPayload={null} initialError="Could not load the recovery-cycle report." />;
   }
 }
