@@ -5,10 +5,10 @@ import { useWorkbench } from '@app/(app)/projects/[projectSlug]/workbench-contex
 import { Card } from '@components/ui/card';
 import {
   buildNoCoverageDisplayList,
-  coverageBarFractions,
-  coverageFractionLabel,
   COVERAGE_EMPTY_NO_ACS_DESCRIPTION,
   COVERAGE_EMPTY_NO_ACS_TITLE,
+  coverageBarFractions,
+  coverageFractionLabel,
   filterModulesBySegment,
   moduleFilterMetaText,
   percentLabel,
@@ -214,7 +214,11 @@ export function ProjectCoverageView({ initialPayload, initialError }: ProjectCov
                   <div className="text-sm font-semibold text-fg-0">No coverage</div>
                   <div className="text-xs text-fg-3">Zero linked ATCs: nothing bound at all</div>
                 </div>
-                <span className="status-chip" data-status="fail">{payload.no_coverage.length} ACs</span>
+                <span className="status-chip" data-status="fail">
+                  {payload.no_coverage.length}
+                  {' '}
+                  ACs
+                </span>
               </div>
 
               {noCoverageEntries.length === 0
@@ -231,8 +235,18 @@ export function ProjectCoverageView({ initialPayload, initialError }: ProjectCov
                           {entry.kind === 'module'
                             ? (
                                 <div className="min-w-0">
-                                  <div className="text-xs text-fg-3">{entry.moduleName} · module</div>
-                                  <div className="truncate text-sm text-fg-1">Entire module unbound · {entry.acCount} ACs exposed</div>
+                                  <div className="text-xs text-fg-3">
+                                    {entry.moduleName}
+                                    {' '}
+                                    · module
+                                  </div>
+                                  <div className="truncate text-sm text-fg-1">
+                                    Entire module unbound ·
+                                    {' '}
+                                    {entry.acCount}
+                                    {' '}
+                                    ACs exposed
+                                  </div>
                                 </div>
                               )
                             : (

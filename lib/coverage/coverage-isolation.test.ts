@@ -117,7 +117,8 @@ describeOrSkip('BK-46 — bunkai_report_project_coverage isolation + coverage-st
       .select('id, workspace_id');
     if (projectsError) { throw projectsError; }
     const foreignProjectId = (projects ?? [])
-      .find(p => p.workspace_id !== anchor.workspace_id)?.id ?? null;
+      .find(p => p.workspace_id !== anchor.workspace_id)
+      ?.id ?? null;
 
     // Two throwaway Projects in the anchor's workspace — Project B exists
     // purely to prove Project A's coverage report never leaks Project B's

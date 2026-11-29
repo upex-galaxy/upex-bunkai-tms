@@ -51,6 +51,8 @@ export default antfu({
     // MCP reference templates — syntax-sensitive opt-in configs. Linting them
     // (e.g. toml/array-bracket-newline) corrupts the layout users copy from.
     'docs/mcp/**',
+    // antfu ignores every `**/coverage` folder (test reports); these are source.
+    '!{app,components,lib}/**/coverage/',
   ],
 
   // Custom rules

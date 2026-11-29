@@ -47,13 +47,13 @@ const RPC = 'bunkai_report_project_coverage';
 const PREFIX = `bk1220-repeated-atc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const TAG = '[coverage-repeated-atc]';
 
-type CaseKey =
-  | 'sameRunPassedHigh'
-  | 'sameRunSkippedHigh'
-  | 'tiedRunsPassedHigh'
-  | 'tiedRunsSkippedHigh'
-  | 'noneExecuted'
-  | 'earlierPassThenSkipped';
+type CaseKey
+  = | 'sameRunPassedHigh'
+    | 'sameRunSkippedHigh'
+    | 'tiedRunsPassedHigh'
+    | 'tiedRunsSkippedHigh'
+    | 'noneExecuted'
+    | 'earlierPassThenSkipped';
 
 interface ModuleRow { module_id: string, ac_total: number, ac_uncovered: number, ac_not_run: number, ac_executed: number, status: string }
 interface CoveragePayload { modules: ModuleRow[] }
