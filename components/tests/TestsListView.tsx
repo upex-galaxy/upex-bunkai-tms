@@ -1,5 +1,7 @@
+import type { HeaderCheckState } from '@lib/selection/row-selection';
 import type { AutomationStatus, AutomationStatusCounts } from '@lib/tests/automation-status';
 import type { TestListItem, TestListSort, TestListSortColumn, TestListViewState } from '@lib/tests/test-list';
+import type { ReactNode } from 'react';
 import { Button, buttonVariants } from '@components/ui/button';
 import { AUTOMATION_STATUS_LABEL, AUTOMATION_STATUSES } from '@lib/tests/automation-status';
 import {
@@ -20,6 +22,7 @@ import { cn } from '@lib/utils';
 import { AlertTriangle, ArrowDown, ArrowUp, GitBranch, Inbox, Plus, RefreshCw, X } from 'lucide-react';
 import Link from 'next/link';
 import { AUTOMATION_STATUS_ICON, AutomationStatusBadge } from './AutomationStatusBadge';
+import { TestsSelectAllCheckbox } from './TestsSelectAllCheckbox';
 
 // BK-666 — the Project Tests list (master-design-plan §4.23, §5 D57). No mockup
 // draws a Tests list, so the screen is assembled from the LIVE surfaces it sits
@@ -47,6 +50,17 @@ export interface TestsListViewProps {
   statusCounts?: AutomationStatusCounts
   onAutomationStatus?: (status: AutomationStatus) => void
   onClearAutomationStatus?: () => void
+  // BK-2474 — writers only; absent means no checkbox column and no count.
+  selection?: TestsListSelection
+  bulkBar?: ReactNode
+}
+
+export interface TestsListSelection {
+  count: number
+  headerState: HeaderCheckState
+  isSelected: (id: string) => boolean
+  onToggle: (id: string) => void
+  onToggleVisible: () => void
 }
 
 function AutomationStatusFilter({
@@ -177,6 +191,8 @@ export function TestsListView({
   statusCounts,
   onAutomationStatus,
   onClearAutomationStatus,
+  selection,
+  bulkBar,
 }: TestsListViewProps) {
   // While a lookup is pending or failed there is no truthful count to show.
   const showCount = viewState !== 'pending' && viewState !== 'failed';
@@ -186,15 +202,22 @@ export function TestsListView({
   return (
     <div data-testid="tests-list" className="flex flex-1 flex-col overflow-hidden">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-stroke-1 bg-surface-1 px-4 py-2">
-        <h1 className="m-0 flex items-center gap-2 text-sm font-medium text-fg-1">
-          <GitBranch size={13} className="text-fg-3" aria-hidden />
-          Tests
-          {showCount && (
-            <span className="font-normal text-fg-3" data-testid="tests-list-count">
-              {formatTestListCount(rows.length, totalCount, appliedTag, automationStatus)}
+        <div className="flex items-center gap-3">
+          <h1 className="m-0 flex items-center gap-2 text-sm font-medium text-fg-1">
+            <GitBranch size={13} className="text-fg-3" aria-hidden />
+            Tests
+            {showCount && (
+              <span className="font-normal text-fg-3" data-testid="tests-list-count">
+                {formatTestListCount(rows.length, totalCount, appliedTag, automationStatus)}
+              </span>
+            )}
+          </h1>
+          {selection && (
+            <span data-testid="tests-selection-count" aria-live="polite" className="font-mono text-xs text-fg-2">
+              {selection.count > 0 ? `${selection.count} selected` : ''}
             </span>
           )}
-        </h1>
+        </div>
         {showStatusFilter && (
           <AutomationStatusFilter active={automationStatus} counts={statusCounts} onChoose={onAutomationStatus} />
         )}
@@ -204,6 +227,8 @@ export function TestsListView({
           </p>
         )}
       </div>
+
+      {bulkBar}
 
       <div className="min-h-0 flex-1 overflow-auto">
         {viewState === 'pending' && <TestsListSkeleton />}
@@ -287,6 +312,11 @@ export function TestsListView({
           <table data-testid="tests-list-table" className="w-full border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-surface-1">
               <tr>
+                {selection && (
+                  <th scope="col" className="w-8 border-b border-stroke-1 px-3 py-2 text-left">
+                    <TestsSelectAllCheckbox state={selection.headerState} onToggle={selection.onToggleVisible} />
+                  </th>
+                )}
                 <SortHeader column="name" sort={sort} onSort={onSort} />
                 <SortHeader column="chain" sort={sort} onSort={onSort} className="w-24" />
                 <th
@@ -305,6 +335,18 @@ export function TestsListView({
                   data-testid={`tests-list-row-${test.id}`}
                   className="border-b border-stroke-1 transition-colors duration-token ease-token hover:bg-surface-2"
                 >
+                  {selection && (
+                    <td className="w-8 px-3 py-2 align-top sm:align-middle">
+                      <input
+                        type="checkbox"
+                        data-testid={`tests-list-select-${test.id}`}
+                        aria-label={`Select ${test.title}`}
+                        checked={selection.isSelected(test.id)}
+                        onChange={() => selection.onToggle(test.id)}
+                        className="size-3.5 cursor-pointer accent-accent"
+                      />
+                    </td>
+                  )}
                   <td className="max-w-0 px-3 py-2 align-middle">
                     <Link
                       href={`/projects/${projectSlug}/tests/${test.id}`}

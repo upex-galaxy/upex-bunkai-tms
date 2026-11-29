@@ -24,3 +24,8 @@ export async function revalidateAfterAtcBulkEdit(): Promise<void> {
 export async function revalidateAfterAtcCreated(): Promise<void> {
   revalidatePath('/', 'layout');
 }
+
+// BK-2474 — the Tests list reads the Project layout's Tests, so a bulk tag write through the API needs the same drop as BK-507's.
+export async function revalidateAfterTestBulkEdit(): Promise<void> {
+  revalidatePath('/', 'layout');
+}
