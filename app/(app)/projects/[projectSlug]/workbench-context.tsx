@@ -297,8 +297,6 @@ export function WorkbenchProvider({
   });
 
   // Visiting a detail route registers it as a tab (dedup) and makes it active.
-  // `rows` changes identity when the layout refreshes (a Run finished or aborted),
-  // which is when an open ATC tab must pick up its new status.
   useEffect(() => {
     const kind: WorkbenchTabKind | null = activeAtcId
       ? 'atc'
