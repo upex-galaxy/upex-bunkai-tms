@@ -334,7 +334,9 @@ export function TraceabilityChainView({ projectId, userStoryId, initialPayload, 
   useEffect(() => {
     if (typeof window === 'undefined') { return; }
     const hydrate = () => {
-      const parsed = parseFilterStateFromParams(new URLSearchParams(window.location.search));
+      const params = new URLSearchParams(window.location.search);
+      if ((params.get('story') || null) !== userStoryId) { return; }
+      const parsed = parseFilterStateFromParams(params);
       // `resolveKnownModuleId` (AC5.4) needs the real module set, which only
       // exists once a payload has loaded. `payload` here is the mount-time
       // value (this effect is intentionally mount-only, per the comment

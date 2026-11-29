@@ -2,7 +2,7 @@ import type { ModuleTreeNode, UserStoryWithChildren } from '@lib/types';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, afterEach, describe, expect, mock, test } from 'bun:test';
 
-GlobalRegistrator.register();
+GlobalRegistrator.register({ url: 'http://localhost:3000/' });
 afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -97,6 +97,7 @@ afterEach(async () => {
   }
   mounted = [];
   pushes.length = 0;
+  window.history.replaceState(null, '', '/');
 });
 
 describe('Explorer User Story menu: View evidence chain', () => {
@@ -124,5 +125,16 @@ describe('Explorer User Story menu: View evidence chain', () => {
     await openStoryMenu(container, 'gone');
 
     expect(menuItems(container)).toEqual(['ctx-copy-id']);
+  });
+
+  test('choosing it on the Story already shown keeps its filters and navigates nowhere', async () => {
+    window.history.replaceState(null, '', '/projects/storefront/traceability?story=live&result=fail');
+    const container = await render(false);
+    await openStoryMenu(container, 'live');
+    await act(async () => {
+      byTestId(container, 'ctx-view-evidence-chain')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(pushes).toEqual([]);
+    expect(window.location.search).toBe('?story=live&result=fail');
   });
 });

@@ -934,7 +934,7 @@ function ExplorerContextMenu({
         };
       }
       const entries: MenuEntry[] = [
-        { label: 'View evidence chain', icon: GitBranch, onClick: () => router.push(traceabilityHref(projectSlug, { story: story.id })) },
+        { label: 'View evidence chain', icon: GitBranch, onClick: () => openEvidenceChain(story.id) },
       ];
       if (canCreate) {
         entries.push(
@@ -974,6 +974,13 @@ function ExplorerContextMenu({
       { label: 'Copy ID', icon: Copy, shortcut: '⌘C', onClick: () => copyId(atc.id) },
     );
     return { title: atc.id, kind: 'ATC', entries };
+  }
+
+  function openEvidenceChain(storyId: string) {
+    const href = traceabilityHref(projectSlug, { story: storyId });
+    const shown = new URLSearchParams(window.location.search).get('story') === storyId
+      && window.location.pathname === href.split('?')[0];
+    if (!shown) { router.push(href); }
   }
 
   // Clamp into the viewport so the menu never spills off-screen. Width/height
