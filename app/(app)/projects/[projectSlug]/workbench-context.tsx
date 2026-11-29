@@ -297,9 +297,8 @@ export function WorkbenchProvider({
   });
 
   // Visiting a detail route registers it as a tab (dedup) and makes it active.
-  // `rows`/`tests`/`projectSlug` are stable for the provider's life (the layout
-  // loads them once; a project switch remounts via the slug key), so this only
-  // meaningfully fires when the active item changes.
+  // `rows` changes identity when the layout refreshes (a Run finished or aborted),
+  // which is when an open ATC tab must pick up its new status.
   useEffect(() => {
     const kind: WorkbenchTabKind | null = activeAtcId
       ? 'atc'
@@ -317,7 +316,7 @@ export function WorkbenchProvider({
       if (!existing) { return [...prev, tab]; }
       // A run tab's label refines when `registerRunLabel` populates `runLabels`
       // — swap in the fresh label if it changed, otherwise keep prev identity.
-      if (existing.label !== tab.label) {
+      if (existing.label !== tab.label || existing.status !== tab.status) {
         return prev.map(t => (t.kind === kind && t.id === id ? tab : t));
       }
       return prev;
