@@ -4,6 +4,7 @@ import type { ArchiveInfo, Atc, AtcStatus, ModuleTreeNode, UserStoryWithChildren
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@components/ui/button';
+import { latestResultName, rollupResultName } from '@lib/atcs/status-label';
 import { archiveLine } from '@lib/modules/restore-copy';
 import { cn, shortSlug } from '@lib/utils';
 import { Archive, ArchiveRestore, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Copy, FilePlus, Files, FileText, FlaskConical, FolderClosed, FolderInput, FolderOpen, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -395,7 +396,7 @@ function ModuleNode({
             ? <span className="ml-auto flex"><ArchivedBadge testId={`module-archived-${node.id}`} /></span>
             : (
                 <>
-                  {moduleRollup && <span className="dot ml-auto shrink-0" data-status={moduleRollup} />}
+                  {moduleRollup && <span className="dot ml-auto shrink-0" data-status={moduleRollup} role="img" aria-label={rollupResultName(moduleRollup)} title={rollupResultName(moduleRollup)} />}
                   <span className={cn('font-mono text-xs text-fg-4', !moduleRollup && 'ml-auto')}>{countAtcs(node)}</span>
                 </>
               )}
@@ -622,7 +623,7 @@ function StoryNode({
           )}
           <span className={cn('min-w-0 flex-1 truncate', archived ? 'text-fg-3' : 'text-fg-2')}>{story.title}</span>
           {archived && <ArchivedBadge testId={`story-archived-${story.id}`} />}
-          {storyRollup && <span className="dot shrink-0" data-status={storyRollup} />}
+          {storyRollup && <span className="dot shrink-0" data-status={storyRollup} role="img" aria-label={rollupResultName(storyRollup)} title={rollupResultName(storyRollup)} />}
           {story.status === 'ready_to_test' && (
             <span
               data-testid={`story-status-${story.id}`}
@@ -781,7 +782,7 @@ function AtcLink({
         )}
         style={{ paddingLeft: indent, paddingRight: 8 }}
       >
-        {!archived && <span className="dot shrink-0" data-status={atc.status} />}
+        {!archived && <span className="dot shrink-0" data-status={atc.status} role="img" aria-label={latestResultName(atc.status)} title={latestResultName(atc.status)} />}
         <span className="shrink-0 font-mono text-xs text-fg-3" title={atc.slug}>{shortSlug(atc.slug)}</span>
         <span className={cn('min-w-0 flex-1 truncate', archived && 'text-fg-3')}>{atc.title}</span>
         {archived
