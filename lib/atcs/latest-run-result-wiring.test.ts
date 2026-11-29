@@ -23,7 +23,7 @@ describe('bK-2486 — every surface that shows an ATC status reads the latest Ru
   });
 });
 
-describe('bK-2486 — every Test chain read overlays the latest Run result on its ATCs', () => {
+describe('bK-2719 — every Test chain read overlays the latest Run result on its ATCs', () => {
   it.each(CHAIN_SURFACES)('$name reads it and applies it', ({ path }) => {
     const source = readFileSync(resolve(process.cwd(), path), 'utf8');
     expect(source).toContain('fetchChainLatestResults(');

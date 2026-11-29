@@ -109,14 +109,15 @@ export const loadTestDetail = cache(async (projectSlug: string, testId: string):
   const chainProjectIds = await fetchTestChainProjectIds(supabase, testId);
   if (!isTestChainInProject(chainProjectIds, project.id)) { notFound(); }
 
-  const latestResults = await fetchChainLatestResults(supabase, {
-    actorUserId: user.id,
-    projectIds: chainProjectIds,
-    atcIds: storedTest.atcs.map(atc => atc.id),
-  });
+  const [latestResults, readOnly] = await Promise.all([
+    fetchChainLatestResults(supabase, {
+      actorUserId: user.id,
+      projectIds: chainProjectIds,
+      atcIds: storedTest.atcs.map(atc => atc.id),
+    }),
+    readProjectReadOnly(activeWorkspaceId, project.id),
+  ]);
   const test: ExpandedTest = { ...storedTest, atcs: withLatestResults(storedTest.atcs, latestResults) };
-
-  const readOnly = await readProjectReadOnly(activeWorkspaceId, project.id);
 
   const { data: envRows } = await supabase
     .from('project_environments')
