@@ -3,6 +3,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { mapAtcRpcError } from '@lib/atcs/errors';
 import { parseAtcExpand } from '@lib/atcs/expand';
+import { fetchLatestResults, latestResultOf } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { sanitizeAtcAssertions, sanitizeAtcSteps } from '@lib/atcs/sanitize';
 import { AtcUpdateBodySchema, stepPositionsError } from '@lib/atcs/validation';
@@ -67,7 +68,14 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     acceptance_criterion_ids: string[]
     [key: string]: unknown
   };
-  const atc: Record<string, unknown> = { ...header };
+  let results;
+  try {
+    results = await fetchLatestResults(supabase, { actorUserId: principal.userId, projectId: header.project_id as string, atcIds: [atcId] });
+  }
+  catch (readError) {
+    throw new ApiError('internal_error', (readError as Error).message);
+  }
+  const atc: Record<string, unknown> = { ...header, status: latestResultOf(results, atcId) };
   if (expansions.has('steps')) {
     atc.steps = steps;
   }

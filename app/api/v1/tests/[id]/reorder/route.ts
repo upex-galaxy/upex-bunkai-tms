@@ -1,10 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { fetchChainLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
 import { getTestExpanded, reorderTestSteps } from '@lib/supabase/rpc';
 import { mapTestReorderError, mapTestRpcError } from '@lib/tests/errors';
+import { fetchTestChainProjectIds } from '@lib/tests/project-scope';
 import { chainDiff, reorderStructuralError, TestReorderBodySchema } from '@lib/tests/validation';
 
 // PATCH /api/v1/tests/{id}/reorder — reorder the ATC chain inside a Test (BK-28).
@@ -76,6 +78,19 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     });
   }
 
+  // Read before the write: a failed read must not report a committed reorder as failed.
+  let results;
+  try {
+    results = await fetchChainLatestResults(supabase, {
+      actorUserId: principal.userId,
+      projectIds: await fetchTestChainProjectIds(supabase, testId),
+      atcIds: currentTest.atcs.map(atc => atc.id),
+    });
+  }
+  catch (readError) {
+    throw new ApiError('internal_error', (readError as Error).message);
+  }
+
   const { data, error } = await reorderTestSteps(supabase, {
     actorUserId: principal.userId,
     testId,
@@ -103,7 +118,8 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     mapTestReorderError(error);
   }
 
-  return jsonResponse({ test: data }, { status: 200 });
+  const test = data as unknown as { atcs: { id: string, status: string }[] };
+  return jsonResponse({ test: { ...test, atcs: withLatestResults(test.atcs, results) } }, { status: 200 });
 }, { auth: 'required', requires: ['atc:write'] });
 
 function extractTestId(request: NextRequest): string {

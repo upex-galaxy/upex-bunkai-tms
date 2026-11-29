@@ -6,10 +6,13 @@ const SURFACES = [
   { name: 'project layout (explorer tree, chips, Table, Mind map, tabs)', path: 'app/(app)/projects/[projectSlug]/layout.tsx', applies: 'withLatestResults(' },
   { name: 'ATC page (editor and archived detail)', path: 'app/(app)/projects/[projectSlug]/atcs/[atcId]/page.tsx', applies: 'withLatestResult(' },
   { name: 'ATC search endpoint (workbench box, CLI)', path: 'app/api/v1/atcs/search/route.ts', applies: 'withLatestResults(' },
+  { name: 'ATC read endpoint', path: 'app/api/v1/atcs/[id]/route.ts', applies: 'latestResultOf(' },
 ];
 
 const CHAIN_SURFACES = [
   { name: 'Test detail page (chained ATC cards)', path: 'lib/tests/load-test-detail.ts' },
+  { name: 'Test read endpoint', path: 'app/api/v1/tests/[id]/route.ts' },
+  { name: 'Test reorder endpoint (the reordered cards)', path: 'app/api/v1/tests/[id]/reorder/route.ts' },
 ];
 
 describe('bK-2486 — every surface that shows an ATC status reads the latest Run result', () => {

@@ -1,10 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { fetchChainLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
 import { archiveTest, getTestExpanded, renameTest } from '@lib/supabase/rpc';
 import { mapTestRpcError } from '@lib/tests/errors';
+import { fetchTestChainProjectIds } from '@lib/tests/project-scope';
 import { TEST_TITLE_MAX, TestRenameBodySchema, testTitleFault } from '@lib/tests/validation';
 
 // GET /api/v1/tests/{id}?expand=atcs.steps,atcs.assertions — read-only expanded
@@ -32,7 +34,19 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     mapTestRpcError(error);
   }
 
-  return jsonResponse({ test: data }, { status: 200 });
+  const test = data as unknown as { atcs: { id: string, status: string }[] };
+  let results;
+  try {
+    results = await fetchChainLatestResults(supabase, {
+      actorUserId: principal.userId,
+      projectIds: await fetchTestChainProjectIds(supabase, testId),
+      atcIds: test.atcs.map(atc => atc.id),
+    });
+  }
+  catch (readError) {
+    throw new ApiError('internal_error', (readError as Error).message);
+  }
+  return jsonResponse({ test: { ...test, atcs: withLatestResults(test.atcs, results) } }, { status: 200 });
 }, { auth: 'required', requires: ['atc:read'] });
 
 // PATCH /api/v1/tests/{id} — rename a Test (BK-596, the published "update a
