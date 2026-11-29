@@ -32,7 +32,7 @@ const ChainedAtcSchema = z
     title: z.string(),
     layer: z.enum(['UI', 'API', 'Unit']),
     archived_at: z.string().datetime({ offset: true }).nullable().describe('Set when this chain step points at an archived ATC (BK-571). The step stays in the chain.'),
-    status: z.string(),
+    status: z.string().describe('The ATC\'s latest Run result (`pass`, `fail`, `blocked`, `skipped`, `running`, `unrun`), the value the workbench shows. Never the stored column, which has no writer.'),
     steps: z.array(ChainedStepSchema),
     assertions: z.array(ChainedAssertionSchema),
   })
