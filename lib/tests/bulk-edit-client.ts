@@ -1,11 +1,7 @@
 import type { TestBulkEditReport, TestBulkTagMode } from '@lib/tests/bulk-edit';
 import { TEST_BULK_TAG_MODES } from '@lib/tests/bulk-edit';
 
-// BK-2474 — the browser-side call behind the Tests list confirmation and the
-// write, the shape of `lib/atcs/bulk-edit-client.ts`. `rejected` means the API
-// answered with its error envelope, so nothing was written. `unknown` means no
-// usable answer arrived (a network drop, a gateway page, a 2xx that is not a
-// report), so the write may have happened and the UI must not say otherwise.
+// `unknown` whenever the write may have run: the UI then never says nothing was written.
 
 export const TEST_BULK_SIGN_IN_COPY = 'Your session has expired. Sign in again to continue.';
 export const TEST_BULK_FORBIDDEN_COPY = 'You do not have permission to edit Tests in this project.';
@@ -65,6 +61,7 @@ export async function runTestBulkEdit(request: TestBulkEditRequest, options: { d
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
     if (typeof body?.error?.code !== 'string') { return { ok: false, kind: 'unknown' }; }
+    if (!options.dryRun && response.status >= 500) { return { ok: false, kind: 'unknown' }; }
     return { ok: false, kind: 'rejected', status: response.status, message: rejectionMessage(response.status, body.error.message) };
   }
 

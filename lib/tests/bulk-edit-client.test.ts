@@ -3,8 +3,6 @@ import type { TestBulkEditRequest } from '@lib/tests/bulk-edit-client';
 import { runTestBulkEdit, TEST_BULK_FORBIDDEN_COPY, TEST_BULK_SIGN_IN_COPY } from '@lib/tests/bulk-edit-client';
 import { afterEach, describe, expect, test } from 'bun:test';
 
-// BK-2474 — the request shape and the two kinds of failure. `fetch` is a double.
-
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
 
@@ -64,6 +62,12 @@ describe('runTestBulkEdit', () => {
   test('any other error envelope carries the server message (E24)', async () => {
     stub(() => envelope('validation_failed', 'At most 200 distinct Tests per request.', 422));
     expect(await runTestBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'rejected', status: 422, message: 'At most 200 distinct Tests per request.' });
+  });
+
+  test('a 5xx envelope is a rejection on the preview and unknown on the write, which may have committed', async () => {
+    stub(() => envelope('internal_error', 'Failed to apply the change.', 500));
+    expect(await runTestBulkEdit(REQUEST, { dryRun: true })).toEqual({ ok: false, kind: 'rejected', status: 500, message: 'Failed to apply the change.' });
+    expect(await runTestBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });
   });
 
   test('an error answer without the envelope is unknown, never nothing written (DEV-6)', async () => {
