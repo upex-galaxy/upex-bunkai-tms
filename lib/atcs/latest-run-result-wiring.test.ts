@@ -54,9 +54,26 @@ describe('bK-2771 — every write answer that carries an ATC status carries the 
     expect(patch.match(/answerWithLatestResult\(/g)).toHaveLength(3);
   });
 
-  it.each(['app/api/v1/tests/[id]/route.ts', 'app/api/v1/tests/[id]/tags/route.ts'])('%s overlays the chain results on its write answer', (path) => {
+  it('the ATC edit reads the result before the write, so a failed read never reports a committed edit as failed', () => {
+    const source = readFileSync(resolve(process.cwd(), 'app/api/v1/atcs/[id]/route.ts'), 'utf8');
+    const patch = source.slice(source.indexOf('export const PATCH'), source.indexOf('export const DELETE'));
+    expect(patch.indexOf('readAtcLatestResults(')).toBeLessThan(patch.indexOf('await updateAtc('));
+  });
+
+  it.each([
+    { path: 'app/api/v1/tests/[id]/route.ts', write: 'await renameTest(' },
+    { path: 'app/api/v1/tests/[id]/tags/route.ts', write: 'await setTestTags(' },
+  ])('$path reads the chain results before the write and overlays them on its answer', ({ path, write }) => {
     const source = readFileSync(resolve(process.cwd(), path), 'utf8');
-    const write = source.slice(source.lastIndexOf('export const P'));
-    expect(write).toContain('withChainLatestResults(');
+    const handler = source.slice(source.lastIndexOf('export const P'));
+    expect(handler.indexOf('readChainLatestResults(')).toBeLessThan(handler.indexOf(write));
+    expect(handler).toContain('atcs: withLatestResults(test.atcs, results)');
+    expect(handler).not.toMatch(/\{ test: data \}|\{ test, changed \}/);
+  });
+
+  it('the CSV export no longer writes the stored column', () => {
+    const source = readFileSync(resolve(process.cwd(), 'app/api/v1/projects/[id]/atcs/export/route.ts'), 'utf8');
+    expect(source).not.toContain('status: a.status');
+    expect(source).toContain('status: latestResultOf(results, a.id)');
   });
 });

@@ -31,7 +31,7 @@ interface AtcSourceRow {
 // to completion; a buffered (not streamed) response is still sufficient for
 // an occasional, human-triggered audit pull.
 //
-// No RPC, no migration (story constraint). Uses `principal.db`, the
+// No migration (story constraint). Reads go through `principal.db`, the
 // RLS-scoped impersonating client ADR-0001 gives both cookie and Bearer PAT
 // callers — same non-RPC shape as `modules/[id]/route.ts` DELETE's
 // `assertActiveModule`: read the Project by id through the RLS-scoped client,

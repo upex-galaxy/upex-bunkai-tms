@@ -1,10 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { withLatestResults } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
 import { getTestExpanded, setTestTags } from '@lib/supabase/rpc';
-import { withChainLatestResults } from '@lib/tests/chain-latest-results';
+import { readChainLatestResults } from '@lib/tests/chain-latest-results';
 import { mapTestTagsError } from '@lib/tests/errors';
 import { TestTagsBodySchema } from '@lib/tests/validation';
 
@@ -50,6 +51,7 @@ export const PUT = withApiHandler(async (request: NextRequest, ctx) => {
   const ifMatch = precondition.version;
 
   const supabase = createAdminClient();
+  const before = await readChainLatestResults(supabase, { actorUserId: principal.userId, testId }).catch(() => null);
 
   const { data, error } = await setTestTags(supabase, {
     actorUserId: principal.userId,
@@ -76,14 +78,11 @@ export const PUT = withApiHandler(async (request: NextRequest, ctx) => {
     mapTestTagsError(error);
   }
 
-  let answer;
-  try {
-    answer = await withChainLatestResults(supabase, { actorUserId: principal.userId, testId }, data as unknown as { atcs: { id: string, status: string }[] });
-  }
-  catch (readError) {
-    throw new ApiError('internal_error', (readError as Error).message);
-  }
-  return jsonResponse({ test: answer }, { status: 200 });
+  const test = data as unknown as { atcs: { id: string, status: string }[] };
+  const results = before ?? await readChainLatestResults(supabase, { actorUserId: principal.userId, testId }).catch((readError: Error) => {
+    throw new ApiError('internal_error', readError.message);
+  });
+  return jsonResponse({ test: { ...test, atcs: withLatestResults(test.atcs, results) } }, { status: 200 });
 }, { auth: 'required', requires: ['atc:write'] });
 
 function extractTestId(request: NextRequest): string {

@@ -2173,7 +2173,8 @@
           },
           "status": {
             "type": "string",
-            "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"]
+            "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"],
+            "description": "The ATC's latest Run result, the value the workbench shows: `unrun` when no Run holds the ATC. Never the stored column, which has no writer."
           },
           "tags": {
             "type": "array",
@@ -11561,7 +11562,8 @@
                         },
                         "status": {
                           "type": "string",
-                          "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"]
+                          "enum": ["pass", "fail", "blocked", "skipped", "running", "unrun"],
+                          "description": "The ATC's latest Run result, the value the workbench shows: `unrun` when no Run holds the ATC. Never the stored column, which has no writer."
                         },
                         "tags": {
                           "type": "array",

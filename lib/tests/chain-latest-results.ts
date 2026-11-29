@@ -1,17 +1,21 @@
+import type { LatestResults } from '@lib/atcs/latest-run-result';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchChainLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
-import { fetchTestChainProjectIds } from '@lib/tests/project-scope';
+import { fetchChainLatestResults } from '@lib/atcs/latest-run-result';
 
-export async function withChainLatestResults<T extends { atcs: { id: string, status: string }[] }>(
+export async function readChainLatestResults(
   db: SupabaseClient<Database>,
   args: { actorUserId: string, testId: string },
-  test: T,
-): Promise<T> {
-  const results = await fetchChainLatestResults(db, {
+): Promise<LatestResults> {
+  const { data, error } = await db
+    .from('test_steps')
+    .select('atc_id, atcs(project_id)')
+    .eq('test_id', args.testId);
+  if (error) { throw new Error(error.message); }
+  const steps = data ?? [];
+  return fetchChainLatestResults(db, {
     actorUserId: args.actorUserId,
-    projectIds: await fetchTestChainProjectIds(db, args.testId),
-    atcIds: test.atcs.map(atc => atc.id),
+    projectIds: steps.map(step => step.atcs?.project_id ?? null),
+    atcIds: [...new Set(steps.map(step => step.atc_id))],
   });
-  return { ...test, atcs: withLatestResults(test.atcs, results) };
 }
