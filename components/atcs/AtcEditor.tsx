@@ -13,6 +13,7 @@ import { assertionsToYaml, stepsToMarkdown } from '@lib/atc-parse';
 import { canAddTag, TAG_CAP_MESSAGE, tagCapReached, TITLE_MESSAGE, titleValid } from '@lib/atcs/builder-guards';
 import { duplicateAtc } from '@lib/atcs/duplicate-client';
 import { ATC_UNSPECIFIED_LABEL } from '@lib/atcs/list-filters';
+import { latestResultName } from '@lib/atcs/status-label';
 import { atcSaveConfirmation } from '@lib/atcs/usage';
 import { ATC_PRIORITIES, ATC_TECHNIQUES } from '@lib/atcs/validation';
 import { cn, shortSlug } from '@lib/utils';
@@ -230,7 +231,7 @@ export function AtcEditor({
           >
             {atcCode}
           </span>
-          <span className="dot flex-shrink-0" data-status={atc.status} />
+          <span className="dot flex-shrink-0" data-status={atc.status} role="img" aria-label={latestResultName(atc.status)} title={latestResultName(atc.status)} />
           <span className="min-w-0 truncate whitespace-nowrap text-sm text-fg-2" title={module ? `editing in ${module.name}` : undefined}>
             {module ? `editing in ${module.name}` : 'editing'}
           </span>

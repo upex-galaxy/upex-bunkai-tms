@@ -1,6 +1,7 @@
 'use client';
 
 import { Input } from '@components/ui/input';
+import { latestResultName } from '@lib/atcs/status-label';
 import { shortSlug } from '@lib/utils';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
@@ -137,7 +138,7 @@ export function AtcSearchFilter({ projectId, projectSlug }: AtcSearchFilterProps
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2 px-3 py-1.5 hover:bg-surface-3"
                   >
-                    <span className="dot" data-status={atc.status} />
+                    <span className="dot" data-status={atc.status} role="img" aria-label={latestResultName(atc.status)} title={latestResultName(atc.status)} />
                     <span className="shrink-0 font-mono text-xs text-fg-2" title={atc.slug}>
                       {shortSlug(atc.slug)}
                     </span>
