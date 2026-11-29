@@ -65,8 +65,6 @@ export default async function AtcEditorPage({ params }: PageProps) {
 
   if (!atcRow) { notFound(); }
 
-  // BK-2486 — the stored `status` has no writer: the header reads the latest Run
-  // result, live or archived. A failed read throws instead of reading Unrun.
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) { notFound(); }
   const latestResults = await fetchLatestResults(supabase, {

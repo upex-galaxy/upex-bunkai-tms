@@ -3,23 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { fetchLatestResults } from './latest-run-result';
 import { PARITY_CASES } from './latest-run-result.fixture';
 
-// BK-2486 — DB-integration test for `bunkai_atc_latest_results` (migration
-// 0148), the mandatory real-database proof of ADR-0012-rpc-authorization-invariant.
-//
-//   * parity: every case of the shared fixture (`latest-run-result.fixture.ts`)
-//     is seeded as real Runs and positions, and the RPC returns the status the
-//     TS rule returns for the same data;
-//   * scope: a Run counts by ATC identity whatever its own Project; an ATC of
-//     another Project is never returned; archived ATCs are read only when named;
-//   * authorization: a non-member actor and a spoofed actor both get the
-//     identical P0002, and `anon` has no EXECUTE;
-//   * the TS wrapper returns the same map.
-//
-// Everything is created under a unique `bk2486-` prefix with a throwaway user
-// and workspace, and deleted in `afterAll`, even when a case fails. Env-gated:
-// without the Supabase service env the suite SKIPS; with the env but without
-// migration 0148 applied it skips loudly through `skipReason`.
-
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
