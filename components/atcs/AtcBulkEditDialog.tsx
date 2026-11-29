@@ -31,9 +31,6 @@ export interface AtcBulkEditDialogProps {
   onFinished: (report: BulkEditReport | null) => void
   onCancel: () => void
   onSubmittingChange?: (submitting: boolean) => void
-  // Called when a write's outcome stays on screen (a report with refusals, or null
-  // when no answer arrived), so the overlay treats Esc or a click outside like
-  // Done or Refresh.
   onSettled?: (report: BulkEditReport | null) => void
 }
 
@@ -351,11 +348,7 @@ function ReportBlock({ report, mode }: { report: BulkEditReport, mode: 'preview'
   );
 }
 
-// The overlay grammar every explorer dialog uses (fixed scrim, click-outside
-// closes, panel stops propagation). `useModalDismiss` adds Escape and the focus
-// trap. Until the write's outcome is recorded nothing dismisses it: it would read
-// as cancelled while the write completes (E5). Once it has an outcome, closing
-// from outside is Done or Refresh.
+// Once a write has an outcome, closing from outside counts as Done or Refresh.
 export function AtcBulkEditOverlay(props: Omit<AtcBulkEditDialogProps, 'onSubmittingChange' | 'onSettled'>) {
   const { onCancel, onFinished } = props;
   const panelRef = useRef<HTMLDivElement>(null);

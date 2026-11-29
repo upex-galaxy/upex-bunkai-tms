@@ -127,6 +127,7 @@ function report(outcomes: Array<[string, 'changed' | 'unchanged' | 'refused', st
 }
 
 beforeEach(() => {
+  revalidateGate = Promise.resolve();
   bodies = [];
   refreshes = 0;
   workbench.canCreate = true;
@@ -284,7 +285,6 @@ describe('the bulk bar and the confirmation', () => {
     expect(byId(container, 'atc-bulk-modal')).not.toBeNull();
     release();
     await flush();
-    revalidateGate = Promise.resolve();
     expect(byId(container, 'atc-bulk-result')).not.toBeNull();
   });
 
