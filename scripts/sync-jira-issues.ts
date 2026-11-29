@@ -1007,7 +1007,7 @@ async function fetchComments(config: Config, key: string): Promise<JiraComment[]
 
 function adfToMarkdown(adf: AdfDocument | string | null | undefined): string {
   if (!adf) { return ''; }
-  if (typeof adf === 'string') { return cleanMarkdown(adf); }
+  if (typeof adf === 'string') { return wikiEmphasisToMarkdown(cleanMarkdown(adf)); }
   if (!adf.content) { return ''; }
 
   const markdown = adf.content.map(node => processNode(node)).join('\n\n');
@@ -1027,9 +1027,13 @@ function cleanMarkdown(text: string): string {
     .replace(/^h5\.\s*/gm, '##### ')
     .replace(/^h6\.\s*/gm, '###### ')
     .replace(/\{noformat\}/g, '```')
-    .replace(/\{code(?::.*?)?\}/g, '```')
-    .replace(/\*([^*\n]+)\*/g, '**$1**') // Wiki bold *text* to Markdown **text**
-    .replace(/_([^_\n]+)_/g, '*$1*'); // Wiki italic _text_ to Markdown *text*
+    .replace(/\{code(?::.*?)?\}/g, '```');
+}
+
+function wikiEmphasisToMarkdown(text: string): string {
+  return text
+    .replace(/(?<![\w*])\*(?![\s*])([^*\n]+)(?<!\s)\*(?![\w*])/g, '**$1**')
+    .replace(/(?<![\w*])_(?![\s_])([^_\n]+)(?<!\s)_(?![\w*])/g, '*$1*');
 }
 
 /**
@@ -3802,6 +3806,7 @@ async function main(): Promise<void> {
 }
 
 export {
+  adfToMarkdown,
   classifyCoverageLinks,
   classifyQaArtifactEpic,
   DEFAULT_QA_ARTIFACT_LABEL,

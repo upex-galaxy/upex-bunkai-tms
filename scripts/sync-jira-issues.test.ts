@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 
 import {
+  adfToMarkdown,
   classifyCoverageLinks,
   classifyQaArtifactEpic,
   DEFAULT_QA_ARTIFACT_LABEL,
@@ -441,5 +442,37 @@ describe('BK-502 — --include-comments on flat (non-coverable) work types', () 
     expect(content).not.toContain('Should not appear');
 
     rmSync(outputDir, { recursive: true, force: true });
+  });
+});
+
+describe('adfToMarkdown — identifiers and emphasis', () => {
+  type AdfInput = Parameters<typeof adfToMarkdown>[0];
+  function doc(...content: Array<{ type: string, text?: string, marks?: Array<{ type: string }> }>): AdfInput {
+    return { type: 'doc', version: 1, content: [{ type: 'paragraph', content }] } as unknown as AdfInput;
+  }
+
+  test('keeps underscores in plain and code text', () => {
+    const md = adfToMarkdown(doc(
+      { type: 'text', text: 'POST {project_id, jql}', marks: [{ type: 'code' }] },
+      { type: 'text', text: ' then revoke_pats and acceptance_test_plan' },
+    ));
+    expect(md).toBe('`POST {project_id, jql}` then revoke_pats and acceptance_test_plan');
+  });
+
+  test('renders ADF strong and em marks once', () => {
+    const md = adfToMarkdown(doc(
+      { type: 'text', text: 'Result', marks: [{ type: 'strong' }] },
+      { type: 'text', text: ' and ' },
+      { type: 'text', text: 'note', marks: [{ type: 'em' }] },
+    ));
+    expect(md).toBe('**Result** and *note*');
+  });
+
+  test('still converts wiki emphasis in a plain string field', () => {
+    expect(adfToMarkdown('h3. Title\n*bold* and _italic_')).toBe('### Title\n**bold** and *italic*');
+  });
+
+  test('leaves identifiers and markdown bold alone in a plain string field', () => {
+    expect(adfToMarkdown('set project_id and revoke_pats, keep **strong**')).toBe('set project_id and revoke_pats, keep **strong**');
   });
 });
