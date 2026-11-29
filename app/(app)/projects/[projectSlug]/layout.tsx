@@ -1,7 +1,9 @@
 import type { ReadOnlyAudience } from '@components/billing/ReadOnlyProjectNotice';
+import type { AtcStatus } from '@lib/types';
 import type { ReactNode } from 'react';
 import type { ExplorerEnvironmentItem, ExplorerTestItem } from './project-explorer';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
+import { fetchLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { readProjectReadOnly } from '@lib/billing/project-read-only-state';
 import {
   fetchExplorerTests,
@@ -128,12 +130,23 @@ export default async function ProjectLayout({ children, params }: LayoutProps) {
     return data;
   };
 
-  const [{ modules, stories, acceptanceCriteria }, atcs, testsData, environmentsData] = await Promise.all([
+  // BK-2486 — the stored `atcs.status` has no writer, so the explorer, the Table
+  // and the Mind map read each ATC's latest Run result instead. One call covers
+  // every live ATC of the Project; a failed read throws, it never reads as Unrun.
+  const loadLatestResults = async () => {
+    if (!user) { return new Map<string, AtcStatus>(); }
+    return fetchLatestResults(supabase, { actorUserId: user.id, projectId: project.id });
+  };
+
+  const [{ modules, stories, acceptanceCriteria }, treeAtcs, testsData, environmentsData, latestResults] = await Promise.all([
     loadModuleChain(),
     fetchTreeAtcs(supabase, project.id),
     fetchExplorerTests(supabase, activeWorkspaceId, project.id),
     loadEnvironments(),
+    loadLatestResults(),
   ]);
+
+  const atcs = withLatestResults(treeAtcs, latestResults);
 
   const tree = buildModuleTree({
     modules,
