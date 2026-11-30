@@ -112,6 +112,8 @@ Without `--retry-key`, every start is a new Run. With one, repeating the same co
 - A key already used with another environment or executor is refused (exit 1) with that Run's environment, executor and link: nothing is started, use a new key.
 - When the outcome is unknown (the connection dropped, no answer within 30 seconds, a server error, an answer that could not be read), the command says the Run may or may not have started and prints the exact `--retry-key` to repeat with. It never retries by itself. Without a key of yours it sends one it made up and prints that one, so the repeat is still safe; a key it made up is lost if you press Ctrl+C, so give your own key in scripts.
 
+To see the unknown outcome on purpose, run the QA proxy `drop-once.mjs` (served at `<Bunkai URL>/qa/drop-once.mjs`, source in `public/qa/drop-once.mjs`) and point the CLI at it: `BUNKAI_API_URL=http://127.0.0.1:8799 bunkai run start ... --retry-key <key>`. The first `POST /api/v1/runs` reaches the server, which starts the Run, and its answer is cut; repeating the same command returns that Run. `node drop-once.mjs --help` lists the options (target, port, method, path). The in-app QA guide (`/qa`, Troubleshooting, Tokens y API) carries the same note.
+
 ### Output for scripts
 
 With `--json`, stdout carries only this object (stdout stays empty when the start fails):

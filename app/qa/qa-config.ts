@@ -491,6 +491,15 @@ export const qaConfig: QaConfig = {
           fix: 'Actualizalo con `bun sync`. Mientras tanto, los pasos 1 a 3 de la sección 05 te dan un token sin ese script, guardado en `.auth/ws-admin.env` como `API_TOKEN_WSADMIN_STAGING`; usalo donde la guía dice `API_TOKEN_USER_STAGING`. El paso 4 lo revoca.',
         },
         {
+          symptom: 'Necesitás probar un reintento cuando el servidor guardó el cambio pero la respuesta nunca llegó',
+          cause: 'Ese corte no se provoca desde la UI ni con un curl directo a staging.',
+          fix: 'Bajá `drop-once.mjs` y apuntá tu cliente a `http://127.0.0.1:8799`. Deja pasar todo, salvo el primer `POST /api/v1/runs`: llega al servidor, que lo completa, y la respuesta se corta. `--method` y `--path` eligen otra escritura, `--target` otro host y `--port` otro puerto; `--help` las explica. Escucha solo en tu máquina y no registra headers ni cuerpos. Para soltar otra respuesta, reinicialo. Con la CLI: `BUNKAI_API_URL=http://127.0.0.1:8799 bunkai run start ... --retry-key <clave>`.',
+          code: lines(
+            `curl -fsSO ${WEB}/qa/drop-once.mjs`,
+            'node drop-once.mjs',
+          ),
+        },
+        {
           symptom: 'El registro devuelve 422',
           cause: 'Bunkai rechaza dominios reservados (example.com, .test, .local y similares).',
           fix: 'Registrate con un email real.',
