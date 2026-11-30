@@ -3,6 +3,7 @@ import {
   bugsFiltersDiffer,
   bugsFiltersFromSearchParams,
   bugsFiltersFromState,
+  bugsListHref,
   bugsStateFromFilters,
   EMPTY_BUGS_FILTERS,
 } from './filter-params';
@@ -23,6 +24,20 @@ describe('bugsStateFromFilters', () => {
       status: 'open,closed',
       severity: 'P1,P2',
     });
+  });
+});
+
+describe('bugsListHref (BK-2548)', () => {
+  test('a Module filter alone gives the Bug Reports address with only ?module', () => {
+    expect(bugsListHref('storefront', { ...EMPTY_BUGS_FILTERS, moduleId: MOD })).toBe(`/projects/storefront/bugs?module=${MOD}`);
+  });
+
+  test('no filters gives the bare Bug Reports address', () => {
+    expect(bugsListHref('storefront', EMPTY_BUGS_FILTERS)).toBe('/projects/storefront/bugs');
+  });
+
+  test('encodes the Project slug', () => {
+    expect(bugsListHref('a b', { ...EMPTY_BUGS_FILTERS, moduleId: MOD })).toBe(`/projects/a%20b/bugs?module=${MOD}`);
   });
 });
 
