@@ -54,6 +54,7 @@ export const API_ERROR_CODES = {
   SEAT_QUANTITY_INVALID: 'seat_quantity_invalid',
   CHECKOUT_IN_PROGRESS: 'checkout_in_progress',
   PROJECT_LIMIT_REACHED: 'project_limit_reached',
+  SEAT_LIMIT_REACHED: 'seat_limit_reached',
   PAYMENT_PROCESSOR_UNAVAILABLE: 'payment_processor_unavailable',
 
   // Billing domain (BK-231) — billing details, payment method, invoices, renewal
@@ -115,6 +116,7 @@ const DEFAULT_STATUS: Record<ApiErrorCode, number> = {
   seat_quantity_invalid: 422,
   checkout_in_progress: 409,
   project_limit_reached: 422,
+  seat_limit_reached: 422,
   payment_processor_unavailable: 503,
   no_active_subscription: 409,
   retry_not_available: 409,

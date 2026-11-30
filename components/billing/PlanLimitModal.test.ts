@@ -85,6 +85,21 @@ describe('PlanLimitModal', () => {
   });
 });
 
+describe('PlanLimitModal for seats (BK-1734)', () => {
+  test('a refused invite: seats used, inviting is blocked, what frees a seat', () => {
+    mount({ ...base, reason: 'seat_limit_reached', resource: 'seats', limit: 5, used: 5 });
+    expect(id('plan-limit-modal-usage')?.textContent).toBe('5 of 5 seats used');
+    expect(id('plan-limit-modal-body')?.textContent).toContain('caps this workspace at 5 seats, so inviting a new teammate is blocked');
+    expect(id('plan-limit-modal-existing')?.textContent).toContain('revoking an invitation or removing a member frees one');
+    expect(id('plan-limit-modal-upgrade')).toBeNull();
+  });
+
+  test('the owner gets the upgrade action', () => {
+    mount({ ...base, reason: 'seat_limit_reached', resource: 'seats', limit: 5, used: 5, is_owner: true });
+    expect(id('plan-limit-modal-upgrade')?.getAttribute('href')).toBe('/settings/billing/upgrade');
+  });
+});
+
 describe('PlanLimitModal over the limit', () => {
   test('at the limit: existing projects are untouched', () => {
     mount(base);
@@ -96,5 +111,24 @@ describe('PlanLimitModal over the limit', () => {
     const text = id('plan-limit-modal-existing')?.textContent ?? '';
     expect(text).toBe('Your oldest project is read-only. It stays viewable and nothing was deleted. It becomes editable again once the plan has room.');
     expect(id('plan-limit-modal')?.textContent).not.toContain('untouched');
+  });
+});
+
+describe('PlanLimitModal focus return (BK-1734)', () => {
+  test('closing returns focus to the field the caller names, not to the page body', async () => {
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    const returnFocusRef = { current: field };
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const details: PlanLimitDetails = { ...base, reason: 'seat_limit_reached', resource: 'seats', limit: 5, used: 5 };
+    act(() => { root.render(createElement(PlanLimitModal, { open: true, onOpenChange: () => {}, details, returnFocusRef })); });
+    act(() => { root.render(createElement(PlanLimitModal, { open: false, onOpenChange: () => {}, details, returnFocusRef })); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(document.activeElement).toBe(field);
+    act(() => { root.unmount(); });
+    container.remove();
+    field.remove();
   });
 });

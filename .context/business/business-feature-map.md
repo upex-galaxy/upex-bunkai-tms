@@ -244,8 +244,10 @@ Added 2026-11-26 (BK-2496) against the shipped code. The Billing Plan (Tier) of 
 | FEAT-B04 | Plan-limit warnings: dismissible banner at 80% and at the cap, blocking modal when a creation is refused | BK-232 | no migration (reads ADR-0021) | owner, admin, member (never a viewer) | every app page (banner), project creation (modal) |
 | FEAT-B05 | Downgrade Cloud to Community at once (mandatory preview, no refund), cancel at the end of the paid period, resubscribe before that date | BK-233 | migration `0140`, ADR-0028 | owner only | `/settings/billing` plan card |
 | FEAT-B06 | Over-limit projects are read-only: the oldest projects beyond the effective tier's limit refuse every write (422 `project_read_only`), stay fully viewable, and become editable again on an upgrade | BK-233, copy BK-2496 | migration `0140`, ADR-0028 | every role sees the notice; the owner gets the path to Billing | project shell notice and empty explorer |
+| FEAT-B07 | Seat limit on invitations: a seat is an active member or a pending invitation; issuing or reviving an invitation at the effective cap is refused (422 `seat_limit_reached`); banner at 80% and at the cap, modal on a refused invitation | BK-1734 | migration `0152` | owner and admin | `/workspaces/{id}/members` |
 
 **Rules a story here must keep:**
+- [x] Plan caps are enforced by triggers that lock per workspace before counting (migration `0152`), so concurrent creates cannot overshoot a cap. The invite flow counts pending invitations as seats; the Billing seat meter and the downgrade check count active members only.
 - [x] Nothing is ever deleted by a tier change. Projects over the limit become read-only, oldest first (`created_at`, then `id`); seats above the Community cap block the downgrade instead.
 - [x] Read-only is derived, never stored: a workspace at or under its limit cannot be locked, and an upgrade restores editing at once.
 - [x] Every write path to Stripe is owner-only; admins read the overview and invoices; members and viewers get the uniform 404 on billing reads.

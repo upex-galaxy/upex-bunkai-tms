@@ -1,8 +1,9 @@
 import type { QueryCall, QueryResult, RpcHandler } from '@lib/billing/test-doubles';
 import { ApiError } from '@lib/api/error-envelope';
-import { buildProjectLimitDetails, overLimitCount, parsePlanLimitDetails, planLimitView, projectLimitMessage, readOnlyLine, usageLine } from '@lib/billing/plan-limit';
+import { buildProjectLimitDetails, buildSeatLimitDetails, overLimitCount, parsePlanLimitDetails, planLimitView, projectLimitMessage, readOnlyLine, readOnlyOverCount, seatLimitMessage, usageLine } from '@lib/billing/plan-limit';
 import { fakeSupabase, WORKSPACE_ID } from '@lib/billing/test-doubles';
 import { describe, expect, test } from 'bun:test';
+import { seatLimitReached } from '../../app/api/v1/workspaces/[id]/invites/response';
 import { projectLimitReached } from '../../app/api/v1/workspaces/[id]/projects/response';
 
 // BK-232 — plan-limit copy, thresholds and the details the API sends with a
@@ -173,5 +174,127 @@ describe('overLimitCount and readOnlyLine (BK-2496)', () => {
   test('singular and plural read-only lines', () => {
     expect(readOnlyLine('projects', 1)).toBe('Your oldest project is read-only. It stays viewable and nothing was deleted.');
     expect(readOnlyLine('projects', 3)).toBe('Your 3 oldest projects are read-only. They stay viewable and nothing was deleted.');
+  });
+});
+
+describe('seats (BK-1734)', () => {
+  interface SeatWorld {
+    plan: string
+    purchasedSeats: number | null
+    graceEndsAt?: string | null
+    members: number
+    pendingInvites: number
+    isOwner: boolean
+  }
+
+  function seatDb(world: SeatWorld) {
+    const resolver = (call: QueryCall): QueryResult | undefined => {
+      if (call.table === 'workspaces') { return { data: { plan: world.plan, purchased_seats: world.purchasedSeats }, error: null }; }
+      if (call.table === 'workspace_grace_periods') {
+        return { data: world.graceEndsAt ? { ends_at: world.graceEndsAt } : null, error: null };
+      }
+      if (call.table === 'workspace_members') {
+        return { data: null, error: null, count: world.members } as QueryResult;
+      }
+      if (call.table === 'workspace_invites') {
+        return { data: null, error: null, count: world.pendingInvites } as QueryResult;
+      }
+      return undefined;
+    };
+    return fakeSupabase(resolver, {
+      bunkai_effective_plan: args => ({
+        data: args.p_plan === 'cloud' && typeof args.p_grace_ends_at === 'string' && Date.parse(args.p_grace_ends_at) <= Date.now() ? 'community' : args.p_plan,
+        error: null,
+      }),
+      bunkai_is_workspace_owner: () => ({ data: world.isOwner, error: null }),
+      bunkai_chat_roster: () => ({ data: [OWNER], error: null }),
+    });
+  }
+
+  test('a seat is an active member or a pending invite, counted as the trigger counts it', async () => {
+    const { client, calls } = seatDb({ plan: 'community', purchasedSeats: null, members: 3, pendingInvites: 2, isOwner: false });
+    expect(await buildSeatLimitDetails(client, WORKSPACE_ID)).toEqual({
+      reason: 'seat_limit_reached',
+      resource: 'seats',
+      plan: 'community',
+      limit: 5,
+      used: 5,
+      is_owner: false,
+      owners: [{ user_id: 'u-owner', email: 'mateo@acme.test' }],
+    });
+    const members = calls.find(c => c.table === 'workspace_members');
+    expect(members?.filters).toContainEqual(['status', 'eq', 'active']);
+    const invites = calls.find(c => c.table === 'workspace_invites');
+    expect(invites?.filters).toContainEqual(['accepted_at', 'is', null]);
+    expect(invites?.filters).toContainEqual(['revoked_at', 'is', null]);
+    expect(invites?.filters.some(([column, op]) => column === 'expires_at' && op === 'gt')).toBe(true);
+  });
+
+  test('Cloud caps at the purchased seats, not the flat 25', async () => {
+    const { client } = seatDb({ plan: 'cloud', purchasedSeats: 8, members: 8, pendingInvites: 0, isOwner: true });
+    expect((await buildSeatLimitDetails(client, WORKSPACE_ID)).limit).toBe(8);
+  });
+
+  test('purchased seats apply to Cloud only, as the trigger reads them', async () => {
+    const enterprise = seatDb({ plan: 'enterprise', purchasedSeats: 12, members: 12, pendingInvites: 0, isOwner: true });
+    expect((await buildSeatLimitDetails(enterprise.client, WORKSPACE_ID)).limit).toBeNull();
+    const community = seatDb({ plan: 'community', purchasedSeats: 12, members: 5, pendingInvites: 0, isOwner: true });
+    expect((await buildSeatLimitDetails(community.client, WORKSPACE_ID)).limit).toBe(5);
+  });
+
+  test('a Cloud workspace past its grace end is capped at the Community 5, whatever it purchased', async () => {
+    const { client } = seatDb({ plan: 'cloud', purchasedSeats: 20, graceEndsAt: '2020-01-01T00:00:00.000Z', members: 6, pendingInvites: 0, isOwner: true });
+    const details = await buildSeatLimitDetails(client, WORKSPACE_ID);
+    expect(details.plan).toBe('community');
+    expect(details.limit).toBe(5);
+  });
+
+  test('the 422 message points the owner at the upgrade and an admin at the owner', () => {
+    expect(seatLimitMessage({ is_owner: true, owners: [] })).toBe('This workspace has no free seat left on its plan: active members and pending invitations each hold one. Revoking an invitation or removing a member frees a seat. Or upgrade to invite more teammates.');
+    expect(seatLimitMessage({ is_owner: false, owners: [{ user_id: 'u', email: 'mateo@acme.test' }] }))
+      .toBe('This workspace has no free seat left on its plan: active members and pending invitations each hold one. Revoking an invitation or removing a member frees a seat. Ask the workspace owner (mateo@acme.test) to upgrade.');
+  });
+
+  test('parsePlanLimitDetails accepts a seat refusal and rejects a mismatched reason', () => {
+    const sent = { reason: 'seat_limit_reached', resource: 'seats', plan: 'community', limit: 5, used: 5, is_owner: false, owners: [] };
+    expect(parsePlanLimitDetails(sent)?.resource).toBe('seats');
+    expect(parsePlanLimitDetails({ ...sent, reason: 'project_limit_reached' })).toBeNull();
+  });
+
+  test('members never turn read-only, so seats over the cap print no read-only count', () => {
+    expect(readOnlyOverCount('seats', 7, 5)).toBe(0);
+    expect(readOnlyOverCount('projects', 4, 3)).toBe(1);
+  });
+});
+
+describe('seatLimitReached (the 422 the invite route sends)', () => {
+  test('422 seat_limit_reached with the seat details', async () => {
+    const resolver = (call: QueryCall): QueryResult | undefined => {
+      if (call.table === 'workspaces') { return { data: { plan: 'community', purchased_seats: null }, error: null }; }
+      if (call.table === 'workspace_members') { return { data: null, error: null, count: 5 } as QueryResult; }
+      if (call.table === 'workspace_invites') { return { data: null, error: null, count: 0 } as QueryResult; }
+      return undefined;
+    };
+    const { client } = fakeSupabase(resolver, {
+      bunkai_effective_plan: args => ({ data: args.p_plan, error: null }),
+      bunkai_is_workspace_owner: () => ({ data: true, error: null }),
+      bunkai_chat_roster: () => ({ data: [OWNER], error: null }),
+    });
+    const err = await seatLimitReached(client, WORKSPACE_ID);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(422);
+    expect(err.code).toBe('seat_limit_reached');
+    expect(err.message).toContain('Or upgrade to invite more teammates.');
+    expect((err.details as { resource: string, used: number })).toMatchObject({ resource: 'seats', used: 5 });
+  });
+
+  test('a failure while reading the context still yields the plain 422', async () => {
+    const broken = {
+      from: () => { throw new Error('boom'); },
+      rpc: async () => { throw new Error('boom'); },
+    } as unknown as Parameters<typeof seatLimitReached>[0];
+    const err = await seatLimitReached(broken, WORKSPACE_ID);
+    expect(err.status).toBe(422);
+    expect(err.details).toEqual({ reason: 'seat_limit_reached' });
   });
 });
