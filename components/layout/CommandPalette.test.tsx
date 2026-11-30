@@ -14,7 +14,7 @@ const pushed: string[] = [];
 const router = { push: (href: string) => { pushed.push(href); }, refresh: () => {} };
 void mock.module('next/navigation', () => ({ useRouter: () => router }));
 
-const { act } = await import('react');
+const { act, useState } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { CommandPalette } = await import('@components/layout/CommandPalette');
 const { PaletteProjectProvider, usePublishPaletteProject } = await import('@components/layout/palette-project-context');
@@ -285,5 +285,87 @@ describe('the Project on screen (AI Tech Lead rulings 1 and 2)', () => {
     expect(pushed).toEqual([]);
     expect(closes).toBe(1);
     (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL('http://localhost:3000/');
+  });
+});
+
+function FocusHarness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <PaletteProjectProvider>
+      <Publisher slug="storefront" canCreate />
+      <button type="button" data-testid="sidebar-search" onClick={() => setOpen(true)}>Search or jump to</button>
+      <button type="button" data-testid="other-control">Other</button>
+      <CommandPalette trigger={false} open={open} onOpenChange={setOpen} />
+    </PaletteProjectProvider>
+  );
+}
+
+function mountFocusHarness() {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  act(() => { root.render(<FocusHarness />); });
+  mounted.push({ container, root });
+}
+
+async function settle() {
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+}
+
+async function openWithClick() {
+  el('sidebar-search')?.focus();
+  await act(async () => { el('sidebar-search')?.click(); });
+  await settle();
+}
+
+async function openWithHotkey() {
+  await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); });
+  await settle();
+}
+
+async function escape() {
+  const target = document.activeElement ?? document.body;
+  await act(async () => { target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+  await settle();
+}
+
+function focusedId(): string | null {
+  return (document.activeElement as HTMLElement | null)?.dataset.testid ?? null;
+}
+
+describe('focus after the palette closes (BK-2874, E10)', () => {
+  test('Escape gives focus back to the sidebar control that opened the palette', async () => {
+    mountFocusHarness();
+    await openWithClick();
+    expect(el('command-palette')).not.toBeNull();
+    await escape();
+    expect(el('command-palette')).toBeNull();
+    expect(focusedId()).toBe('sidebar-search');
+  });
+
+  test('Escape after Ctrl+K gives focus back to the control that had it', async () => {
+    mountFocusHarness();
+    el('other-control')?.focus();
+    await openWithHotkey();
+    expect(el('command-palette')).not.toBeNull();
+    await escape();
+    expect(focusedId()).toBe('other-control');
+  });
+
+  test('Escape after Ctrl+K with nothing focused moves focus to the sidebar control', async () => {
+    mountFocusHarness();
+    (document.activeElement as HTMLElement | null)?.blur();
+    await openWithHotkey();
+    await escape();
+    expect(focusedId()).toBe('sidebar-search');
+  });
+
+  test('choosing an action does not hand focus back to the opener', async () => {
+    mountFocusHarness();
+    await openWithClick();
+    await act(async () => { el('command-palette-action-create-atc')?.click(); });
+    await settle();
+    expect(pushed).toEqual(['/projects/storefront/atcs/new']);
+    expect(focusedId()).not.toBe('sidebar-search');
   });
 });
