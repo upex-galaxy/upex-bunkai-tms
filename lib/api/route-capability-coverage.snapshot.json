@@ -459,6 +459,11 @@
     "posture": "required:run:execute"
   },
   {
+    "file": "app/api/v1/runs/[id]/junit/route.ts",
+    "method": "GET",
+    "posture": "required:atc:read"
+  },
+  {
     "file": "app/api/v1/runs/[id]/route.ts",
     "method": "GET",
     "posture": "required:atc:read"
