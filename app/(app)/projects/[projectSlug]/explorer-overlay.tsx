@@ -9,6 +9,15 @@ export const EXPLORER_INITIAL_FOCUS = {
   moveModule: '[data-testid="move-module-target"]:not(:disabled), [data-testid="move-module-cancel"]',
   deleteModule: '[data-testid="delete-module-cancel"]',
   removeStory: '[data-testid="delete-user-story-cancel"]',
+  createModule: '[data-testid="create-module-name"]',
+  renameModule: '[data-testid="rename-module-name"]',
+  restoreModule: '[data-testid="restore-module-cancel"]',
+  userStory: '[data-testid="user-story-title"]',
+  manageCriteria: '[data-testid="ac-new-title"]',
+  importFromJira: '[data-testid="import-jql"], [data-testid="import-cancel"], [data-testid="import-close"]',
+  createEnvironment: '[data-testid="create-environment-name"]',
+  renameEnvironment: '[data-testid="rename-environment-name"]',
+  removeEnvironment: '[data-testid="delete-environment-cancel"]',
 };
 
 interface ExplorerOverlayProps {

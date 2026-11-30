@@ -148,6 +148,10 @@ function explorerRow(kind: 'module' | 'story', id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${kind}-row-${id}"]`);
 }
 
+function explorerControl(testId: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+}
+
 // Client shell around the existing Sidebar tree. Owns the create-module modal
 // state so the Server Component page can stay free of client hooks, and so the
 // Sidebar (in components/) does not import an app-route form. The tree itself is
@@ -599,42 +603,41 @@ export function ProjectExplorer({
       </div>
 
       {target && (
-        <div
-          data-testid="create-module-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setTarget(null)}
+        <ExplorerOverlay
+          testId="create-module-modal"
+          label="New module"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.createModule}
+          returnFocusTo={() => (target.parentModuleId ? explorerRow('module', target.parentModuleId) : explorerControl('module-new-root'))}
+          onClose={() => setTarget(null)}
         >
-          <div
-            className="w-full max-w-[420px]"
-            onClick={e => e.stopPropagation()}
-          >
-            <CreateModuleForm
-              projectId={projectId}
-              parentModuleId={target.parentModuleId}
-              parentLabel={target.parentLabel}
-              onCreated={() => setTarget(null)}
-              onCancel={() => setTarget(null)}
-            />
-          </div>
-        </div>
+          <CreateModuleForm
+            projectId={projectId}
+            parentModuleId={target.parentModuleId}
+            parentLabel={target.parentLabel}
+            onCreated={() => setTarget(null)}
+            onCancel={() => setTarget(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {renameTarget && (
-        <div
-          data-testid="rename-module-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setRenameTarget(null)}
+        <ExplorerOverlay
+          testId="rename-module-modal"
+          label="Rename module"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.renameModule}
+          returnFocusTo={() => explorerRow('module', renameTarget.id)}
+          onClose={() => setRenameTarget(null)}
         >
-          <div className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
-            <RenameModuleForm
-              moduleId={renameTarget.id}
-              initialName={renameTarget.name}
-              initialDescription={renameTarget.description}
-              onUpdated={() => setRenameTarget(null)}
-              onCancel={() => setRenameTarget(null)}
-            />
-          </div>
-        </div>
+          <RenameModuleForm
+            moduleId={renameTarget.id}
+            initialName={renameTarget.name}
+            initialDescription={renameTarget.description}
+            onUpdated={() => setRenameTarget(null)}
+            onCancel={() => setRenameTarget(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {moveTarget && (
@@ -685,60 +688,63 @@ export function ProjectExplorer({
       )}
 
       {restoreTarget && (
-        <div
-          data-testid="restore-module-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setRestoreTarget(null)}
+        <ExplorerOverlay
+          testId="restore-module-modal"
+          label="Restore module"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.restoreModule}
+          returnFocusTo={() => explorerRow('module', restoreTarget.id)}
+          onClose={() => setRestoreTarget(null)}
         >
-          <div className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
-            <RestoreModuleDialog
-              moduleId={restoreTarget.id}
-              moduleName={restoreTarget.name}
-              onRestored={() => {
-                setRestoreTarget(null);
-                reloadArchived();
-              }}
-              onCancel={() => setRestoreTarget(null)}
-            />
-          </div>
-        </div>
+          <RestoreModuleDialog
+            moduleId={restoreTarget.id}
+            moduleName={restoreTarget.name}
+            onRestored={() => {
+              setRestoreTarget(null);
+              reloadArchived();
+            }}
+            onCancel={() => setRestoreTarget(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {newStoryModule && (
-        <div
-          data-testid="new-user-story-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setNewStoryModule(null)}
+        <ExplorerOverlay
+          testId="new-user-story-modal"
+          label="New user story"
+          panelClassName="max-w-[520px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.userStory}
+          returnFocusTo={() => explorerRow('module', newStoryModule.id)}
+          onClose={() => setNewStoryModule(null)}
         >
-          <div className="w-full max-w-[520px]" onClick={e => e.stopPropagation()}>
-            <UserStoryForm
-              moduleId={newStoryModule.id}
-              onSaved={() => setNewStoryModule(null)}
-              onCancel={() => setNewStoryModule(null)}
-            />
-          </div>
-        </div>
+          <UserStoryForm
+            moduleId={newStoryModule.id}
+            onSaved={() => setNewStoryModule(null)}
+            onCancel={() => setNewStoryModule(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {editStory && (
-        <div
-          data-testid="edit-user-story-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setEditStory(null)}
+        <ExplorerOverlay
+          testId="edit-user-story-modal"
+          label="Edit user story"
+          panelClassName="max-w-[520px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.userStory}
+          returnFocusTo={() => explorerRow('story', editStory.id)}
+          onClose={() => setEditStory(null)}
         >
-          <div className="w-full max-w-[520px]" onClick={e => e.stopPropagation()}>
-            <UserStoryForm
-              story={{
-                id: editStory.id,
-                title: editStory.title,
-                description: editStory.description,
-                external_id: editStory.external_id,
-              }}
-              onSaved={() => setEditStory(null)}
-              onCancel={() => setEditStory(null)}
-            />
-          </div>
-        </div>
+          <UserStoryForm
+            story={{
+              id: editStory.id,
+              title: editStory.title,
+              description: editStory.description,
+              external_id: editStory.external_id,
+            }}
+            onSaved={() => setEditStory(null)}
+            onCancel={() => setEditStory(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {archiveAtcTarget && (
@@ -776,86 +782,91 @@ export function ProjectExplorer({
       )}
 
       {manageStory && (
-        <div
-          data-testid="acceptance-criteria-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setManageStory(null)}
+        <ExplorerOverlay
+          testId="acceptance-criteria-modal"
+          label="Acceptance criteria"
+          panelClassName="max-w-[560px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.manageCriteria}
+          returnFocusTo={() => explorerRow('story', manageStory.id)}
+          onClose={() => setManageStory(null)}
         >
-          <div className="w-full max-w-[560px]" onClick={e => e.stopPropagation()}>
-            <AcceptanceCriteriaPanel
-              storyId={manageStory.id}
-              storyTitle={manageStory.title}
-              initialStatus={manageStory.status}
-              onCancel={() => setManageStory(null)}
-            />
-          </div>
-        </div>
+          <AcceptanceCriteriaPanel
+            storyId={manageStory.id}
+            storyTitle={manageStory.title}
+            initialStatus={manageStory.status}
+            onCancel={() => setManageStory(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {importing && (
-        <div
-          data-testid="import-from-jira-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setImporting(false)}
+        <ExplorerOverlay
+          testId="import-from-jira-modal"
+          label="Import from Jira"
+          panelClassName="max-w-[520px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.importFromJira}
+          returnFocusTo={() => explorerControl('import-from-jira')}
+          onClose={() => setImporting(false)}
         >
-          <div className="w-full max-w-[520px]" onClick={e => e.stopPropagation()}>
-            <ImportFromJiraDialog
-              projectId={projectId}
-              canConfigure={canConfigure}
-              onClose={() => setImporting(false)}
-            />
-          </div>
-        </div>
+          <ImportFromJiraDialog
+            projectId={projectId}
+            canConfigure={canConfigure}
+            onClose={() => setImporting(false)}
+          />
+        </ExplorerOverlay>
       )}
 
       {creatingEnv && (
-        <div
-          data-testid="create-environment-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setCreatingEnv(false)}
+        <ExplorerOverlay
+          testId="create-environment-modal"
+          label="New environment"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.createEnvironment}
+          returnFocusTo={() => explorerControl('environment-add')}
+          onClose={() => setCreatingEnv(false)}
         >
-          <div className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
-            <CreateEnvironmentForm
-              projectId={projectId}
-              onCreated={() => setCreatingEnv(false)}
-              onCancel={() => setCreatingEnv(false)}
-            />
-          </div>
-        </div>
+          <CreateEnvironmentForm
+            projectId={projectId}
+            onCreated={() => setCreatingEnv(false)}
+            onCancel={() => setCreatingEnv(false)}
+          />
+        </ExplorerOverlay>
       )}
 
       {renameEnv && (
-        <div
-          data-testid="rename-environment-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setRenameEnv(null)}
+        <ExplorerOverlay
+          testId="rename-environment-modal"
+          label="Rename environment"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.renameEnvironment}
+          returnFocusTo={() => (explorerControl(`environment-menu-${renameEnv.id}`) ?? explorerControl('environment-add'))}
+          onClose={() => setRenameEnv(null)}
         >
-          <div className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
-            <RenameEnvironmentForm
-              environmentId={renameEnv.id}
-              initialName={renameEnv.name}
-              onUpdated={() => setRenameEnv(null)}
-              onCancel={() => setRenameEnv(null)}
-            />
-          </div>
-        </div>
+          <RenameEnvironmentForm
+            environmentId={renameEnv.id}
+            initialName={renameEnv.name}
+            onUpdated={() => setRenameEnv(null)}
+            onCancel={() => setRenameEnv(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {deleteEnv && (
-        <div
-          data-testid="delete-environment-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setDeleteEnv(null)}
+        <ExplorerOverlay
+          testId="delete-environment-modal"
+          label="Remove environment"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.removeEnvironment}
+          returnFocusTo={() => (explorerControl(`environment-menu-${deleteEnv.id}`) ?? explorerControl('environment-add'))}
+          onClose={() => setDeleteEnv(null)}
         >
-          <div className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
-            <DeleteEnvironmentDialog
-              environmentId={deleteEnv.id}
-              environmentName={deleteEnv.name}
-              onDeleted={() => setDeleteEnv(null)}
-              onCancel={() => setDeleteEnv(null)}
-            />
-          </div>
-        </div>
+          <DeleteEnvironmentDialog
+            environmentId={deleteEnv.id}
+            environmentName={deleteEnv.name}
+            onDeleted={() => setDeleteEnv(null)}
+            onCancel={() => setDeleteEnv(null)}
+          />
+        </ExplorerOverlay>
       )}
     </>
   );

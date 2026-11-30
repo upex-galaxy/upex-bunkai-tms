@@ -18,6 +18,19 @@ const { EXPLORER_INITIAL_FOCUS, ExplorerOverlay } = await import('./explorer-ove
 const { DeleteModuleDialog } = await import('./delete-module-dialog');
 const { DeleteUserStoryDialog } = await import('./delete-user-story-dialog');
 const { MoveModuleDialog } = await import('./move-module-dialog');
+const { CreateModuleForm } = await import('./create-module-form');
+const { RenameModuleForm } = await import('./rename-module-form');
+const { RestoreModuleDialog } = await import('./restore-module-dialog');
+const { UserStoryForm } = await import('./user-story-form');
+const { AcceptanceCriteriaPanel } = await import('./acceptance-criteria-panel');
+const { ImportFromJiraDialog } = await import('./import-from-jira-dialog');
+const { CreateEnvironmentForm } = await import('./create-environment-form');
+const { RenameEnvironmentForm } = await import('./rename-environment-form');
+const { DeleteEnvironmentDialog } = await import('./delete-environment-dialog');
+
+const realFetch = globalThis.fetch;
+globalThis.fetch = (async () => new Promise(() => {})) as unknown as typeof globalThis.fetch;
+afterAll(() => { globalThis.fetch = realFetch; });
 
 let closes = 0;
 const onClose = () => { closes += 1; };
@@ -167,5 +180,36 @@ describe('bK-2783 — the real explorer dialogs', () => {
     expect(focusedTestId()).toBe('move-module-cancel');
     expect(await pressTab(false)).toBe(true);
     expect(focusedTestId()).toBe('move-module-cancel');
+  });
+});
+
+describe('bK-2791 — every other explorer overlay', () => {
+  const noop = () => {};
+  const cases: Array<[string, string, ReactElement, string]> = [
+    ['new module', EXPLORER_INITIAL_FOCUS.createModule, createElement(CreateModuleForm, { projectId: 'p1', parentModuleId: null, onCreated: noop, onCancel: noop }), 'create-module-name'],
+    ['rename module', EXPLORER_INITIAL_FOCUS.renameModule, createElement(RenameModuleForm, { moduleId: 'm1', initialName: 'Checkout', initialDescription: null, onUpdated: noop, onCancel: noop }), 'rename-module-name'],
+    ['restore module', EXPLORER_INITIAL_FOCUS.restoreModule, createElement(RestoreModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', onRestored: noop, onCancel: noop }), 'restore-module-cancel'],
+    ['new user story', EXPLORER_INITIAL_FOCUS.userStory, createElement(UserStoryForm, { moduleId: 'm1', onSaved: noop, onCancel: noop }), 'user-story-title'],
+    ['manage criteria', EXPLORER_INITIAL_FOCUS.manageCriteria, createElement(AcceptanceCriteriaPanel, { storyId: 's1', storyTitle: 'Checkout total', initialStatus: 'draft', onCancel: noop }), 'ac-new-title'],
+    ['import from Jira', EXPLORER_INITIAL_FOCUS.importFromJira, createElement(ImportFromJiraDialog, { projectId: 'p1', onClose: noop }), 'import-jql'],
+    ['new environment', EXPLORER_INITIAL_FOCUS.createEnvironment, createElement(CreateEnvironmentForm, { projectId: 'p1', onCreated: noop, onCancel: noop }), 'create-environment-name'],
+    ['rename environment', EXPLORER_INITIAL_FOCUS.renameEnvironment, createElement(RenameEnvironmentForm, { environmentId: 'e1', initialName: 'Staging', onUpdated: noop, onCancel: noop }), 'rename-environment-name'],
+    ['remove environment', EXPLORER_INITIAL_FOCUS.removeEnvironment, createElement(DeleteEnvironmentDialog, { environmentId: 'e1', environmentName: 'Staging', onDeleted: noop, onCancel: noop }), 'delete-environment-cancel'],
+  ];
+
+  for (const [name, initialFocus, dialog, expected] of cases) {
+    test(`${name} opens on ${expected} and gives focus back to the explorer on close`, async () => {
+      const { render } = await setup(initialFocus, dialog);
+      expect(focusedTestId()).toBe(expected);
+      await render(false);
+      expect(focusedTestId()).toBe('module-row-m1');
+    });
+  }
+
+  test('a textarea is part of the Tab cycle, so Shift+Tab from the Jira query stays inside', async () => {
+    await setup(EXPLORER_INITIAL_FOCUS.importFromJira, createElement(ImportFromJiraDialog, { projectId: 'p1', onClose: noop }));
+    expect(focusedTestId()).toBe('import-jql');
+    expect(await pressTab(true)).toBe(true);
+    expect(document.querySelector('[role="dialog"]')?.contains(document.activeElement)).toBe(true);
   });
 });
