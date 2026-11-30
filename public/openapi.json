@@ -24913,7 +24913,7 @@
             }
           },
           "422": {
-            "description": "Validation failed.",
+            "description": "Validation failed, or the workspace has no free seat on its effective plan (`code = seat_limit_reached`). A seat is an active member or a pending invite. The refusal carries `details = { reason, resource: \"seats\", plan, limit, used, is_owner, owners[{ user_id, email }] }`, read live on every attempt, and a message that names the owner for an admin. Resending an existing invite is never refused.",
             "content": {
               "application/json": {
                 "schema": {

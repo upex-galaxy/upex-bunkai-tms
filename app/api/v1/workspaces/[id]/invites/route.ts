@@ -6,6 +6,7 @@ import { assertWorkspaceContext } from '@lib/api/principal';
 import { createAdminClient } from '@lib/supabase/admin';
 import { webUrl } from '@lib/urls';
 import { z } from 'zod';
+import { seatLimitReached } from './response';
 
 // POST /api/v1/workspaces/{id}/invites — admin/owner issues an invite for an
 // (email, role) pair. The handler generates a raw token, stores its SHA-256,
@@ -121,6 +122,9 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (error) {
     if (error.code === '42501' || error.message.toLowerCase().includes('row-level security')) {
       throw new ApiError('forbidden', 'You must be an admin or owner to invite teammates.');
+    }
+    if (error.code === '45702') {
+      throw await seatLimitReached(db, workspaceId);
     }
     throw new ApiError('internal_error', error.message);
   }

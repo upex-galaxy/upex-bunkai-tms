@@ -2,7 +2,7 @@ import type { MeterState } from '@lib/billing/plan-tiers';
 import type { WorkspacePlan } from '@lib/types';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { meterState, PLAN_TIERS } from '@lib/billing/plan-tiers';
+import { effectiveSeatLimit, meterState, PLAN_TIERS } from '@lib/billing/plan-tiers';
 import { chatRoster } from '@lib/supabase/rpc';
 
 // BK-232 — plan-limit warnings. One module owns what the banner (approaching
@@ -19,7 +19,14 @@ import { chatRoster } from '@lib/supabase/rpc';
 
 type Client = SupabaseClient<Database>;
 
-export type PlanLimitResource = 'projects';
+export type PlanLimitResource = 'projects' | 'seats';
+
+export type PlanLimitReason = 'project_limit_reached' | 'seat_limit_reached';
+
+const REASON: Record<PlanLimitResource, PlanLimitReason> = {
+  projects: 'project_limit_reached',
+  seats: 'seat_limit_reached',
+};
 
 export interface PlanLimitOwner {
   user_id: string
@@ -28,9 +35,10 @@ export interface PlanLimitOwner {
   email: string
 }
 
-// The `details` object of the 422 `project_limit_reached` envelope.
+// The `details` object of the 422 `project_limit_reached` and
+// `seat_limit_reached` envelopes.
 export interface PlanLimitDetails {
-  reason: 'project_limit_reached'
+  reason: PlanLimitReason
   resource: PlanLimitResource
   plan: WorkspacePlan
   limit: number | null
@@ -41,6 +49,7 @@ export interface PlanLimitDetails {
 
 const RESOURCE_NOUN: Record<PlanLimitResource, { plural: string, singular: string }> = {
   projects: { plural: 'projects', singular: 'project' },
+  seats: { plural: 'seats', singular: 'seat' },
 };
 
 function isPlan(value: unknown): value is WorkspacePlan {
@@ -81,6 +90,36 @@ export async function countProjects(db: Client, workspaceId: string): Promise<nu
   return count ?? 0;
 }
 
+// Purchased seats count only while the stored plan is still the effective one (grace not ended).
+export async function loadEffectiveSeatPlan(db: Client, workspaceId: string): Promise<EffectivePlanUsage | null> {
+  const [workspace, grace] = await Promise.all([
+    db.from('workspaces').select('plan, purchased_seats').eq('id', workspaceId).maybeSingle(),
+    db.from('workspace_grace_periods').select('ends_at').eq('workspace_id', workspaceId).maybeSingle(),
+  ]);
+  const stored = workspace.data?.plan;
+  if (workspace.error || !stored) {
+    return null;
+  }
+  const { data, error } = await db.rpc('bunkai_effective_plan', {
+    p_plan: stored,
+    p_grace_ends_at: grace.data?.ends_at ?? null as unknown as string,
+  });
+  if (error || !isPlan(data)) {
+    return null;
+  }
+  const purchased = data === stored ? workspace.data?.purchased_seats ?? null : null;
+  return { plan: data, limit: effectiveSeatLimit(PLAN_TIERS[data], purchased) };
+}
+
+// Must count exactly what bunkai_enforce_seat_limit counts (migration 0152).
+export async function countSeats(db: Client, workspaceId: string): Promise<number> {
+  const [members, invites] = await Promise.all([
+    db.from('workspace_members').select('user_id', { count: 'exact', head: true }).eq('workspace_id', workspaceId).eq('status', 'active'),
+    db.from('workspace_invites').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId).is('accepted_at', null).is('revoked_at', null).gt('expires_at', new Date().toISOString()),
+  ]);
+  return (members.count ?? 0) + (invites.count ?? 0);
+}
+
 export async function loadOwnership(db: Client, workspaceId: string): Promise<{ isOwner: boolean, owners: PlanLimitOwner[] }> {
   const [ownerCheck, roster] = await Promise.all([
     db.rpc('bunkai_is_workspace_owner', { ws_id: workspaceId }),
@@ -103,10 +142,27 @@ export async function buildProjectLimitDetails(db: Client, workspaceId: string):
   ]);
   const plan = effective?.plan ?? 'community';
   return {
-    reason: 'project_limit_reached',
+    reason: REASON.projects,
     resource: 'projects',
     plan,
     limit: effective ? effective.limit : PLAN_TIERS.community.projectLimit,
+    used,
+    is_owner: ownership.isOwner,
+    owners: ownership.owners,
+  };
+}
+
+export async function buildSeatLimitDetails(db: Client, workspaceId: string): Promise<PlanLimitDetails> {
+  const [effective, used, ownership] = await Promise.all([
+    loadEffectiveSeatPlan(db, workspaceId),
+    countSeats(db, workspaceId),
+    loadOwnership(db, workspaceId),
+  ]);
+  return {
+    reason: REASON.seats,
+    resource: 'seats',
+    plan: effective?.plan ?? 'community',
+    limit: effective ? effective.limit : PLAN_TIERS.community.seatLimit,
     used,
     is_owner: ownership.isOwner,
     owners: ownership.owners,
@@ -123,9 +179,22 @@ export function ownerLabel(owners: PlanLimitOwner[]): string | null {
 // Role-aware API message. Owners are pointed at the upgrade; everyone else is
 // told who to ask and is never shown a checkout.
 export function projectLimitMessage(details: Pick<PlanLimitDetails, 'is_owner' | 'owners'>): string {
-  const base = 'This workspace has reached its plan\'s project limit.';
+  return limitMessage('projects', details);
+}
+
+export function seatLimitMessage(details: Pick<PlanLimitDetails, 'is_owner' | 'owners'>): string {
+  return limitMessage('seats', details);
+}
+
+const LIMIT_COPY: Record<PlanLimitResource, { base: string, upgrade: string }> = {
+  projects: { base: 'This workspace has reached its plan\'s project limit.', upgrade: 'Upgrade to create more projects.' },
+  seats: { base: 'This workspace has no free seat left on its plan.', upgrade: 'Upgrade to invite more teammates.' },
+};
+
+function limitMessage(resource: PlanLimitResource, details: Pick<PlanLimitDetails, 'is_owner' | 'owners'>): string {
+  const { base, upgrade } = LIMIT_COPY[resource];
   if (details.is_owner) {
-    return `${base} Upgrade to create more projects.`;
+    return `${base} ${upgrade}`;
   }
   const label = ownerLabel(details.owners);
   return label
@@ -157,6 +226,40 @@ export function resourceNoun(resource: PlanLimitResource): { plural: string, sin
   return RESOURCE_NOUN[resource];
 }
 
+export interface ResourceCopy {
+  creating: string
+  creatingOne: string
+  verb: string
+  untouched: string
+  untouchedDetail: string
+}
+
+const RESOURCE_COPY: Record<PlanLimitResource, ResourceCopy> = {
+  projects: {
+    creating: 'creating a new project',
+    creatingOne: 'creating a new one',
+    verb: 'create',
+    untouched: 'Your existing projects are untouched.',
+    untouchedDetail: 'Your existing projects and their data are untouched: limits only gate new ones.',
+  },
+  seats: {
+    creating: 'inviting a new teammate',
+    creatingOne: 'inviting a new teammate',
+    verb: 'invite',
+    untouched: 'Current members are untouched, and a pending invite holds its seat until it is accepted, revoked or expires.',
+    untouchedDetail: 'Current members are untouched. A pending invite holds its seat until it is accepted, revoked or expires, so revoking one frees a seat.',
+  },
+};
+
+export function resourceCopy(resource: PlanLimitResource): ResourceCopy {
+  return RESOURCE_COPY[resource];
+}
+
+// Only projects turn read-only over the cap (ADR-0028); members never do.
+export function readOnlyOverCount(resource: PlanLimitResource, used: number, limit: number | null): number {
+  return resource === 'projects' ? overLimitCount(used, limit) : 0;
+}
+
 // The same `count - limit` the database lock derives (ADR-0028).
 export function overLimitCount(used: number, limit: number | null): number {
   return limit === null ? 0 : Math.max(0, used - limit);
@@ -175,9 +278,10 @@ export function parsePlanLimitDetails(value: unknown): PlanLimitDetails | null {
     return null;
   }
   const v = value as Record<string, unknown>;
-  if (v.reason !== 'project_limit_reached' || v.resource !== 'projects' || !isPlan(v.plan)) {
+  if ((v.resource !== 'projects' && v.resource !== 'seats') || v.reason !== REASON[v.resource] || !isPlan(v.plan)) {
     return null;
   }
+  const resource = v.resource;
   if (typeof v.used !== 'number' || (v.limit !== null && typeof v.limit !== 'number')) {
     return null;
   }
@@ -185,8 +289,8 @@ export function parsePlanLimitDetails(value: unknown): PlanLimitDetails | null {
     ? v.owners.filter((o): o is PlanLimitOwner => typeof o === 'object' && o !== null && typeof (o as PlanLimitOwner).email === 'string')
     : [];
   return {
-    reason: 'project_limit_reached',
-    resource: 'projects',
+    reason: REASON[resource],
+    resource,
     plan: v.plan,
     limit: v.limit,
     used: v.used,

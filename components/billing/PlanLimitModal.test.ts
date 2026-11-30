@@ -85,6 +85,21 @@ describe('PlanLimitModal', () => {
   });
 });
 
+describe('PlanLimitModal for seats (BK-1734)', () => {
+  test('a refused invite: seats used, inviting is blocked, revoking a pending invite frees a seat', () => {
+    mount({ ...base, reason: 'seat_limit_reached', resource: 'seats', limit: 5, used: 5 });
+    expect(id('plan-limit-modal-usage')?.textContent).toBe('5 of 5 seats used');
+    expect(id('plan-limit-modal-body')?.textContent).toContain('caps this workspace at 5 seats, so inviting a new teammate is blocked');
+    expect(id('plan-limit-modal-existing')?.textContent).toContain('revoking one frees a seat');
+    expect(id('plan-limit-modal-upgrade')).toBeNull();
+  });
+
+  test('the owner gets the upgrade action', () => {
+    mount({ ...base, reason: 'seat_limit_reached', resource: 'seats', limit: 5, used: 5, is_owner: true });
+    expect(id('plan-limit-modal-upgrade')?.getAttribute('href')).toBe('/settings/billing/upgrade');
+  });
+});
+
 describe('PlanLimitModal over the limit', () => {
   test('at the limit: existing projects are untouched', () => {
     mount(base);

@@ -10,7 +10,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export interface QueryCall {
   table: string
   op: 'select' | 'update' | 'upsert'
-  filters: Array<[string, 'eq' | 'in', unknown]>
+  filters: Array<[string, 'eq' | 'in' | 'is' | 'gt', unknown]>
   payload?: unknown
   options?: unknown
 }
@@ -53,6 +53,14 @@ export function fakeSupabase(resolver: Resolver, rpcs: Record<string, RpcHandler
         },
         in: (column: string, value: unknown) => {
           call.filters.push([column, 'in', value]);
+          return builder;
+        },
+        is: (column: string, value: unknown) => {
+          call.filters.push([column, 'is', value]);
+          return builder;
+        },
+        gt: (column: string, value: unknown) => {
+          call.filters.push([column, 'gt', value]);
           return builder;
         },
         order: () => builder,

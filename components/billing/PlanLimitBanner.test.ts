@@ -69,6 +69,24 @@ describe('PlanLimitBanner copy', () => {
   });
 });
 
+describe('PlanLimitBanner for seats (BK-1734)', () => {
+  test('approaching: counts seats and says how many teammates can still be invited', () => {
+    const c = mount({ ...cloud40, resource: 'seats', used: 4, limit: 5, planName: 'Community' });
+    expect(id(c, 'plan-limit-banner')?.getAttribute('data-resource')).toBe('seats');
+    expect(id(c, 'plan-limit-banner-usage')?.textContent).toBe('4 of 5 seats used');
+    expect(id(c, 'plan-limit-banner-body')?.textContent).toContain('You can still invite 1 more. Nothing is blocked yet.');
+  });
+
+  test('over the cap: no member is ever called read-only, and inviting is what is blocked', () => {
+    const c = mount({ ...cloud40, resource: 'seats', state: 'limit-reached', used: 7, limit: 5, planName: 'Community' });
+    const body = id(c, 'plan-limit-banner-body')?.textContent ?? '';
+    expect(id(c, 'plan-limit-banner-title')?.textContent).toBe('Seat limit reached');
+    expect(body).not.toContain('read-only');
+    expect(body).toContain('a pending invite holds its seat');
+    expect(body).toContain('Inviting a new teammate is blocked until the plan has room.');
+  });
+});
+
 describe('PlanLimitBanner roles', () => {
   test('owner gets an Upgrade plan link to the billing upgrade flow', () => {
     const c = mount({ ...cloud40, isOwner: true });

@@ -63,7 +63,7 @@ registry.registerPath({
     401: { description: 'Caller is not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Any of: the Bearer PAT lacks the `workspace:admin` capability; the PAT is not bound to any workspace (there is no global admin — ADR-0005); the PAT is bound to a DIFFERENT workspace than `{id}`; or the caller is not an admin/owner. The token-binding checks run before RLS, so a correctly-scoped RLS row does not rescue a mis-bound token. See ADR-0006.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'Email already belongs to an active member (`email_already_member`) or a pending invite exists (`invite_already_pending`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    422: { description: 'Validation failed.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    422: { description: 'Validation failed, or the workspace has no free seat on its effective plan (`code = seat_limit_reached`). A seat is an active member or a pending invite. The refusal carries `details = { reason, resource: "seats", plan, limit, used, is_owner, owners[{ user_id, email }] }`, read live on every attempt, and a message that names the owner for an admin. Resending an existing invite is never refused.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });
 
