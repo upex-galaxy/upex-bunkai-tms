@@ -293,6 +293,10 @@ export function CommandPalette({
   }, []);
 
   const selectAction = useCallback((action: PaletteAction) => {
+    if (action.href === `${window.location.pathname}${window.location.search}`) {
+      setOpen(false);
+      return;
+    }
     navigatedRef.current = true;
     setOpen(false);
     router.push(action.href);
@@ -392,7 +396,7 @@ export function CommandPalette({
               )}
 
               {itemValues.length > 0 && (
-                <Command.List data-testid="command-palette-results" className="max-h-[360px] overflow-y-auto py-1">
+                <Command.List data-testid={groupedResults.length > 0 ? 'command-palette-results' : 'command-palette-actions-list'} className="max-h-[360px] overflow-y-auto py-1">
                   {groupedResults.map(group => (
                     <Command.Group key={group.type} heading={ENTITY_GROUP_LABEL[group.type]} className={GROUP_CLASS}>
                       {group.items.map((item) => {
@@ -438,7 +442,7 @@ export function CommandPalette({
                             <Icon size={13} className="shrink-0 text-fg-3" />
                             <span className="min-w-0 truncate">{action.label}</span>
                             {action.projectName !== undefined && (
-                              <span className="max-w-[40%] shrink-0 truncate text-fg-4">{action.projectName}</span>
+                              <span className="max-w-[40%] shrink-0 truncate text-fg-4">{`· ${action.projectName}`}</span>
                             )}
                           </Command.Item>
                         );

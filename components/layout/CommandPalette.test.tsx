@@ -62,11 +62,7 @@ function Publisher({ slug, canCreate }: { slug: string, canCreate: boolean }) {
 
 let closes = 0;
 
-function openPalette(project: { slug: string, canCreate: boolean } | null) {
-  closes = 0;
-  const container = document.createElement('div');
-  document.body.appendChild(container);
-  const root = createRoot(container);
+function render(root: { render: (node: React.ReactNode) => void }, project: { slug: string, canCreate: boolean } | null) {
   act(() => {
     root.render(
       <PaletteProjectProvider>
@@ -75,7 +71,21 @@ function openPalette(project: { slug: string, canCreate: boolean } | null) {
       </PaletteProjectProvider>,
     );
   });
+}
+
+function openPalette(project: { slug: string, canCreate: boolean } | null) {
+  closes = 0;
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  render(root, project);
   mounted.push({ container, root });
+  return root;
+}
+
+async function press(key: string) {
+  const root = document.querySelector<HTMLElement>('[cmdk-root]');
+  await act(async () => { root?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
 }
 
 function el(testId: string): HTMLElement | null {
@@ -140,8 +150,7 @@ describe('running a create action (AC2, E8)', () => {
   test('Enter on the highlighted Create Test opens the New Test builder', async () => {
     openPalette(STOREFRONT_MEMBER);
     await type('test', false);
-    const root = document.querySelector<HTMLElement>('[cmdk-root]');
-    await act(async () => { root?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+    await press('Enter');
     expect(pushed).toEqual(['/projects/storefront/tests/new']);
   });
 });
@@ -209,8 +218,8 @@ describe('show Bugs of a Module (AC6, AC7, AC9)', () => {
       `command-palette-action-bugs-${PAYMENTS}`,
       `command-palette-action-bugs-${BACK_OFFICE_PAYMENTS}`,
     ]);
-    expect(el(`command-palette-action-bugs-${PAYMENTS}`)?.textContent).toBe('Show Bugs in PaymentsStorefront');
-    expect(el(`command-palette-action-bugs-${BACK_OFFICE_PAYMENTS}`)?.textContent).toBe('Show Bugs in PaymentsBack office');
+    expect(el(`command-palette-action-bugs-${PAYMENTS}`)?.textContent).toBe('Show Bugs in Payments· Storefront');
+    expect(el(`command-palette-action-bugs-${BACK_OFFICE_PAYMENTS}`)?.textContent).toBe('Show Bugs in Payments· Back office');
     await act(async () => { el(`command-palette-action-bugs-${BACK_OFFICE_PAYMENTS}`)?.click(); });
     expect(pushed).toEqual([`/projects/back-office/bugs?module=${BACK_OFFICE_PAYMENTS}`]);
     expect(closes).toBe(1);
@@ -227,5 +236,54 @@ describe('search failure (AC11)', () => {
     expect(itemIds()).toEqual(['command-palette-action-create-atc', 'command-palette-action-create-test']);
     await act(async () => { el('command-palette-action-create-test')?.click(); });
     expect(pushed).toEqual(['/projects/storefront/tests/new']);
+  });
+});
+
+describe('keyboard (AC10)', () => {
+  test('Arrow Down walks results then actions, wraps to the first entry, and Enter runs the highlighted one', async () => {
+    serve(() => json([row('test', TEST_ID, 'Create account')]));
+    openPalette(STOREFRONT_MEMBER);
+    await type('create');
+    await press('ArrowDown');
+    expect(selectedId()).toBe('command-palette-action-create-atc');
+    await press('ArrowDown');
+    expect(selectedId()).toBe('command-palette-action-create-test');
+    await press('ArrowDown');
+    expect(selectedId()).toBe(`command-palette-result-test-${TEST_ID}`);
+    await press('ArrowUp');
+    expect(selectedId()).toBe('command-palette-action-create-test');
+    await press('Enter');
+    expect(pushed).toEqual(['/projects/storefront/tests/new']);
+  });
+});
+
+describe('the Project on screen (AI Tech Lead rulings 1 and 2)', () => {
+  test('create actions follow the Project the screen publishes and leave with it', () => {
+    const root = openPalette(STOREFRONT_MEMBER);
+    expect(itemIds()).toEqual(['command-palette-action-create-atc', 'command-palette-action-create-test']);
+    render(root, { slug: 'back-office', canCreate: true });
+    act(() => { el('command-palette-action-create-atc')?.click(); });
+    expect(pushed).toEqual(['/projects/back-office/atcs/new']);
+  });
+
+  test('a screen that stops publishing takes the create actions with it', () => {
+    const root = openPalette(STOREFRONT_MEMBER);
+    render(root, null);
+    expect(el('command-palette-actions')).toBeNull();
+  });
+
+  test('the actions-only list does not claim to hold search results', () => {
+    openPalette(STOREFRONT_MEMBER);
+    expect(el('command-palette-results')).toBeNull();
+    expect(el('command-palette-actions-list')).not.toBeNull();
+  });
+
+  test('choosing the form already on screen just closes the palette', () => {
+    (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL('http://localhost:3000/projects/storefront/atcs/new');
+    openPalette(STOREFRONT_MEMBER);
+    act(() => { el('command-palette-action-create-atc')?.click(); });
+    expect(pushed).toEqual([]);
+    expect(closes).toBe(1);
+    (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL('http://localhost:3000/');
   });
 });
