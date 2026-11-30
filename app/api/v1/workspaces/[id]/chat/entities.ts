@@ -150,6 +150,10 @@ async function latestAtcPosition(db: SupabaseClient<Database>, atcId: string): P
     .from('run_atcs')
     .select('id, position, status, runs!inner(id, started_at, status)')
     .eq('atc_id', atcId)
+    .order('runs(started_at)', { ascending: false })
+    .order('runs(id)', { ascending: false })
+    .order('position', { ascending: false })
+    .order('id', { ascending: false })
     .limit(500);
   if (error) { fail(error.message); }
   const rows: AtcPosition[] = [];
