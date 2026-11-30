@@ -277,8 +277,7 @@ export function CommandPalette({
   //     opener IF it is still in the document and focusable; otherwise
   //     falls back to the sidebar search control (covers the Cmd+K-from-
   //     anywhere case, which has no DOM opener).
-  //   Radix's own default focuses `Dialog.Trigger`, which this palette never
-  //   renders, so the opener is always focused here, never left to Radix.
+  //   Radix's default focuses `Dialog.Trigger`, absent here, so focus is set here.
   const handleCloseAutoFocus = useCallback((event: Event) => {
     event.preventDefault();
     if (navigatedRef.current) {
