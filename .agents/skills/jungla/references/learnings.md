@@ -316,3 +316,20 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - A discovery subagent edits the roadmap and the design plan in the shared checkout and does not commit: commit those two files before creating the next worktree, or the new story's worker starts without its rows.
 - The `jira:sync-issues` cache writes `_` as `*` in identifiers (`project*id`, `revoke*pats`). Two subagents hit it. Briefs say to read identifiers from Jira or the code until the sync is fixed.
 - Free disk fell from 12 to 5 GiB over the day while `/private/tmp/claude-501` held about 9 GB of other projects' agent scratch folders. Not ours to delete: name it to the owners.
+
+## 2026-11-29 · A cloud worker when the disk is the limit (second cloud run, BK-2486)
+- Free space moved 2.8 GiB, 575 MiB, 2.0 GiB and 11 GiB inside an hour with no large new file: it was swap. Read `sysctl vm.swapusage` next to `df`. Under about 2 GiB free, the cloud method worked: PR opened 9 minutes after launch, `CF_WAKE=0` (no connectors needed), `watch-pr.sh` woke the conductor on every report.
+- Commits made under the automation noreply identity land `verified: false` (`unknown_key`) and `staging` requires signatures. Fix without rewriting history or bypassing: rebuild the same trees on a new branch with `git commit-tree -S`, open a superseding PR, close the first one.
+- A finished cloud session still takes a message (`script -q <log> claude -p "<text>" --cloud <session_id>`): a review round cost 9 minutes with no local worktree. The cloud transport appends an AI footer to the PR body that the worker cannot remove; the superseding PR clears it.
+- The same warning on that command: the `claude` sign-in used by cloud sessions expires on a fixed date. Tell the owners early.
+- The cloud worker cannot look at the screen. A browser check on the Vercel preview (one sonnet subagent, 8 minutes) found a stale open tab that unit tests and an independent code review both missed. Do it before every cloud-built UI merge.
+
+## 2026-11-29 · A filter that deleted branches I did not own
+- Cleaning up after a worker with `git branch --merged | grep -E "chore/|test/"` also matched `saiotest/*` and older `chore/*` branches: 26 local branches deleted in the shared checkout. All recreated from the `was <sha>` output; their upstream config was lost.
+- Delete only exact branch names taken from the worker's own report. Never build a deletion list with a pattern.
+
+## 2026-11-29 · Chaining follow-up workers
+- Each proactive slot took the queued "found while building" notes as one worker with a verify-first brief ("reproduce, file one Defect, fix, one PR each; by design gets a ruling and no code"). Three rounds closed ten notes: five Defects, three tooling PRs, two by-design rulings.
+- The watcher fires a GANK for every Defect such a worker files. While a worker runs, check the reporter time against its brief, record it and do not dispatch.
+- `gh api` and `gh pr view` merge a `hint:` block from stderr into a captured body: add `2>/dev/null` before reusing the text.
+- Seven delivery runs in one day (one cloud, six Orca, one at a time, 8 to 50 minutes each), eleven pull requests (#435 to #445), one migration.
