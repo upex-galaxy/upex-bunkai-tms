@@ -1,4 +1,5 @@
 import {
+  hasFailedOrBlockedStep,
   isEvidenceLinkOpenable,
   resolveAtcVerdictBadge,
   resolveStatusDotToken,
@@ -191,5 +192,29 @@ describe('validateMarkStepForm', () => {
     const longUrl = `https://example.com/${'x'.repeat(RUN_STEP_EVIDENCE_URL_MAX)}`;
     const result = validateMarkStepForm({ note: '', evidenceUrl: longUrl });
     expect(result).toBe(`Evidence link must be at most ${RUN_STEP_EVIDENCE_URL_MAX} characters.`);
+  });
+});
+
+describe('hasFailedOrBlockedStep', () => {
+  test('false when every step passed or is still unrun', () => {
+    expect(hasFailedOrBlockedStep([
+      { steps: [{ status: 'passed' }, { status: 'pending' }] },
+      { steps: [{ status: 'skipped' }] },
+    ])).toBe(false);
+  });
+
+  test('true when any step of any ATC failed', () => {
+    expect(hasFailedOrBlockedStep([
+      { steps: [{ status: 'passed' }] },
+      { steps: [{ status: 'pending' }, { status: 'failed' }] },
+    ])).toBe(true);
+  });
+
+  test('true when a step was blocked', () => {
+    expect(hasFailedOrBlockedStep([{ steps: [{ status: 'blocked' }] }])).toBe(true);
+  });
+
+  test('false for a Run with no ATCs', () => {
+    expect(hasFailedOrBlockedStep([])).toBe(false);
   });
 });

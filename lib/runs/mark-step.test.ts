@@ -481,8 +481,8 @@ describeOrSkip('BK-35 — bunkai_mark_run_step', () => {
     const db = service();
     const { runId, stepIds: [s1] } = await seedRun(db, { stepCount: 1 });
 
-    // bunkai_finish_run only GATES on runs.status (never run_steps), so it
-    // succeeds regardless of which transaction's row lock wins. The
+    // With verdict 'failed', bunkai_finish_run only GATES on runs.status (a
+    // 'passed' verdict also reads run_steps, BK-2793), so it succeeds regardless of which transaction's row lock wins. The
     // interesting outcome is whether mark_run_step saw the run still
     // 'running' (and recorded the step) or already closed. If finish's lock
     // wins, finish's own step-sweep (0037_run_finish.sql §5b) flips every
@@ -491,7 +491,7 @@ describeOrSkip('BK-35 — bunkai_mark_run_step', () => {
     // 'skipped' (finish's mutation, not mark's — mark's own guard fires
     // BEFORE it would touch the row).
     const [finishResult, markResult] = await Promise.all([
-      db.rpc('bunkai_finish_run', { p_actor_user_id: anchor.userId, p_run_id: runId, p_verdict: 'passed' }),
+      db.rpc('bunkai_finish_run', { p_actor_user_id: anchor.userId, p_run_id: runId, p_verdict: 'failed' }),
       mark(db, { runId, stepId: s1, status: 'failed' }),
     ]);
     expect(finishResult.error).toBeNull();

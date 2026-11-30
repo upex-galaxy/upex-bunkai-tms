@@ -57,6 +57,8 @@ export const RUN_FINISH_VERDICTS = ['passed', 'failed'] as const;
 // (never via the generic ZodError envelope).
 export const RUN_FINISH_VERDICT_REQUIRED_MESSAGE = 'Select a final verdict of passed or failed to finish the run.';
 
+export const FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE = 'A run with a failed or blocked step can only be finished as failed.';
+
 // BK-39 — finish request validation. The verdict must be one of passed | failed.
 // The route parses with safeParse and throws the AC-exact message above on any
 // miss (absent, null, or out-of-enum) rather than the generic validation envelope.

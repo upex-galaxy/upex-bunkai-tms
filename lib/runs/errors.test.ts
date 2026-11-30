@@ -59,6 +59,14 @@ describe('mapRunRpcError', () => {
     expect(err.details).toEqual({ reason: 'no_executable_steps' });
   });
 
+  test('45228 → conflict 409 when a passed verdict contradicts a failed or blocked step', () => {
+    const err = capture({ code: '45228', message: 'finish_verdict_contradicts_results' });
+    expect(err.code).toBe('conflict');
+    expect(err.status).toBe(409);
+    expect(err.message).toBe('A run with a failed or blocked step can only be finished as failed.');
+    expect(err.details).toEqual({ reason: 'finish_verdict_contradicts_results' });
+  });
+
   test('45208 → validation_failed 422 (run_outcome_invalid)', () => {
     const err = capture({ code: '45208', message: 'run_outcome_invalid' });
     expect(err.code).toBe('validation_failed');

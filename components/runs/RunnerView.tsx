@@ -15,6 +15,7 @@ import { Button, buttonVariants } from '@components/ui/button';
 import { compareHref, shouldShowCompareControl } from '@lib/runs/compare-view';
 import { groupAttachmentsByStep } from '@lib/runs/evidence-view';
 import {
+  hasFailedOrBlockedStep,
   isEvidenceLinkOpenable,
   resolveAtcVerdictBadge,
   resolveStatusDotToken,
@@ -41,7 +42,7 @@ import {
   resolveRunnerShortcut,
   runStepOrder,
 } from '@lib/runs/runner-keyboard';
-import { RUN_STEP_EVIDENCE_URL_MAX, RUN_STEP_NOTE_MAX } from '@lib/runs/validation';
+import { FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE, RUN_STEP_EVIDENCE_URL_MAX, RUN_STEP_NOTE_MAX } from '@lib/runs/validation';
 import { createClient } from '@lib/supabase/client';
 import { subscribeWithUserAuth } from '@lib/supabase/realtime-auth';
 import { isWorkspaceDeletedRefusal, WORKSPACE_DELETED_LANDING } from '@lib/workspaces/deleted-notice';
@@ -418,6 +419,8 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
     (acc, atc) => acc + atc.steps.filter(s => s.status === 'pending').length,
     0,
   );
+  const passVerdictBlocked = hasFailedOrBlockedStep(view.atcs);
+  const selectedVerdict = passVerdictBlocked && verdict === 'passed' ? null : verdict;
 
   // BK-40 — resolve the ATC + step the open bug dialog (if any) belongs to,
   // so its prefill can be derived. A flat find over the (small, per-Run)
@@ -509,7 +512,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
     // The Confirm button is disabled until a verdict is picked (and while
     // submitting), so finishing without a verdict can't reach here; the server
     // re-validates as the source of truth, returning the AC-exact 422 copy.
-    if (submitting || !verdict) { return; }
+    if (submitting || !selectedVerdict) { return; }
 
     setSubmitting(true);
     setFinishError(null);
@@ -517,7 +520,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
       const response = await fetch(`/api/v1/runs/${view.id}/finish`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ verdict }),
+        body: JSON.stringify({ verdict: selectedVerdict }),
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as RunActionErrorBody;
@@ -1415,14 +1418,15 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
               <button
                 type="button"
                 data-testid="runner-finish-verdict-passed"
-                aria-pressed={verdict === 'passed'}
-                disabled={submitting}
+                aria-pressed={selectedVerdict === 'passed'}
+                aria-describedby={passVerdictBlocked ? 'finish-pass-unavailable' : undefined}
+                disabled={submitting || passVerdictBlocked}
                 onClick={() => {
                   setVerdict('passed');
                   if (finishError) { setFinishError(null); }
                 }}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-2 border px-3 py-2 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${
-                  verdict === 'passed'
+                  selectedVerdict === 'passed'
                     ? 'border-signal-pass bg-signal-pass-bg text-signal-pass'
                     : 'border-stroke-2 bg-surface-2 text-fg-2 hover:border-stroke-3 hover:text-fg-1'
                 }`}
@@ -1450,11 +1454,17 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
               </button>
             </div>
 
-            {!verdict && (
-              <p data-testid="runner-finish-hint" className="m-0 mt-2 text-xs text-fg-3">
-                Select Pass or Fail to finish the run.
-              </p>
-            )}
+            {passVerdictBlocked
+              ? (
+                  <p id="finish-pass-unavailable" data-testid="runner-finish-pass-unavailable" className="m-0 mt-2 text-xs text-fg-3">
+                    {FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE}
+                  </p>
+                )
+              : !verdict && (
+                  <p data-testid="runner-finish-hint" className="m-0 mt-2 text-xs text-fg-3">
+                    Select Pass or Fail to finish the run.
+                  </p>
+                )}
 
             {pendingSteps > 0 && (
               <p
@@ -1485,7 +1495,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                 size="sm"
                 data-testid="runner-finish-confirm"
                 onClick={() => { void handleFinish(); }}
-                disabled={submitting || !verdict}
+                disabled={submitting || !selectedVerdict}
               >
                 <Flag size={11} />
                 {submitting ? 'Finishing…' : 'Finish run'}
