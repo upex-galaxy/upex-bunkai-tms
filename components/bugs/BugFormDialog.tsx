@@ -20,6 +20,7 @@ import {
   submitBlocker,
 } from '@lib/bugs/evidence-draft';
 import { BUG_TITLE_MESSAGE } from '@lib/bugs/validation';
+import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { isEditableTarget, resolveSeverityShortcut } from '@lib/runs/runner-keyboard';
 import { Bug } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -122,13 +123,22 @@ export function BugFormDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [severityKeysLive]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  const typed = title !== initialTitle
+    || description !== ''
+    || stepsToReproduce !== initialStepsToReproduce
+    || evidence.length !== initialEvidenceUrls.length;
+  useModalDismiss(open, () => {
+    if (!typed) { close(); }
+  }, panelRef);
+
   if (!open) {
     return null;
   }
 
   const blocker = submitBlocker(evidence);
 
-  const close = () => {
+  function close() {
     if (submitting) { return; }
     // Uploads never filed are discarded now (best effort; the sweep removes any
     // it misses after 3 hours). Not once a filing was attempted: it may still be
@@ -140,7 +150,7 @@ export function BugFormDialog({
       }
     }
     onClose();
-  };
+  }
 
   const handleSubmit = async () => {
     if (submitting) { return; }
@@ -220,6 +230,7 @@ export function BugFormDialog({
       onClick={close}
     >
       <div
+        ref={panelRef}
         data-testid="bug-form-modal"
         role="dialog"
         aria-modal="true"
