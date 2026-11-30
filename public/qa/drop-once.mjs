@@ -20,13 +20,14 @@ Usage:
   --path    path of the request to drop, without query (default ${DEFAULTS.path})
 
 Point your client at http://127.0.0.1:<port> instead of the target. Every request
-is forwarded. The first one that matches --method and --path reaches the server,
-which completes it, and then its connection is cut before the answer arrives.
-Everything after that passes through. Restart the proxy to drop again.
+is forwarded. The first one matching --method and --path whose answer comes back
+reaches the server, which completes it, and then its connection is cut before the
+answer arrives. Everything after that passes through. Restart the proxy to drop again.
 
-It listens on 127.0.0.1 only and logs method, path and status, never headers or bodies.`;
+It listens on 127.0.0.1 only and logs method, path and status, never headers or bodies.
+Needs Node 18.14 or later, or Bun.`;
 
-const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'content-encoding', 'host', 'upgrade', 'proxy-connection', 'te', 'trailer']);
+const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'content-encoding', 'host', 'upgrade', 'proxy-connection', 'te', 'trailer', 'expect']);
 
 export function parseArgs(argv, env = {}) {
   const options = { ...DEFAULTS, port: env.PORT ? Number(env.PORT) : DEFAULTS.port, help: false };
@@ -59,8 +60,17 @@ export function parseArgs(argv, env = {}) {
 
 export function createDropOnceProxy({ target, method, path, log = console.log }) {
   let dropped = false;
-  return http.createServer(async (req, res) => {
-    const pathOnly = (req.url ?? '/').split('?')[0];
+  const badGateway = (req, res, pathOnly, reason) => {
+    log(`${req.method} ${pathOnly} -> ${reason} (502)`);
+    if (res.headersSent || res.destroyed) {
+      req.socket.destroy();
+      return;
+    }
+    res.writeHead(502, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: { code: 'bad_gateway', message: `drop-once: ${reason}.` } }));
+  };
+
+  const handle = async (req, res, pathOnly) => {
     const chunks = [];
     for await (const chunk of req) { chunks.push(chunk); }
     const headers = {};
@@ -79,9 +89,7 @@ export function createDropOnceProxy({ target, method, path, log = console.log })
       });
     }
     catch {
-      log(`${req.method} ${pathOnly} -> target unreachable (502)`);
-      res.writeHead(502, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: { code: 'bad_gateway', message: 'drop-once could not reach the target.' } }));
+      badGateway(req, res, pathOnly, 'could not be forwarded to the target');
       return;
     }
     const body = Buffer.from(await upstream.arrayBuffer());
@@ -102,6 +110,11 @@ export function createDropOnceProxy({ target, method, path, log = console.log })
     if (cookies.length) { out['set-cookie'] = cookies; }
     res.writeHead(upstream.status, out);
     res.end(body);
+  };
+
+  return http.createServer((req, res) => {
+    const pathOnly = (req.url ?? '/').split('?')[0];
+    handle(req, res, pathOnly).catch(() => badGateway(req, res, pathOnly, 'the request or its answer was cut off'));
   });
 }
 

@@ -1,8 +1,12 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { spawn } from 'node:child_process';
 import http from 'node:http';
+import net from 'node:net';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { DEFAULTS, parseArgs, startDropOnceProxy } from '../../public/qa/drop-once.mjs';
+
+const realSetTimeout = globalThis.setTimeout;
 
 interface Hit { method: string, path: string, body: string }
 
@@ -114,7 +118,39 @@ describe('drop-once proxy', () => {
 
     const res = await fetch(`${proxy.url}/api/v1/runs`);
     expect(res.status).toBe(502);
-    expect(proxy.lines).toEqual(['GET /api/v1/runs -> target unreachable (502)']);
+    expect(proxy.lines).toEqual(['GET /api/v1/runs -> could not be forwarded to the target (502)']);
+  });
+});
+
+describe('drop-once under node', () => {
+  test('a client cut off mid-body does not stop the proxy, and Expect: 100-continue is forwarded', async () => {
+    const stub = await stubBunkai();
+    const child = spawn('node', ['public/qa/drop-once.mjs', '--target', stub.url, '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    try {
+      const port = await new Promise<number>((resolve, reject) => {
+        child.stdout.on('data', (chunk: Buffer) => {
+          const match = /127\.0\.0\.1:(\d+)/.exec(chunk.toString());
+          if (match) { resolve(Number(match[1])); }
+        });
+        child.once('exit', code => reject(new Error(`proxy exited with ${code}`)));
+      });
+
+      await new Promise<void>((resolve) => {
+        const socket = net.connect(port, '127.0.0.1', () => {
+          socket.write('POST /api/v1/bugs HTTP/1.1\r\nHost: x\r\nContent-Length: 100\r\n\r\npartial');
+          realSetTimeout(() => { socket.destroy(); resolve(); }, 50);
+        });
+      });
+      await new Promise<void>((resolve) => { realSetTimeout(resolve, 100); });
+      expect(child.exitCode).toBeNull();
+
+      const expectContinue = await fetch(`http://127.0.0.1:${port}/api/v1/bugs`, { method: 'POST', headers: { expect: '100-continue' }, body: '{}' });
+      expect(expectContinue.status).toBe(201);
+      expect(stub.hits.map(h => h.path)).toEqual(['/api/v1/bugs']);
+    }
+    finally {
+      child.kill();
+    }
   });
 });
 
