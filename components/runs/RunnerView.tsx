@@ -15,6 +15,7 @@ import { Button, buttonVariants } from '@components/ui/button';
 import { compareHref, shouldShowCompareControl } from '@lib/runs/compare-view';
 import { groupAttachmentsByStep } from '@lib/runs/evidence-view';
 import {
+  hasFailedOrBlockedStep,
   isEvidenceLinkOpenable,
   resolveAtcVerdictBadge,
   resolveStatusDotToken,
@@ -41,7 +42,7 @@ import {
   resolveRunnerShortcut,
   runStepOrder,
 } from '@lib/runs/runner-keyboard';
-import { RUN_STEP_EVIDENCE_URL_MAX, RUN_STEP_NOTE_MAX } from '@lib/runs/validation';
+import { FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE, RUN_STEP_EVIDENCE_URL_MAX, RUN_STEP_NOTE_MAX } from '@lib/runs/validation';
 import { createClient } from '@lib/supabase/client';
 import { subscribeWithUserAuth } from '@lib/supabase/realtime-auth';
 import { isWorkspaceDeletedRefusal, WORKSPACE_DELETED_LANDING } from '@lib/workspaces/deleted-notice';
@@ -418,6 +419,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
     (acc, atc) => acc + atc.steps.filter(s => s.status === 'pending').length,
     0,
   );
+  const passVerdictBlocked = hasFailedOrBlockedStep(view.atcs);
 
   // BK-40 — resolve the ATC + step the open bug dialog (if any) belongs to,
   // so its prefill can be derived. A flat find over the (small, per-Run)
@@ -1416,7 +1418,8 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                 type="button"
                 data-testid="runner-finish-verdict-passed"
                 aria-pressed={verdict === 'passed'}
-                disabled={submitting}
+                aria-describedby={passVerdictBlocked ? 'finish-pass-unavailable' : undefined}
+                disabled={submitting || passVerdictBlocked}
                 onClick={() => {
                   setVerdict('passed');
                   if (finishError) { setFinishError(null); }
@@ -1450,11 +1453,17 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
               </button>
             </div>
 
-            {!verdict && (
-              <p data-testid="runner-finish-hint" className="m-0 mt-2 text-xs text-fg-3">
-                Select Pass or Fail to finish the run.
-              </p>
-            )}
+            {passVerdictBlocked
+              ? (
+                  <p id="finish-pass-unavailable" data-testid="runner-finish-pass-unavailable" className="m-0 mt-2 text-xs text-fg-3">
+                    {FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE}
+                  </p>
+                )
+              : !verdict && (
+                  <p data-testid="runner-finish-hint" className="m-0 mt-2 text-xs text-fg-3">
+                    Select Pass or Fail to finish the run.
+                  </p>
+                )}
 
             {pendingSteps > 0 && (
               <p

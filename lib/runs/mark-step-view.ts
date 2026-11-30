@@ -189,3 +189,7 @@ export function validateMarkStepForm({ note, evidenceUrl }: ValidateMarkStepForm
   }
   return null;
 }
+
+export function hasFailedOrBlockedStep(atcs: ReadonlyArray<{ steps: ReadonlyArray<{ status: StepStatus }> }>): boolean {
+  return atcs.some(atc => atc.steps.some(step => step.status === 'failed' || step.status === 'blocked'));
+}
