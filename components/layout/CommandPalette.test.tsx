@@ -14,7 +14,7 @@ const pushed: string[] = [];
 const router = { push: (href: string) => { pushed.push(href); }, refresh: () => {} };
 void mock.module('next/navigation', () => ({ useRouter: () => router }));
 
-const { act, useState } = await import('react');
+const { act, StrictMode, useState } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { CommandPalette } = await import('@components/layout/CommandPalette');
 const { PaletteProjectProvider, usePublishPaletteProject } = await import('@components/layout/palette-project-context');
@@ -300,11 +300,11 @@ function FocusHarness() {
   );
 }
 
-function mountFocusHarness() {
+function mountFocusHarness(strict = false) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  act(() => { root.render(<FocusHarness />); });
+  act(() => { root.render(strict ? <StrictMode><FocusHarness /></StrictMode> : <FocusHarness />); });
   mounted.push({ container, root });
 }
 
@@ -366,6 +366,25 @@ describe('focus after the palette closes (BK-2874, E10)', () => {
     await act(async () => { el('command-palette-action-create-atc')?.click(); });
     await settle();
     expect(pushed).toEqual(['/projects/storefront/atcs/new']);
-    expect(focusedId()).not.toBe('sidebar-search');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test('choosing the form already on screen closes the palette and gives focus back to the opener', async () => {
+    (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL('http://localhost:3000/projects/storefront/atcs/new');
+    mountFocusHarness();
+    await openWithClick();
+    await act(async () => { el('command-palette-action-create-atc')?.click(); });
+    await settle();
+    expect(pushed).toEqual([]);
+    expect(focusedId()).toBe('sidebar-search');
+    (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL('http://localhost:3000/');
+  });
+
+  test('under StrictMode the open palette keeps focus in its input', async () => {
+    mountFocusHarness(true);
+    await openWithClick();
+    expect(document.activeElement?.hasAttribute('cmdk-input')).toBe(true);
+    await escape();
+    expect(focusedId()).toBe('sidebar-search');
   });
 });
