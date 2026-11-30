@@ -125,7 +125,8 @@ const LEGEND: [string, string][] = [
   ['Pass', 'var(--pass)'],
   ['Fail', 'var(--fail)'],
   ['Blocked', 'var(--blocked)'],
-  ['Unrun', 'var(--skipped)'],
+  ['Running', 'var(--running)'],
+  ['Unrun or skipped', 'var(--skipped)'],
 ];
 
 export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], projectSlug: string }) {
@@ -188,9 +189,9 @@ export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], pro
       </div>
 
       {/* Legend */}
-      <div className="absolute bottom-3 left-3 z-10 flex items-center gap-3 rounded-3 border border-stroke-2 bg-surface-2/90 px-3 py-2 text-xs backdrop-blur">
+      <div className="absolute bottom-3 left-3 right-3 z-10 flex w-fit flex-wrap items-center gap-x-3 gap-y-1 rounded-3 border border-stroke-2 bg-surface-2/90 px-3 py-2 text-xs backdrop-blur">
         {LEGEND.map(([label, color]) => (
-          <span key={label} className="inline-flex items-center gap-1.5 text-fg-2">
+          <span key={label} className="inline-flex items-center gap-1.5 whitespace-nowrap text-fg-2">
             <span className="inline-block size-2 rounded-[2px]" style={{ background: color }} />
             {label}
           </span>
@@ -284,6 +285,7 @@ export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], pro
                         <g
                           key={n.id}
                           role="link"
+                          aria-label={`${n.label} ${n.sub}, ${latestResultName(n.status ?? 'unrun')}`}
                           tabIndex={0}
                           className="cursor-pointer"
                           onClick={() => router.push(`/projects/${projectSlug}/atcs/${n.atcId}`)}
