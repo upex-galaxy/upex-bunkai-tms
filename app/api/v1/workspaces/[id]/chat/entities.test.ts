@@ -187,8 +187,8 @@ function orderedFakeDb(tables: Record<string, Row[]>): SupabaseClient<Database> 
 
 describe('bK-2788 — the chat ATC card reads the latest Run past 500 positions', () => {
   it('keeps the newest Run when the ATC has more positions than the read limit', async () => {
-    const old = { id: 'r-old', started_at: '2026-01-01T00:00:00+00:00', status: 'passed' };
-    const newest = { id: 'r-new', started_at: '2026-02-01T00:00:00+00:00', status: 'failed' };
+    const old = { id: 'r-z-old', started_at: '2026-01-01T00:00:00+00:00', status: 'passed' };
+    const newest = { id: 'r-a-new', started_at: '2026-02-01T00:00:00+00:00', status: 'failed' };
     const positions: Row[] = Array.from({ length: 501 }, (_, i) => ({ id: `old-${String(i).padStart(3, '0')}`, atc_id: A_OK, position: 1, status: 'passed', runs: old }));
     positions.push({ id: 'new-1', atc_id: A_OK, position: 1, status: 'failed', runs: newest });
 
