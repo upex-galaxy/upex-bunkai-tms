@@ -38,12 +38,11 @@ function render(): HTMLElement {
 }
 
 describe('Project could not load (BK-2790)', () => {
-  test('says the project could not load, inside an alert, without the raw server message', () => {
+  test('announces that the project could not load, without the raw server message', () => {
     const container = render();
-    const block = container.querySelector('[data-testid="project-load-error"]');
-    expect(block?.getAttribute('role')).toBe('alert');
-    expect(block?.textContent).toContain('This project could not load');
-    expect(block?.textContent).not.toContain('Server Components');
+    const alert = container.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('This project could not load');
+    expect(container.textContent).not.toContain('Server Components');
   });
 
   test('Retry refreshes the server render before resetting the boundary', async () => {
@@ -59,10 +58,12 @@ describe('Project could not load (BK-2790)', () => {
     expect(container.querySelector('[data-testid="project-load-back"]')?.getAttribute('href')).toBe('/projects');
   });
 
-  test('on the projects list itself it names the list and offers no way back to it', () => {
-    location.pathname = '/projects';
-    const container = render();
-    expect(container.textContent).toContain('Projects could not load');
-    expect(container.querySelector('[data-testid="project-load-back"]')).toBeNull();
-  });
+  for (const pathname of ['/projects', '/projects/new']) {
+    test(`on ${pathname} it names the projects list and offers no way back to it`, () => {
+      location.pathname = pathname;
+      const container = render();
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain('Projects could not load');
+      expect(container.querySelector('[data-testid="project-load-back"]')).toBeNull();
+    });
+  }
 });
