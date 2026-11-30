@@ -1,12 +1,14 @@
+import type { Database } from '@lib/types/supabase';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError } from '@lib/api/error-envelope';
 import { throwIfProjectReadOnly } from '@lib/api/project-read-only';
 
 // Shared Acceptance-Criterion error mapping (BK-15), used by both the scoped
 // create/list route and the flat mutate route.
 
-// Map an error from a SECURITY DEFINER rpc() call (insert / move / archive). Every
-// caller reads the parent through RLS first (a non-member gets 404 there), so the
-// 42501 the role gate raises reaches here only for a member below the write role.
+// Map an error from a SECURITY DEFINER rpc() call (insert / move / archive). The
+// RPCs raise 42501 for a non-member too, so every caller MUST read the parent
+// through RLS first (404 for a non-member) before calling the RPC.
 export function mapCriterionRpcError(
   error: { code?: string, message: string },
   notFoundMessage = 'Acceptance criterion not found.',
@@ -36,6 +38,20 @@ export function criterionForbiddenRole(): ApiError {
   return new ApiError('forbidden', 'Changing acceptance criteria requires the member role or higher.', {
     details: { reason: 'forbidden_role' },
   });
+}
+
+// An RLS-scoped edit that touched no row: re-read so a concurrent archive is not reported as a role refusal.
+export async function zeroRowCriterionUpdateError(db: SupabaseClient<Database>, id: string): Promise<ApiError> {
+  const { data } = await db.from('acceptance_criteria').select('id, archived_at').eq('id', id).maybeSingle();
+  if (!data) {
+    return new ApiError('not_found', 'Acceptance criterion not found.');
+  }
+  if (data.archived_at !== null) {
+    return new ApiError('conflict', 'Acceptance criterion is already archived.', {
+      details: { reason: 'already_archived' },
+    });
+  }
+  return criterionForbiddenRole();
 }
 
 export function criterionTitleMessage(reason: string): string {

@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { criterionForbiddenRole, criterionTitleMessage, mapCriterionRpcError, mapCriterionWriteError } from '@lib/acceptance-criteria/errors';
+import { criterionTitleMessage, mapCriterionRpcError, mapCriterionWriteError, zeroRowCriterionUpdateError } from '@lib/acceptance-criteria/errors';
 import { criterionTitleError, MAX_CRITERION_DESCRIPTION_BYTES } from '@lib/acceptance-criteria/validation';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
@@ -123,8 +123,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
       mapCriterionWriteError(error);
     }
     if (!data) {
-      // Row exists (read above) but the RLS-scoped update touched no rows -> viewer.
-      throw criterionForbiddenRole();
+      throw await zeroRowCriterionUpdateError(db, id);
     }
     result = data;
   }
