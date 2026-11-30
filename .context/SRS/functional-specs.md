@@ -194,6 +194,7 @@
 - **Input**: `run_id`, `{ status: "passed" | "failed" | "aborted", finished_at }`.
 - **Processing**: Update `runs.status` + `finished_at`. Validate no pending steps remain (or set them to `skipped` automatically).
 - **Output**: 200 `{ run }`.
+- **Validations**: a `passed` verdict is refused while any step of the Run is failed or blocked (409, reason `finish_verdict_contradicts_results`, BK-2793); `failed` is always accepted.
 
 ---
 

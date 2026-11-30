@@ -678,7 +678,8 @@ export async function abortRun(
 // BK-39 — finish an in-progress Run with a final verdict. Same explicit-actor
 // contract; the SECURITY DEFINER RPC gates member+ write access, requires status
 // 'running' (else run_not_finishable), validates the verdict (passed | failed,
-// else finish_verdict_invalid), closes the Run with that verdict (finished_at set,
+// else finish_verdict_invalid), refuses 'passed' while a step is failed or blocked
+// (finish_verdict_contradicts_results, BK-2793), closes the Run with that verdict (finished_at set,
 // version bumped) and marks every not-yet-executed step 'skipped' while preserving
 // recorded results. Human / agent / ci callers pass the same gate. Returns the
 // composed Run json.

@@ -25,7 +25,7 @@ registry.registerPath({
   path: '/api/v1/runs/{id}/finish',
   tags: ['Runs'],
   summary: 'Finish an in-progress Run with a final verdict',
-  description: 'Bearer `run:execute` (or cookie session); member+ write access. Transactional finish via one SECURITY DEFINER RPC: closes the Run with the chosen final verdict `passed` or `failed` (sets `finished_at`, bumps `version`), marks every not-yet-executed step `skipped`, and preserves already-recorded step results. The run duration is derived from `started_at` and `finished_at`; a caller-supplied duration is ignored (BK-223). Only a `running` Run can be finished — an already-closed Run (passed/failed/aborted) returns 409. A human, an AI Test Agent, and a CI pipeline are handled identically. Finish is first-wins: a concurrent double-submit (or a race with abort) serializes on a row lock and the loser gets 409.',
+  description: 'Bearer `run:execute` (or cookie session); member+ write access. Transactional finish via one SECURITY DEFINER RPC: closes the Run with the chosen final verdict `passed` or `failed` (sets `finished_at`, bumps `version`), marks every not-yet-executed step `skipped`, and preserves already-recorded step results. The run duration is derived from `started_at` and `finished_at`; a caller-supplied duration is ignored (BK-223). A `passed` verdict is refused while any step of the Run is failed or blocked; `failed` is always accepted. Only a `running` Run can be finished — an already-closed Run (passed/failed/aborted) returns 409. A human, an AI Test Agent, and a CI pipeline are handled identically. Finish is first-wins: a concurrent double-submit (or a race with abort) serializes on a row lock and the loser gets 409.',
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
   parameters: [IdParam],
   request: { body: { required: true, content: { 'application/json': { schema: FinishBodySchema } } } },
@@ -35,7 +35,7 @@ registry.registerPath({
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing run:execute scope or not a workspace member with write access (non-disclosing — also returned for a Run the caller cannot see).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'The caller is a member of the Run\'s workspace and the Owner has deleted it (`not_found`, reason `workspace_deleted`, BK-1129).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    409: { description: 'The run is already closed and cannot be finished (`conflict`, reason `run_not_finishable`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'The run is already closed and cannot be finished (`conflict`, reason `run_not_finishable`), or the verdict is `passed` while a step of the run is failed or blocked (`conflict`, reason `finish_verdict_contradicts_results`, BK-2793).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed — no final verdict of passed or failed was supplied (`validation_failed`, reason `finish_verdict_invalid`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

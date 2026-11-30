@@ -1,5 +1,6 @@
 import { ApiError } from '@lib/api/error-envelope';
 import { throwIfProjectReadOnly } from '@lib/api/project-read-only';
+import { FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE } from '@lib/runs/validation';
 
 // BK-34 — map a bunkai_create_run / bunkai_get_run_expanded RPC error (Postgres
 // SQLSTATE) to the canonical API envelope. The RPC raises the runs-domain 452xx
@@ -72,6 +73,10 @@ export function mapRunRpcError(error: { code?: string, message: string }): never
       // for a direct (non-HTTP) RPC caller.
       throw new ApiError('validation_failed', 'A final verdict of passed or failed is required.', {
         details: { reason: 'finish_verdict_invalid' },
+      });
+    case '45228':
+      throw new ApiError('conflict', FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE, {
+        details: { reason: 'finish_verdict_contradicts_results' },
       });
     case '45208':
       // BK-37 — RPC backstop for a run-history outcome filter outside
