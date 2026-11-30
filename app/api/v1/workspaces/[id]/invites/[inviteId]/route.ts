@@ -5,11 +5,12 @@ import { generateInviteToken, hashInviteToken } from '@lib/api/invite-tokens';
 import { assertWorkspaceContext } from '@lib/api/principal';
 import { createAdminClient } from '@lib/supabase/admin';
 import { webUrl } from '@lib/urls';
-import { seatLimitReached } from '../response';
+import { rotateUnacceptedInvite } from './response';
 
 // POST   /api/v1/workspaces/{id}/invites/{inviteId} — rotate the token
 //                                                     (resend = same email,
-//                                                     fresh secret + expiry).
+//                                                     fresh secret + expiry;
+//                                                     409 once accepted).
 // DELETE /api/v1/workspaces/{id}/invites/{inviteId} — revoke (sets revoked_at).
 //
 // Both routes are admin/owner-gated via RLS on `workspace_invites`. The
@@ -29,28 +30,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   const newHash = await hashInviteToken(newToken);
   const newExpiresAt = new Date(Date.now() + 7 * 86_400_000).toISOString();
 
-  const { data, error } = await db
-    .from('workspace_invites')
-    .update({
-      expires_at: newExpiresAt,
-      revoked_at: null,
-      accepted_at: null,
-      accepted_by_user_id: null,
-    })
-    .eq('id', inviteId)
-    .eq('workspace_id', workspaceId)
-    .select('id, email, role, expires_at, created_at')
-    .maybeSingle();
-
-  if (error) {
-    if (error.code === '45702') {
-      throw await seatLimitReached(db, workspaceId);
-    }
-    throw new ApiError('internal_error', error.message);
-  }
-  if (!data) {
-    throw new ApiError('not_found', 'Invite not found or you lack permission.');
-  }
+  const data = await rotateUnacceptedInvite(db, { workspaceId, inviteId, expiresAt: newExpiresAt });
 
   // The RLS-gated update above proved the caller is a workspace admin, so the
   // service-role writes below are authorization-safe. Rotate the secret in the
