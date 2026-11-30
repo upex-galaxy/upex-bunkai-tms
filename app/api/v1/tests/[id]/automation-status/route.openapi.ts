@@ -77,7 +77,7 @@ registry.registerPath({
     200: { description: 'Status set (or a no-op when unchanged).', content: { 'application/json': { schema: WriteSchema } } },
     400: badRequest,
     401: unauthenticated,
-    403: { description: 'Missing atc:write scope, or not a member with write access, viewers included (`forbidden`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope, or not a member of the Test\'s workspace (`forbidden`, reason `not_a_member`), or a Viewer of it (`forbidden`, reason `forbidden_role`, BK-2239).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: notFound,
     409: { description: 'The Test is archived (`conflict`, `details.reason: test_archived`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Status outside `manual-only`, `candidate`, `automated` (`validation_failed`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

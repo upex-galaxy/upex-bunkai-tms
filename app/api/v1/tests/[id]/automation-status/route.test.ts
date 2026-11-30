@@ -213,6 +213,26 @@ describeOrSkip('BK-227: GET / PUT /api/v1/tests/{id}/automation-status', () => {
     expect((await res.json() as ErrorBody).error.details?.reason).toBe('test_archived');
   });
 
+  it('BK-2239: answers 403 forbidden_role to a Viewer and changes nothing', async () => {
+    const id = await newTest();
+    const db = service();
+    const setRole = async (role: string) => {
+      const { error } = await db.from('workspace_members').update({ role }).eq('workspace_id', need().workspaceId).eq('user_id', need().userId);
+      if (error) { throw new Error(`${TAG} role change failed: ${error.message}`); }
+    };
+    await setRole('viewer');
+    try {
+      const res = await PUT(call('PUT', id, need().writeToken, { status: 'automated' }));
+      expect(res.status).toBe(403);
+      expect((await res.json() as ErrorBody).error.details?.reason).toBe('forbidden_role');
+    }
+    finally {
+      await setRole('owner');
+    }
+    const read = await GET(call('GET', id, need().readToken));
+    expect(await read.json()).toMatchObject({ automation_status: 'manual-only', history: [] });
+  });
+
   it('exposes no verb that edits or deletes a history entry', () => {
     expect(Object.keys(routes).sort()).toEqual(['GET', 'PUT']);
   });

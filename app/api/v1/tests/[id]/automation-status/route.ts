@@ -5,6 +5,7 @@ import { createAdminClient } from '@lib/supabase/admin';
 import { getTestAutomationStatus, setTestAutomationStatus } from '@lib/supabase/rpc';
 import { mapTestAutomationStatusError } from '@lib/tests/errors';
 import { TestAutomationStatusBodySchema } from '@lib/tests/validation';
+import { automationStatusForbiddenRole, isActiveViewerOfTestWorkspace } from '@lib/tests/viewer-refusal';
 
 // BK-227 — a Test's automation status and its append-only history. No method
 // edits or deletes a history entry: the only write is a status change, which
@@ -40,6 +41,9 @@ export const PUT = withApiHandler(async (request: NextRequest, ctx) => {
     status: body.status,
   });
   if (error) {
+    if (error.code === '42501' && await isActiveViewerOfTestWorkspace(createAdminClient(), { testId, userId: principal.userId })) {
+      throw automationStatusForbiddenRole();
+    }
     mapTestAutomationStatusError(error);
   }
   return jsonResponse(data, { status: 200 });
