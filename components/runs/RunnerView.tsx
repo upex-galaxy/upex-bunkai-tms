@@ -12,6 +12,7 @@ import { RunModeBadge } from '@components/runs/RunModeBadge';
 import { RunSubmissionProvenance } from '@components/runs/RunSubmissionProvenance';
 import { StepEvidence } from '@components/runs/StepEvidence';
 import { Button, buttonVariants } from '@components/ui/button';
+import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { compareHref, shouldShowCompareControl } from '@lib/runs/compare-view';
 import { groupAttachmentsByStep } from '@lib/runs/evidence-view';
 import {
@@ -507,6 +508,16 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
     if (submitting) { return; }
     setFinishModalOpen(false);
   };
+
+  const abortPanelRef = useRef<HTMLDivElement>(null);
+  const finishPanelRef = useRef<HTMLDivElement>(null);
+  useModalDismiss(modalOpen, () => {
+    if (reason === '') { closeModal(); }
+  }, abortPanelRef);
+  useModalDismiss(finishModalOpen, closeFinishModal, finishPanelRef);
+  useEffect(() => {
+    if (finishModalOpen) { finishPanelRef.current?.querySelector<HTMLElement>('[aria-pressed]:not(:disabled)')?.focus(); }
+  }, [finishModalOpen]);
 
   const handleFinish = async () => {
     // The Confirm button is disabled until a verdict is picked (and while
@@ -1309,6 +1320,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
           onClick={closeModal}
         >
           <div
+            ref={abortPanelRef}
             data-testid="runner-abort-modal"
             role="dialog"
             aria-modal="true"
@@ -1395,6 +1407,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
           onClick={closeFinishModal}
         >
           <div
+            ref={finishPanelRef}
             data-testid="runner-finish-modal"
             role="dialog"
             aria-modal="true"
