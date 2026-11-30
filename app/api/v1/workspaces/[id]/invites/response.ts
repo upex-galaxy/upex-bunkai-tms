@@ -10,7 +10,7 @@ export async function seatLimitReached(db: SupabaseClient<Database>, workspaceId
     return new ApiError('seat_limit_reached', seatLimitMessage(details), { details });
   }
   catch {
-    return new ApiError('seat_limit_reached', 'This workspace has no free seat left on its plan.', {
+    return new ApiError('seat_limit_reached', 'This workspace has no free seat left on its plan: active members and pending invitations each hold one.', {
       details: { reason: 'seat_limit_reached' },
     });
   }

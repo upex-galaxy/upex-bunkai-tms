@@ -66,7 +66,7 @@ export function PlanLimitBanner({ workspaceId, resource, state, used, limit, pla
   const existing = over > 0 ? readOnlyLine(resource, over) : copy.untouched;
   const body = reached
     ? `${existing} ${capitalize(copy.creating)} is blocked until the plan has room.`
-    : `You can still ${copy.verb} ${remaining} more. Nothing is blocked yet.`;
+    : `You can still ${copy.verb} ${remaining} more. Nothing is blocked yet.${copy.note ? ` ${copy.note}` : ''}`;
 
   const dismiss = () => {
     try {

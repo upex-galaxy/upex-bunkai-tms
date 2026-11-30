@@ -235,6 +235,13 @@ describe('seats (BK-1734)', () => {
     expect((await buildSeatLimitDetails(client, WORKSPACE_ID)).limit).toBe(8);
   });
 
+  test('purchased seats apply to Cloud only, as the trigger reads them', async () => {
+    const enterprise = seatDb({ plan: 'enterprise', purchasedSeats: 12, members: 12, pendingInvites: 0, isOwner: true });
+    expect((await buildSeatLimitDetails(enterprise.client, WORKSPACE_ID)).limit).toBeNull();
+    const community = seatDb({ plan: 'community', purchasedSeats: 12, members: 5, pendingInvites: 0, isOwner: true });
+    expect((await buildSeatLimitDetails(community.client, WORKSPACE_ID)).limit).toBe(5);
+  });
+
   test('a Cloud workspace past its grace end is capped at the Community 5, whatever it purchased', async () => {
     const { client } = seatDb({ plan: 'cloud', purchasedSeats: 20, graceEndsAt: '2020-01-01T00:00:00.000Z', members: 6, pendingInvites: 0, isOwner: true });
     const details = await buildSeatLimitDetails(client, WORKSPACE_ID);
@@ -243,9 +250,9 @@ describe('seats (BK-1734)', () => {
   });
 
   test('the 422 message points the owner at the upgrade and an admin at the owner', () => {
-    expect(seatLimitMessage({ is_owner: true, owners: [] })).toBe('This workspace has no free seat left on its plan. Upgrade to invite more teammates.');
+    expect(seatLimitMessage({ is_owner: true, owners: [] })).toBe('This workspace has no free seat left on its plan: active members and pending invitations each hold one. Revoking an invitation or removing a member frees a seat. Or upgrade to invite more teammates.');
     expect(seatLimitMessage({ is_owner: false, owners: [{ user_id: 'u', email: 'mateo@acme.test' }] }))
-      .toBe('This workspace has no free seat left on its plan. Ask the workspace owner (mateo@acme.test) to upgrade.');
+      .toBe('This workspace has no free seat left on its plan: active members and pending invitations each hold one. Revoking an invitation or removing a member frees a seat. Ask the workspace owner (mateo@acme.test) to upgrade.');
   });
 
   test('parsePlanLimitDetails accepts a seat refusal and rejects a mismatched reason', () => {
@@ -277,7 +284,7 @@ describe('seatLimitReached (the 422 the invite route sends)', () => {
     expect(err).toBeInstanceOf(ApiError);
     expect(err.status).toBe(422);
     expect(err.code).toBe('seat_limit_reached');
-    expect(err.message).toContain('Upgrade to invite more teammates.');
+    expect(err.message).toContain('Or upgrade to invite more teammates.');
     expect((err.details as { resource: string, used: number })).toMatchObject({ resource: 'seats', used: 5 });
   });
 

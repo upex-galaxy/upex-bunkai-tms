@@ -74,7 +74,7 @@ describe('PlanLimitBanner for seats (BK-1734)', () => {
     const c = mount({ ...cloud40, resource: 'seats', used: 4, limit: 5, planName: 'Community' });
     expect(id(c, 'plan-limit-banner')?.getAttribute('data-resource')).toBe('seats');
     expect(id(c, 'plan-limit-banner-usage')?.textContent).toBe('4 of 5 seats used');
-    expect(id(c, 'plan-limit-banner-body')?.textContent).toContain('You can still invite 1 more. Nothing is blocked yet.');
+    expect(id(c, 'plan-limit-banner-body')?.textContent).toContain('You can still invite 1 more. Nothing is blocked yet. A pending invitation holds a seat until it is accepted, revoked or expires.');
   });
 
   test('over the cap: no member is ever called read-only, and inviting is what is blocked', () => {
@@ -82,7 +82,7 @@ describe('PlanLimitBanner for seats (BK-1734)', () => {
     const body = id(c, 'plan-limit-banner-body')?.textContent ?? '';
     expect(id(c, 'plan-limit-banner-title')?.textContent).toBe('Seat limit reached');
     expect(body).not.toContain('read-only');
-    expect(body).toContain('a pending invite holds its seat');
+    expect(body).toContain('revoking an invitation or removing a member frees one');
     expect(body).toContain('Inviting a new teammate is blocked until the plan has room.');
   });
 });

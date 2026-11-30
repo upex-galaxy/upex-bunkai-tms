@@ -61,37 +61,9 @@ export interface EffectivePlanUsage {
   limit: number | null
 }
 
-// The plan whose limits apply right now (grace aware) and its project cap.
-// `null` when the workspace row is not visible to the caller.
-export async function loadEffectiveProjectPlan(db: Client, workspaceId: string): Promise<EffectivePlanUsage | null> {
-  const [workspace, grace] = await Promise.all([
-    db.from('workspaces').select('plan').eq('id', workspaceId).maybeSingle(),
-    db.from('workspace_grace_periods').select('ends_at').eq('workspace_id', workspaceId).maybeSingle(),
-  ]);
-  const stored = workspace.data?.plan;
-  if (workspace.error || !stored) {
-    return null;
-  }
-  const { data, error } = await db.rpc('bunkai_effective_plan', {
-    p_plan: stored,
-    p_grace_ends_at: grace.data?.ends_at ?? null as unknown as string,
-  });
-  if (error || !isPlan(data)) {
-    return null;
-  }
-  return { plan: data, limit: PLAN_TIERS[data].projectLimit };
-}
-
-export async function countProjects(db: Client, workspaceId: string): Promise<number> {
-  const { count } = await db
-    .from('projects')
-    .select('id', { count: 'exact', head: true })
-    .eq('workspace_id', workspaceId);
-  return count ?? 0;
-}
-
-// Purchased seats count only while the stored plan is still the effective one (grace not ended).
-export async function loadEffectiveSeatPlan(db: Client, workspaceId: string): Promise<EffectivePlanUsage | null> {
+// The plan whose limits apply right now (grace aware, ADR-0021). `null` when the
+// workspace row is not visible to the caller.
+async function loadEffectivePlan(db: Client, workspaceId: string): Promise<{ plan: WorkspacePlan, purchasedSeats: number | null } | null> {
   const [workspace, grace] = await Promise.all([
     db.from('workspaces').select('plan, purchased_seats').eq('id', workspaceId).maybeSingle(),
     db.from('workspace_grace_periods').select('ends_at').eq('workspace_id', workspaceId).maybeSingle(),
@@ -107,8 +79,30 @@ export async function loadEffectiveSeatPlan(db: Client, workspaceId: string): Pr
   if (error || !isPlan(data)) {
     return null;
   }
-  const purchased = data === stored ? workspace.data?.purchased_seats ?? null : null;
-  return { plan: data, limit: effectiveSeatLimit(PLAN_TIERS[data], purchased) };
+  return { plan: data, purchasedSeats: workspace.data?.purchased_seats ?? null };
+}
+
+export async function loadEffectiveProjectPlan(db: Client, workspaceId: string): Promise<EffectivePlanUsage | null> {
+  const effective = await loadEffectivePlan(db, workspaceId);
+  return effective && { plan: effective.plan, limit: PLAN_TIERS[effective.plan].projectLimit };
+}
+
+// Purchased seats apply to Cloud only, exactly as bunkai_enforce_seat_limit reads them (migration 0152).
+export async function loadEffectiveSeatPlan(db: Client, workspaceId: string): Promise<EffectivePlanUsage | null> {
+  const effective = await loadEffectivePlan(db, workspaceId);
+  if (!effective) {
+    return null;
+  }
+  const purchased = effective.plan === 'cloud' ? effective.purchasedSeats : null;
+  return { plan: effective.plan, limit: effectiveSeatLimit(PLAN_TIERS[effective.plan], purchased) };
+}
+
+export async function countProjects(db: Client, workspaceId: string): Promise<number> {
+  const { count } = await db
+    .from('projects')
+    .select('id', { count: 'exact', head: true })
+    .eq('workspace_id', workspaceId);
+  return count ?? 0;
 }
 
 // Must count exactly what bunkai_enforce_seat_limit counts (migration 0152).
@@ -188,7 +182,7 @@ export function seatLimitMessage(details: Pick<PlanLimitDetails, 'is_owner' | 'o
 
 const LIMIT_COPY: Record<PlanLimitResource, { base: string, upgrade: string }> = {
   projects: { base: 'This workspace has reached its plan\'s project limit.', upgrade: 'Upgrade to create more projects.' },
-  seats: { base: 'This workspace has no free seat left on its plan.', upgrade: 'Upgrade to invite more teammates.' },
+  seats: { base: 'This workspace has no free seat left on its plan: active members and pending invitations each hold one. Revoking an invitation or removing a member frees a seat.', upgrade: 'Or upgrade to invite more teammates.' },
 };
 
 function limitMessage(resource: PlanLimitResource, details: Pick<PlanLimitDetails, 'is_owner' | 'owners'>): string {
@@ -230,6 +224,7 @@ export interface ResourceCopy {
   creating: string
   creatingOne: string
   verb: string
+  note: string
   untouched: string
   untouchedDetail: string
 }
@@ -239,6 +234,7 @@ const RESOURCE_COPY: Record<PlanLimitResource, ResourceCopy> = {
     creating: 'creating a new project',
     creatingOne: 'creating a new one',
     verb: 'create',
+    note: '',
     untouched: 'Your existing projects are untouched.',
     untouchedDetail: 'Your existing projects and their data are untouched: limits only gate new ones.',
   },
@@ -246,8 +242,9 @@ const RESOURCE_COPY: Record<PlanLimitResource, ResourceCopy> = {
     creating: 'inviting a new teammate',
     creatingOne: 'inviting a new teammate',
     verb: 'invite',
-    untouched: 'Current members are untouched, and a pending invite holds its seat until it is accepted, revoked or expires.',
-    untouchedDetail: 'Current members are untouched. A pending invite holds its seat until it is accepted, revoked or expires, so revoking one frees a seat.',
+    note: 'A pending invitation holds a seat until it is accepted, revoked or expires.',
+    untouched: 'Current members are untouched. A pending invitation holds a seat until it is accepted, revoked or expires, so revoking an invitation or removing a member frees one.',
+    untouchedDetail: 'Current members are untouched. A pending invitation holds a seat until it is accepted, revoked or expires, so revoking an invitation or removing a member frees one.',
   },
 };
 
