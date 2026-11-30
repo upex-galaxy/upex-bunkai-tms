@@ -5,6 +5,12 @@ import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { cn } from '@lib/utils';
 import { useEffect, useRef } from 'react';
 
+export const EXPLORER_INITIAL_FOCUS = {
+  moveModule: '[data-testid="move-module-target"]:not(:disabled), [data-testid="move-module-cancel"]',
+  deleteModule: '[data-testid="delete-module-cancel"]',
+  removeStory: '[data-testid="delete-user-story-cancel"]',
+};
+
 interface ExplorerOverlayProps {
   testId: string
   label: string

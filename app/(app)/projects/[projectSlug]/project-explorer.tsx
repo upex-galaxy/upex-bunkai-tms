@@ -24,7 +24,7 @@ import { CreateModuleForm } from './create-module-form';
 import { DeleteEnvironmentDialog } from './delete-environment-dialog';
 import { DeleteModuleDialog } from './delete-module-dialog';
 import { DeleteUserStoryDialog } from './delete-user-story-dialog';
-import { ExplorerOverlay } from './explorer-overlay';
+import { EXPLORER_INITIAL_FOCUS, ExplorerOverlay } from './explorer-overlay';
 import { ImportFromJiraDialog } from './import-from-jira-dialog';
 import { MoveModuleDialog } from './move-module-dialog';
 import { RenameEnvironmentForm } from './rename-environment-form';
@@ -642,7 +642,7 @@ export function ProjectExplorer({
           testId="move-module-modal"
           label="Move module"
           panelClassName="max-w-[420px]"
-          initialFocus='[data-testid="move-module-target"]:not(:disabled), [data-testid="move-module-cancel"]'
+          initialFocus={EXPLORER_INITIAL_FOCUS.moveModule}
           returnFocusTo={() => explorerRow('module', moveTarget.id)}
           onClose={() => setMoveTarget(null)}
         >
@@ -665,7 +665,7 @@ export function ProjectExplorer({
           testId="delete-module-modal"
           label="Delete module"
           panelClassName="max-w-[420px]"
-          initialFocus='[data-testid="delete-module-cancel"]'
+          initialFocus={EXPLORER_INITIAL_FOCUS.deleteModule}
           returnFocusTo={() => explorerRow('module', deleteTarget.id)}
           onClose={() => setDeleteTarget(null)}
         >
@@ -762,7 +762,7 @@ export function ProjectExplorer({
           testId="delete-user-story-modal"
           label="Remove user story"
           panelClassName="max-w-[420px]"
-          initialFocus='[data-testid="delete-user-story-cancel"]'
+          initialFocus={EXPLORER_INITIAL_FOCUS.removeStory}
           returnFocusTo={() => explorerRow('story', deleteStory.id)}
           onClose={() => setDeleteStory(null)}
         >
