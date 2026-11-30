@@ -151,3 +151,48 @@ describe('searchEntities', () => {
     expect(sanitizeSearchTerm('a%b,c(d)_e')).toBe('a b c d  e');
   });
 });
+
+function orderedFakeDb(tables: Record<string, Row[]>): SupabaseClient<Database> {
+  const base = fakeDb(tables) as unknown as { from: (table: string) => unknown };
+  return {
+    from: (table: string) => {
+      if (table !== 'run_atcs') { return base.from(table); }
+      let rows = [...(tables[table] ?? [])];
+      const orders: Array<{ column: string, ascending: boolean }> = [];
+      let max = Infinity;
+      const valueOf = (row: Row, column: string): unknown => {
+        const nested = /^(\w+)\((\w+)\)$/.exec(column);
+        return nested ? (row[nested[1]] as Row)[nested[2]] : row[column];
+      };
+      const q: Record<string, unknown> = {};
+      q.select = () => q;
+      q.eq = (c: string, v: unknown) => { rows = rows.filter(r => r[c] === v); return q; };
+      q.order = (column: string, opts?: { ascending?: boolean }) => { orders.push({ column, ascending: opts?.ascending ?? true }); return q; };
+      q.limit = (n: number) => { max = n; return q; };
+      q.then = (resolve: (v: unknown) => void) => {
+        const sorted = [...rows].sort((a, b) => {
+          for (const { column, ascending } of orders) {
+            const x = valueOf(a, column) as string | number;
+            const y = valueOf(b, column) as string | number;
+            if (x !== y) { return (x < y ? -1 : 1) * (ascending ? 1 : -1); }
+          }
+          return 0;
+        });
+        resolve({ data: sorted.slice(0, max), error: null });
+      };
+      return q;
+    },
+  } as unknown as SupabaseClient<Database>;
+}
+
+describe('bK-2788 — the chat ATC card reads the latest Run past 500 positions', () => {
+  it('keeps the newest Run when the ATC has more positions than the read limit', async () => {
+    const old = { id: 'r-z-old', started_at: '2026-01-01T00:00:00+00:00', status: 'passed' };
+    const newest = { id: 'r-a-new', started_at: '2026-02-01T00:00:00+00:00', status: 'failed' };
+    const positions: Row[] = Array.from({ length: 501 }, (_, i) => ({ id: `old-${String(i).padStart(3, '0')}`, atc_id: A_OK, position: 1, status: 'passed', runs: old }));
+    positions.push({ id: 'new-1', atc_id: A_OK, position: 1, status: 'failed', runs: newest });
+
+    const { cards } = await resolveEntityCards(orderedFakeDb({ ...TABLES, run_atcs: positions }), { workspaceId: W, refs: [ref('atc', A_OK)] });
+    expect(cards[`atc:${A_OK}`]).toMatchObject({ status: { value: 'fail' } });
+  });
+});
