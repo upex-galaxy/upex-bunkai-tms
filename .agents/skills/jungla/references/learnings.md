@@ -333,3 +333,7 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - The watcher fires a GANK for every Defect such a worker files. While a worker runs, check the reporter time against its brief, record it and do not dispatch.
 - `gh api` and `gh pr view` merge a `hint:` block from stderr into a captured body: add `2>/dev/null` before reusing the text.
 - Seven delivery runs in one day (one cloud, six Orca, one at a time, 8 to 50 minutes each), eleven pull requests (#435 to #445), one migration.
+
+## 2026-11-30 · A reboot mid-worker: re-bind the Run and send, no new worker
+- The machine rebooted at 09:24, minutes after free disk reached 1.4 GiB with 13 GB of swap (cause unverified). The watchdog relaunched at 09:47. `worker-list` showed the worker `exited`; `orca orchestration run-use --id <run>` from the new terminal bound the old Run (no `consumer_fenced`), and `send --to dispatch:<id>` restarted the same worker with its chat kept. It delivered four pull requests about 20 minutes later.
+- Tell the restarted worker what the reboot destroyed (its scratchpad under `/private/tmp`, any worktree there, an unpushed commit to verify) and which temporary orders are lifted. Cheaper than `worker-stop` plus a continuation brief. Seen once.
