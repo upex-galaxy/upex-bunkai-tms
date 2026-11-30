@@ -134,6 +134,12 @@ function warn() {
 describeOrSkip('BK-2789 — closing a Run settles still-pending positions from their steps', () => {
   beforeAll(async () => {
     const db = service();
+    const { data: liveWorkspaces, error: workspacesError } = await db
+      .from('workspaces')
+      .select('id')
+      .is('deleted_at', null);
+    if (workspacesError) { throw workspacesError; }
+    const liveWorkspaceIds = new Set((liveWorkspaces ?? []).map(w => (w as { id: string }).id));
     const { data: members, error: membersError } = await db
       .from('workspace_members')
       .select('user_id, workspace_id, status, role');
@@ -146,7 +152,7 @@ describeOrSkip('BK-2789 — closing a Run settles still-pending positions from t
     if (environmentsError) { throw environmentsError; }
 
     const found = findAnchor(
-      ((members ?? []) as MemberRow[]).filter(m => m.status === 'active' && WRITER_ROLES.has(m.role)),
+      ((members ?? []) as MemberRow[]).filter(m => m.status === 'active' && WRITER_ROLES.has(m.role) && liveWorkspaceIds.has(m.workspace_id)),
       (projects ?? []) as Array<{ id: string, workspace_id: string }>,
       (environments ?? []) as Array<{ id: string, project_id: string }>,
     );
@@ -167,17 +173,22 @@ describeOrSkip('BK-2789 — closing a Run settles still-pending positions from t
 
   afterAll(async () => {
     const db = service();
+    const failures: string[] = [];
+    const check = (label: string, result: { error: { message: string } | null }) => {
+      if (result.error) { failures.push(`${label}: ${result.error.message}`); }
+    };
     if (stepIds.length > 0) {
-      await db.from('activity_log').delete().in('entity_id', stepIds);
+      check('step activity', await db.from('activity_log').delete().in('entity_id', stepIds));
     }
     if (runIds.length > 0) {
-      await db.from('activity_log').delete().in('entity_id', runIds);
-      await db.from('notifications').delete().in('entity_id', runIds);
-      await db.from('runs').delete().in('id', runIds);
+      check('run activity', await db.from('activity_log').delete().in('entity_id', runIds));
+      check('notifications', await db.from('notifications').delete().in('entity_id', runIds));
+      check('runs', await db.from('runs').delete().in('id', runIds));
     }
     if (testId) {
-      await db.from('tests').delete().eq('id', testId);
+      check('test', await db.from('tests').delete().eq('id', testId));
     }
+    if (failures.length > 0) { throw new Error(`fixture cleanup left rows behind: ${failures.join('; ')}`); }
   });
 
   it('finish: an ATC with a failed step reads failed, a blocked one blocked, the rest skipped', async () => {
