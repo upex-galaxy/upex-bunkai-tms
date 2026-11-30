@@ -184,8 +184,13 @@ describe('MilestoneReadinessCard for people who cannot attach a plan (BK-2773)',
 describe('MilestonesListView never widens the page (BK-2792)', () => {
   it('keeps the visually hidden Actions header inside the table scroll container', () => {
     const html = renderList({ canCreate: true, readOnly: false });
-    const scroller = html.slice(0, html.indexOf('<table')).match(/<div class="([^"]*overflow-x-auto[^"]*)">$/);
-    expect(scroller?.[1].split(' ')).toContain('relative');
-    expect(html.indexOf('<span class="sr-only">Actions</span>')).toBeGreaterThan(html.indexOf('<table'));
+    const tableAt = html.indexOf('<table');
+    const wrapper = html.slice(html.lastIndexOf('<div', tableAt), tableAt);
+    const classes = wrapper.match(/class="([^"]*)"/)?.[1].split(' ') ?? [];
+    expect(classes).toContain('overflow-x-auto');
+    expect(classes).toContain('relative');
+    const labelAt = html.indexOf('<span class="sr-only">Actions</span>');
+    expect(labelAt).toBeGreaterThan(tableAt);
+    expect(labelAt).toBeLessThan(html.indexOf('</table>'));
   });
 });
