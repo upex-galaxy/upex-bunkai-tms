@@ -38,7 +38,7 @@ registry.registerPath({
   path: '/api/v1/workspaces/{id}/invites/{inviteId}',
   tags: ['Invites'],
   summary: 'Rotate (resend) a workspace invite token',
-  description: 'Generates a new secret + extends expiry by 7 days. Clears any prior acceptance/revocation. Admin/owner only via RLS.',
+  description: 'Generates a new secret + extends expiry by 7 days. Clears a prior revocation; an accepted invite cannot be resent (409 `invite_already_accepted`). Admin/owner only via RLS.',
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
   parameters: [IdParam, InviteIdParam],
   responses: {
@@ -46,6 +46,8 @@ registry.registerPath({
     401: { description: 'Caller is not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Any of: the Bearer PAT lacks the `workspace:admin` capability; the PAT is not bound to any workspace (there is no global admin — ADR-0005); or the PAT is bound to a DIFFERENT workspace than `{id}`. The token-binding checks run before RLS, so a correctly-scoped RLS row does not rescue a mis-bound token. See ADR-0006.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Invite not found or no permission.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'The invite was already accepted (`details.reason: invite_already_accepted`); nothing changes.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    422: { description: 'Resending a revoked or expired invite would exceed the plan seat limit (`seat_limit_reached`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });
 
