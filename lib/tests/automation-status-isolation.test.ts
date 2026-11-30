@@ -501,4 +501,46 @@ describeOrSkip('BK-227: automation status of a Test', () => {
       expect(row.tags).toEqual(['regression', 'smoke']);
     });
   });
+
+  describe('BK-2239: Activity Stream', () => {
+    async function events(testId: string) {
+      const { data, error } = await service()
+        .from('activity_log')
+        .select('action, entity_type, actor_user_id, payload')
+        .eq('entity_id', testId)
+        .eq('action', 'test.automation_status_changed')
+        .order('created_at', { ascending: true });
+      if (error) { throw new Error(`${TAG} activity read failed: ${error.message}`); }
+      return data as Array<{ action: string, entity_type: string, actor_user_id: string, payload: Record<string, unknown> }>;
+    }
+
+    it('writes one event per real change, with the title and the status before and after', async () => {
+      const id = await newTest();
+      expect((await setStatus(id, 'candidate')).error).toBeNull();
+      expect((await setStatus(id, 'automated')).error).toBeNull();
+      const title = must(await service().from('tests').select('title').eq('id', id).single(), 'test row').title;
+      const rows = await events(id);
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toMatchObject({ entity_type: 'test', actor_user_id: need().qaUserId, payload: { title, from_status: 'manual-only', to_status: 'candidate' } });
+      expect(rows[1].payload).toMatchObject({ from_status: 'candidate', to_status: 'automated' });
+    });
+
+    it('writes no event when the current status is selected again, nor when the change is refused', async () => {
+      const id = await newTest();
+      expect((await setStatus(id, 'manual-only')).error).toBeNull();
+      expect((await setStatus(id, 'nope')).error?.code).toBe('45128');
+      expect(await events(id)).toEqual([]);
+    });
+
+    it('lists the event in the feed by default, projecting only the title and the two statuses', async () => {
+      const id = await newTest();
+      expect((await setStatus(id, 'automated')).error).toBeNull();
+      const { data, error } = await service().rpc('bunkai_list_activity', { p_workspace_id: need().workspaceId, p_limit: 50 });
+      expect(error).toBeNull();
+      const item = (data as { items: Array<{ action: string, entity_id: string, payload: Record<string, unknown> }> }).items.find(i => i.action === 'test.automation_status_changed' && i.entity_id === id);
+      expect(item).toBeDefined();
+      expect(Object.keys(item!.payload).sort()).toEqual(['from_status', 'title', 'to_status']);
+      expect(item!.payload).toMatchObject({ from_status: 'manual-only', to_status: 'automated' });
+    });
+  });
 });

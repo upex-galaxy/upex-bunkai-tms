@@ -51,6 +51,7 @@ describe('aCTION_LABELS coverage (Risk R1)', () => {
       'test.archived': 'archived a Test',
       'test.restored': 'restored a Test',
       'member.role_changed': 'changed a teammate\'s role',
+      'test.automation_status_changed': 'changed a Test\'s automation status',
     });
   });
 });

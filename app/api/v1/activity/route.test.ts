@@ -203,6 +203,11 @@ describe('deriveItemLabel / buildActivityItem (payload projection table)', () =>
     expect(deriveItemLabel({ action: 'test.renamed', entity_type: 'test', payload: {} })).toBe('a test');
   });
 
+  it('BK-2239: an automation-status change is labelled with the Test\'s name', () => {
+    expect(deriveItemLabel({ action: 'test.automation_status_changed', entity_type: 'test', payload: { title: 'Checkout - guest', from_status: 'candidate', to_status: 'automated' } })).toBe('Checkout - guest');
+    expect(deriveItemLabel({ action: 'test.automation_status_changed', entity_type: 'test', payload: {} })).toBe('a test');
+  });
+
   it('BK-1835: a defect correction is labelled with the defect\'s corrected title', () => {
     expect(deriveItemLabel({ action: 'bug.corrected', entity_type: 'bug', payload: { title: 'Checkout button does nothing on the second click' } })).toBe('Checkout button does nothing on the second click');
     expect(deriveItemLabel({ action: 'bug.corrected', entity_type: 'bug', payload: {} })).toBe('a bug');

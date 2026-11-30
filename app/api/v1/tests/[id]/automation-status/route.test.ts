@@ -7,6 +7,7 @@ setDefaultTimeout(30_000);
 const routes = await import('./route');
 const { GET, PUT } = routes;
 const { mintPat } = await import('@lib/api/pat');
+const { isActiveViewerOfTestWorkspace } = await import('@lib/tests/viewer-refusal');
 
 // BK-227: the HTTP contract of the automation status route, through the real
 // handlers, a real Bearer PAT and the real RPCs. Function-level behaviour is
@@ -211,6 +212,42 @@ describeOrSkip('BK-227: GET / PUT /api/v1/tests/{id}/automation-status', () => {
     const res = await PUT(call('PUT', id, need().writeToken, { status: 'automated' }));
     expect(res.status).toBe(409);
     expect((await res.json() as ErrorBody).error.details?.reason).toBe('test_archived');
+  });
+
+  it('BK-2239: answers 403 forbidden_role to a Viewer and changes nothing', async () => {
+    const id = await newTest();
+    const db = service();
+    const setRole = async (role: string) => {
+      const { error } = await db.from('workspace_members').update({ role }).eq('workspace_id', need().workspaceId).eq('user_id', need().userId);
+      if (error) { throw new Error(`${TAG} role change failed: ${error.message}`); }
+    };
+    await setRole('viewer');
+    try {
+      const res = await PUT(call('PUT', id, need().writeToken, { status: 'automated' }));
+      expect(res.status).toBe(403);
+      expect((await res.json() as ErrorBody).error.details?.reason).toBe('forbidden_role');
+    }
+    finally {
+      await setRole('owner');
+    }
+    const read = await GET(call('GET', id, need().readToken));
+    expect(await read.json()).toMatchObject({ automation_status: 'manual-only', history: [] });
+  });
+
+  it('BK-2239: names the role only to an active Viewer, never to a non-member or a suspended member', async () => {
+    const id = await newTest();
+    const db = service() as unknown as Parameters<typeof isActiveViewerOfTestWorkspace>[0];
+    expect(await isActiveViewerOfTestWorkspace(db, { testId: id, userId: ABSENT })).toBe(false);
+    expect(await isActiveViewerOfTestWorkspace(db, { testId: ABSENT, userId: need().userId })).toBe(false);
+    expect(await isActiveViewerOfTestWorkspace(db, { testId: id, userId: need().userId })).toBe(false);
+    const { error } = await service().from('workspace_members').update({ role: 'viewer', status: 'suspended' }).eq('workspace_id', need().workspaceId).eq('user_id', need().userId);
+    if (error) { throw new Error(`${TAG} membership change failed: ${error.message}`); }
+    try {
+      expect(await isActiveViewerOfTestWorkspace(db, { testId: id, userId: need().userId })).toBe(false);
+    }
+    finally {
+      await service().from('workspace_members').update({ role: 'owner', status: 'active' }).eq('workspace_id', need().workspaceId).eq('user_id', need().userId);
+    }
   });
 
   it('exposes no verb that edits or deletes a history entry', () => {
