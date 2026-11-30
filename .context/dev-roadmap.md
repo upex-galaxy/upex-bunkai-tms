@@ -399,6 +399,14 @@ BK-7 Project & Module Hierarchy (addendum, 2026-08-15 — BK-398 shipped):
     independently verified (`git merge-base --is-ancestor`) — it was the tip of
     `origin/staging`. Migration `0071_workspace_search.sql` applied. Live status now `Ready For QA`.
     No downstream dependents identified yet; add a §3 edge if one appears.
+
+BK-7 Project & Module Hierarchy (addendum, 2026-11-30 — BK-2548 seeded):
+  BK-2548 Command Palette | Create an ATC or Test and open a Module's Bugs from it ──> BK-398 ✅, BK-443 ✅
+    Created 2026-11-27 by the discovery routine; shift-left refined 2026-11-30. Both edges are the
+    Jira "Dependencies" links on the ticket: the overlay is BK-398's, the Module filter of the
+    Bug Reports address is BK-443's. Front end only, no migration. Mockup gate: none, the palette
+    has no mockup (master design plan §5 D33); the Actions group is ratified as §5 D92 with its
+    §8 row. Out-of-scope follow-up: BK-2796 (page guard on New ATC and New Test, Improvement).
 ```
 
 ### 3.2 Home Dashboard cluster (BK-254) — seeded 2026-07-31
