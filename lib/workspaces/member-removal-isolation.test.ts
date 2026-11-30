@@ -101,8 +101,9 @@ interface Seeded {
 // A fresh workspace per scenario: removals mutate, so no test leans on another.
 async function seedWorkspace(tag: string, members: Partial<Record<Persona, Role>>): Promise<Seeded> {
   const db = service();
+  // Enterprise: these fixtures seat more members and invitations than the Community seat cap (migration 0152) allows.
   const ws = must(await db.from('workspaces')
-    .insert({ slug: `${PREFIX}-${tag}`, name: `${PREFIX} ${tag}`, owner_user_id: users.owner.id })
+    .insert({ slug: `${PREFIX}-${tag}`, name: `${PREFIX} ${tag}`, owner_user_id: users.owner.id, plan: 'enterprise' })
     .select('id')
     .single(), `workspace ${tag}`);
   workspaceIds.push(ws.id);
