@@ -41,10 +41,14 @@ export function bugsStateFromFilters(filters: BugsListFilters): SavedViewState {
   return stateFromParams('bugs', params);
 }
 
+export function bugsFiltersQuery(filters: BugsListFilters): string {
+  return new URLSearchParams(bugsStateFromFilters(filters)).toString();
+}
+
 // Built with the list's own codec so a link from elsewhere agrees with the list on parameter names.
 export function bugsListHref(projectSlug: string, filters: BugsListFilters): string {
   const path = `/projects/${encodeURIComponent(projectSlug)}/bugs`;
-  const query = new URLSearchParams(bugsStateFromFilters(filters)).toString();
+  const query = bugsFiltersQuery(filters);
   return query === '' ? path : `${path}?${query}`;
 }
 

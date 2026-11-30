@@ -3,6 +3,7 @@ import {
   bugsFiltersDiffer,
   bugsFiltersFromSearchParams,
   bugsFiltersFromState,
+  bugsFiltersQuery,
   bugsListHref,
   bugsStateFromFilters,
   EMPTY_BUGS_FILTERS,
@@ -24,6 +25,17 @@ describe('bugsStateFromFilters', () => {
       status: 'open,closed',
       severity: 'P1,P2',
     });
+  });
+});
+
+describe('bugsFiltersQuery (BK-2548)', () => {
+  test('the same filters give the same query whatever order they were picked in', () => {
+    expect(bugsFiltersQuery({ moduleId: MOD, statuses: ['closed', 'open'], severities: [] }))
+      .toBe(bugsFiltersQuery({ moduleId: MOD, statuses: ['open', 'closed'], severities: [] }));
+  });
+
+  test('no filters give an empty query', () => {
+    expect(bugsFiltersQuery(EMPTY_BUGS_FILTERS)).toBe('');
   });
 });
 
