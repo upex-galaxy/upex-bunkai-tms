@@ -26,6 +26,13 @@ export function useModalDismiss(open: boolean, onClose: () => void, containerRef
     triggerRef.current = null;
   }, [open]);
 
+  useEffect(() => () => {
+    // A dialog its parent unmounts while open never sees open=false; give focus back unless the parent already moved it.
+    const trigger = triggerRef.current;
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (trigger?.isConnected && lost) { trigger.focus({ preventScroll: true }); }
+  }, []);
+
   useEffect(() => {
     if (!open) {
       return;
