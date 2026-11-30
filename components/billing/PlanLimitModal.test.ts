@@ -113,3 +113,22 @@ describe('PlanLimitModal over the limit', () => {
     expect(id('plan-limit-modal')?.textContent).not.toContain('untouched');
   });
 });
+
+describe('PlanLimitModal focus return (BK-1734)', () => {
+  test('closing returns focus to the field the caller names, not to the page body', async () => {
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    const returnFocusRef = { current: field };
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const details: PlanLimitDetails = { ...base, reason: 'seat_limit_reached', resource: 'seats', limit: 5, used: 5 };
+    act(() => { root.render(createElement(PlanLimitModal, { open: true, onOpenChange: () => {}, details, returnFocusRef })); });
+    act(() => { root.render(createElement(PlanLimitModal, { open: false, onOpenChange: () => {}, details, returnFocusRef })); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(document.activeElement).toBe(field);
+    act(() => { root.unmount(); });
+    container.remove();
+    field.remove();
+  });
+});

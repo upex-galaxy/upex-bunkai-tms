@@ -1,6 +1,7 @@
 'use client';
 
 import type { PlanLimitDetails } from '@lib/billing/plan-limit';
+import type { RefObject } from 'react';
 import { UPGRADE_HREF } from '@components/billing/PlanLimitBanner';
 import { Button, buttonVariants } from '@components/ui/button';
 import { ownerLabel, readOnlyLine, readOnlyOverCount, resourceCopy, resourceNoun, usageLine } from '@lib/billing/plan-limit';
@@ -13,13 +14,14 @@ interface PlanLimitModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   details: PlanLimitDetails
+  returnFocusRef?: RefObject<HTMLElement | null>
 }
 
 // Paywall-style modal for a creation the plan refused (BK-232). Shared by every
 // plan-limited resource. Closing it has no side effect: the caller keeps the
 // form and its values. Owner: one primary action routing to the upgrade flow.
 // Everyone else: the owner's name and no checkout of any kind.
-export function PlanLimitModal({ open, onOpenChange, details }: PlanLimitModalProps) {
+export function PlanLimitModal({ open, onOpenChange, details, returnFocusRef }: PlanLimitModalProps) {
   const noun = resourceNoun(details.resource);
   const planName = PLAN_TIERS[details.plan].displayName;
   const owner = ownerLabel(details.owners);
@@ -33,6 +35,12 @@ export function PlanLimitModal({ open, onOpenChange, details }: PlanLimitModalPr
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Dialog.Content
           data-testid="plan-limit-modal"
+          onCloseAutoFocus={(event) => {
+            if (returnFocusRef?.current) {
+              event.preventDefault();
+              returnFocusRef.current.focus();
+            }
+          }}
           data-role={details.is_owner ? 'owner' : 'non-owner'}
           className="fixed left-1/2 top-1/2 z-50 flex w-[440px] max-w-[90vw] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-3 border border-stroke-3 bg-surface-3 p-6 shadow-pop"
         >

@@ -68,6 +68,7 @@ export function MembersClient({ workspaceId, workspaceName, currentUserId, calle
   const [role, setRole] = useState<'viewer' | 'member' | 'admin'>('member');
   const [submitting, setSubmitting] = useState(false);
   const [seatLimit, setSeatLimit] = useState<PlanLimitDetails | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   const inviteTeammate = async () => {
     if (!email.trim() || submitting) { return; }
@@ -142,6 +143,7 @@ export function MembersClient({ workspaceId, workspaceName, currentUserId, calle
           <label className="flex-1 min-w-[240px]">
             <span className="mb-1.5 block text-xs font-medium text-fg-2">Email</span>
             <Input
+              ref={emailRef}
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -318,6 +320,7 @@ export function MembersClient({ workspaceId, workspaceName, currentUserId, calle
             }
           }}
           details={seatLimit}
+          returnFocusRef={emailRef}
         />
       )}
     </div>
