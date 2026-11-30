@@ -159,3 +159,25 @@ describe('file bug: title over the limit (BK-2096)', () => {
     expect(events[0]).toBe('post');
   });
 });
+
+describe('BK-2794 — Escape', () => {
+  async function pressEscape() {
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+  }
+
+  test('closes the dialog while nothing was typed', async () => {
+    await mountForm('run-linked');
+    await pressEscape();
+    expect(events).toContain('close');
+  });
+
+  test('keeps the dialog open once the person typed, so nothing typed is thrown away', async () => {
+    const container = await mountForm('run-linked');
+    await typeTitle(container, 'Checkout total rounds down');
+    await pressEscape();
+    expect(events).not.toContain('close');
+    expect(titleInput(container).value).toBe('Checkout total rounds down');
+  });
+});

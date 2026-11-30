@@ -20,6 +20,7 @@ import {
   submitBlocker,
 } from '@lib/bugs/evidence-draft';
 import { BUG_TITLE_MESSAGE } from '@lib/bugs/validation';
+import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { isEditableTarget, resolveSeverityShortcut } from '@lib/runs/runner-keyboard';
 import { Bug } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -27,7 +28,7 @@ import { useEffect, useRef, useState } from 'react';
 // BK-40 — the "Report bug" / "New bug" dialog, matching RunnerView's existing
 // Abort/Finish overlay family (Technical Decision 9): a plain fixed-inset
 // overlay (no native <dialog>, which blocks the page), role="dialog",
-// click-outside-to-close, autoFocus on the first field. Kept as a top-level
+// click-outside-to-close, focus on the first field. Kept as a top-level
 // component (unlike Abort/Finish, which are inlined in RunnerView.tsx)
 // because both entry points share it verbatim (Technical Decision 11 — "one
 // shared form component ... parameterized by an optional runContext prop"):
@@ -122,13 +123,28 @@ export function BugFormDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [severityKeysLive]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  const typed = title !== initialTitle
+    || severity !== initialSeverity
+    || description !== ''
+    || stepsToReproduce !== initialStepsToReproduce
+    || moduleId !== ''
+    || evidence.length !== initialEvidenceUrls.length
+    || evidence.some((item, i) => item.key !== `seed-${i}`);
+  useModalDismiss(open, () => {
+    if (!typed) { close(); }
+  }, panelRef);
+  useEffect(() => {
+    if (open) { panelRef.current?.querySelector<HTMLElement>('[data-testid="bug-title-input"]')?.focus(); }
+  }, [open]);
+
   if (!open) {
     return null;
   }
 
   const blocker = submitBlocker(evidence);
 
-  const close = () => {
+  function close() {
     if (submitting) { return; }
     // Uploads never filed are discarded now (best effort; the sweep removes any
     // it misses after 3 hours). Not once a filing was attempted: it may still be
@@ -140,7 +156,7 @@ export function BugFormDialog({
       }
     }
     onClose();
-  };
+  }
 
   const handleSubmit = async () => {
     if (submitting) { return; }
@@ -220,6 +236,7 @@ export function BugFormDialog({
       onClick={close}
     >
       <div
+        ref={panelRef}
         data-testid="bug-form-modal"
         role="dialog"
         aria-modal="true"
@@ -244,7 +261,6 @@ export function BugFormDialog({
             setTitle(e.target.value);
             if (error) { setError(null); }
           }}
-          autoFocus
           disabled={submitting}
           className="w-full rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
         />

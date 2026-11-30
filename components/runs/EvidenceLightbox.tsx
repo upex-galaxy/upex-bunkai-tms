@@ -1,9 +1,10 @@
 'use client';
 
 import type { StepAttachment } from '@lib/runs/evidence-view';
+import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { attachmentContentPath, formatByteSize } from '@lib/runs/evidence-view';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 // BK-593 - full-size view of one evidence image. Plain overlay like the runner's Abort modal
 // (no native <dialog>): Escape or a click on the backdrop closes it, the arrow keys move between
@@ -23,15 +24,21 @@ export function EvidenceLightbox({ attachments, openId, onSelect, onClose }: Evi
   const previous = index > 0 ? attachments[index - 1] : null;
   const next = index >= 0 && index < attachments.length - 1 ? attachments[index + 1] : null;
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalDismiss(true, onClose, panelRef);
+
+  useEffect(() => {
+    panelRef.current?.querySelector<HTMLElement>('[data-testid="runner-evidence-lightbox-close"]')?.focus();
+  }, []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { onClose(); }
-      else if (event.key === 'ArrowLeft' && previous) { onSelect(previous.id); }
+      if (event.key === 'ArrowLeft' && previous) { onSelect(previous.id); }
       else if (event.key === 'ArrowRight' && next) { onSelect(next.id); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [previous, next, onSelect, onClose]);
+  }, [previous, next, onSelect]);
 
   if (!current) { return null; }
 
@@ -41,6 +48,7 @@ export function EvidenceLightbox({ attachments, openId, onSelect, onClose }: Evi
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         data-testid="runner-evidence-lightbox"
         role="dialog"
         aria-modal="true"

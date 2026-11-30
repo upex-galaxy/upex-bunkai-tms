@@ -1,8 +1,9 @@
 'use client';
 
 import { Button } from '@components/ui/button';
+import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { Check, FlaskConical, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // BK-203 — the "Add tests" picker dialog (plan-detail.html:604-626): search
 // the plan's own project's test library, multi-select, confirm. Overlay shape
@@ -92,11 +93,19 @@ export function TestPickerDialog({ open, onClose, planId, projectId, existingTes
     };
   }, [query, projectId, open]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalDismiss(open, () => {
+    if (query === '' && selected.size === 0) { close(); }
+  }, panelRef);
+  useEffect(() => {
+    if (open) { panelRef.current?.querySelector<HTMLElement>('[data-testid="test-picker-search"]')?.focus(); }
+  }, [open]);
+
   if (!open) {
     return null;
   }
 
-  const close = () => {
+  function close() {
     if (submitting) { return; }
     setQuery('');
     setResults([]);
@@ -109,7 +118,7 @@ export function TestPickerDialog({ open, onClose, planId, projectId, existingTes
     // `succeeded` for a different payload and gets a spurious 409.
     setIdempotencyKey(crypto.randomUUID());
     onClose();
-  };
+  }
 
   const toggle = (testId: string) => {
     if (existingTestIds.has(testId)) { return; }
@@ -158,6 +167,7 @@ export function TestPickerDialog({ open, onClose, planId, projectId, existingTes
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={close}>
       <div
+        ref={panelRef}
         data-testid="test-picker-dialog"
         role="dialog"
         aria-modal="true"
@@ -182,7 +192,6 @@ export function TestPickerDialog({ open, onClose, planId, projectId, existingTes
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Filter by name or tag"
-            autoFocus
             disabled={submitting}
             className="w-full rounded-2 border border-stroke-2 bg-surface-2 py-2 pl-7 pr-2.5 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
           />
