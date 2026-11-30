@@ -38,7 +38,7 @@ export function EvidenceLightbox({ attachments, openId, onSelect, onClose }: Evi
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [previous, next, onSelect, onClose]);
+  }, [previous, next, onSelect]);
 
   if (!current) { return null; }
 
