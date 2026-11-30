@@ -4,7 +4,7 @@ import { BugsListSkeleton, BugsListView } from '@components/bugs/BugsListView';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { readProjectReadOnly } from '@lib/billing/project-read-only-state';
 import { BUGS_LIST_PAGE_SIZE } from '@lib/bugs/constants';
-import { bugsFiltersFromSearchParams } from '@lib/bugs/filter-params';
+import { bugsFiltersFromSearchParams, bugsFiltersQuery } from '@lib/bugs/filter-params';
 import { createAdminClient } from '@lib/supabase/admin';
 import { resolveActivityActors } from '@lib/supabase/rpc';
 import { createClient } from '@lib/supabase/server';
@@ -168,8 +168,10 @@ async function ProjectBugsSection({ projectSlug, rawFilters }: { projectSlug: st
       cursorId: null,
     });
 
+    // The list keeps its filters in state, so a link carrying other filters must remount it (BK-2548).
     return (
       <BugsListView
+        key={bugsFiltersQuery(initialFilters)}
         projectId={project.id}
         projectSlug={projectSlug}
         modules={modules}
@@ -183,6 +185,7 @@ async function ProjectBugsSection({ projectSlug, rawFilters }: { projectSlug: st
   catch {
     return (
       <BugsListView
+        key={bugsFiltersQuery(initialFilters)}
         projectId={project.id}
         projectSlug={projectSlug}
         modules={modules}

@@ -3,6 +3,8 @@ import {
   bugsFiltersDiffer,
   bugsFiltersFromSearchParams,
   bugsFiltersFromState,
+  bugsFiltersQuery,
+  bugsListHref,
   bugsStateFromFilters,
   EMPTY_BUGS_FILTERS,
 } from './filter-params';
@@ -23,6 +25,31 @@ describe('bugsStateFromFilters', () => {
       status: 'open,closed',
       severity: 'P1,P2',
     });
+  });
+});
+
+describe('bugsFiltersQuery (BK-2548)', () => {
+  test('the same filters give the same query whatever order they were picked in', () => {
+    expect(bugsFiltersQuery({ moduleId: MOD, statuses: ['closed', 'open'], severities: [] }))
+      .toBe(bugsFiltersQuery({ moduleId: MOD, statuses: ['open', 'closed'], severities: [] }));
+  });
+
+  test('no filters give an empty query', () => {
+    expect(bugsFiltersQuery(EMPTY_BUGS_FILTERS)).toBe('');
+  });
+});
+
+describe('bugsListHref (BK-2548)', () => {
+  test('a Module filter alone gives the Bug Reports address with only ?module', () => {
+    expect(bugsListHref('storefront', { ...EMPTY_BUGS_FILTERS, moduleId: MOD })).toBe(`/projects/storefront/bugs?module=${MOD}`);
+  });
+
+  test('no filters gives the bare Bug Reports address', () => {
+    expect(bugsListHref('storefront', EMPTY_BUGS_FILTERS)).toBe('/projects/storefront/bugs');
+  });
+
+  test('encodes the Project slug', () => {
+    expect(bugsListHref('a b', { ...EMPTY_BUGS_FILTERS, moduleId: MOD })).toBe(`/projects/a%20b/bugs?module=${MOD}`);
   });
 });
 

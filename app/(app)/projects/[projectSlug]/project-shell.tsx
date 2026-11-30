@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { WorkbenchData, WorkbenchView } from './workbench-context';
 import { ReadOnlyProjectNotice } from '@components/billing/ReadOnlyProjectNotice';
+import { usePublishPaletteProject } from '@components/layout/palette-project-context';
 import { Breadcrumb, Topbar } from '@components/layout/Topbar';
 import { SavedViewsMenu } from '@components/saved-views/SavedViewsMenu';
 import { latestResultName } from '@lib/atcs/status-label';
@@ -64,6 +65,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
     savedViewState,
     applySavedViewState,
   } = useWorkbench();
+  usePublishPaletteProject(projectSlug, canCreate);
 
   const isDetail = activeAtcId !== null || activeTestId !== null;
   // The explorer rail persists on every detail route; on the index it shows only

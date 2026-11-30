@@ -41,6 +41,17 @@ export function bugsStateFromFilters(filters: BugsListFilters): SavedViewState {
   return stateFromParams('bugs', params);
 }
 
+export function bugsFiltersQuery(filters: BugsListFilters): string {
+  return new URLSearchParams(bugsStateFromFilters(filters)).toString();
+}
+
+// Built with the list's own codec so a link from elsewhere agrees with the list on parameter names.
+export function bugsListHref(projectSlug: string, filters: BugsListFilters): string {
+  const path = `/projects/${encodeURIComponent(projectSlug)}/bugs`;
+  const query = bugsFiltersQuery(filters);
+  return query === '' ? path : `${path}?${query}`;
+}
+
 // Next's `searchParams` (values may be arrays when a key repeats) -> filters.
 // Lenient: junk is ignored, and a module that is not one of the project's
 // active modules falls back to "all modules" rather than an empty list the

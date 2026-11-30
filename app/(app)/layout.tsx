@@ -5,6 +5,7 @@ import { ChatDock } from '@components/chat/ChatDock';
 import { ChatProvider } from '@components/chat/ChatProvider';
 import { AppShell } from '@components/layout/AppShell';
 import { AppSidebar } from '@components/layout/AppSidebar';
+import { PaletteProjectProvider } from '@components/layout/palette-project-context';
 import { WorkspaceDeletedNotice } from '@components/layout/WorkspaceDeletedNotice';
 import { AuthProvider } from '@components/providers/auth-context';
 import { resolveAccountName } from '@lib/account/display-name';
@@ -124,41 +125,43 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <WorkspaceDeletedNotice activeWorkspaceName={activeWorkspaceName} />
         </Suspense>
-        {/* BK-1557 — AppShell owns the responsive frame: a grid from `md`
-            up, an off-canvas sidebar drawer below it (D53). */}
-        <AppShell
-          sidebar={(
-            <AppSidebar
-              workspaces={shell.workspaces}
-              activeWorkspaceId={shell.activeWorkspaceId}
-              projects={shell.projects}
-              userEmail={shell.userEmail}
-              userDisplayName={shell.userDisplayName}
-              userRole={shell.userRole}
-              initialUnreadCount={shell.unreadCount}
-              atcCount={shell.atcCount}
-              runCount={shell.runCount}
-              bugCount={shell.bugCount}
-            />
-          )}
-          dock={shell.activeWorkspaceId && shell.userId
-            ? <ChatDock workspaceId={shell.activeWorkspaceId} userId={shell.userId} role={shell.userRole} />
-            : null}
-        >
-          {shell.planLimit && shell.activeWorkspaceId && (
-            <PlanLimitBanner
-              workspaceId={shell.activeWorkspaceId}
-              resource={shell.planLimit.resource}
-              state={shell.planLimit.state}
-              used={shell.planLimit.used}
-              limit={shell.planLimit.limit}
-              planName={shell.planLimit.planName}
-              isOwner={shell.planLimit.isOwner}
-              owners={shell.planLimit.owners}
-            />
-          )}
-          {children}
-        </AppShell>
+        <PaletteProjectProvider>
+          {/* BK-1557 — AppShell owns the responsive frame: a grid from `md`
+              up, an off-canvas sidebar drawer below it (D53). */}
+          <AppShell
+            sidebar={(
+              <AppSidebar
+                workspaces={shell.workspaces}
+                activeWorkspaceId={shell.activeWorkspaceId}
+                projects={shell.projects}
+                userEmail={shell.userEmail}
+                userDisplayName={shell.userDisplayName}
+                userRole={shell.userRole}
+                initialUnreadCount={shell.unreadCount}
+                atcCount={shell.atcCount}
+                runCount={shell.runCount}
+                bugCount={shell.bugCount}
+              />
+            )}
+            dock={shell.activeWorkspaceId && shell.userId
+              ? <ChatDock workspaceId={shell.activeWorkspaceId} userId={shell.userId} role={shell.userRole} />
+              : null}
+          >
+            {shell.planLimit && shell.activeWorkspaceId && (
+              <PlanLimitBanner
+                workspaceId={shell.activeWorkspaceId}
+                resource={shell.planLimit.resource}
+                state={shell.planLimit.state}
+                used={shell.planLimit.used}
+                limit={shell.planLimit.limit}
+                planName={shell.planLimit.planName}
+                isOwner={shell.planLimit.isOwner}
+                owners={shell.planLimit.owners}
+              />
+            )}
+            {children}
+          </AppShell>
+        </PaletteProjectProvider>
       </ChatProvider>
     </AuthProvider>
   );
