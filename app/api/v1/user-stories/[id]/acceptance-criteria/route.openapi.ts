@@ -40,7 +40,7 @@ registry.registerPath({
     201: { description: 'Criterion created.', content: { 'application/json': { schema: z.object({ acceptance_criterion: AcceptanceCriterionSchema }) } } },
     400: { description: 'Malformed id or body.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope or not a member.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope, or the caller is a Viewer (`details.reason = forbidden_role`). A non-member gets 404.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'User story not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed (title or detail size).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },

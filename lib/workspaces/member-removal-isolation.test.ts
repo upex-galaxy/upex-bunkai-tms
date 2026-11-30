@@ -464,7 +464,7 @@ describeOrSkip('BK-572 — remove a teammate (RPC + RLS ladder, real database)',
     expect(count).toBe(0);
   }, 60_000);
 
-  it('the route check answers 403 not_a_member, never 404, to an Admin lowered between its caller and target reads', async () => {
+  it('the route check answers 403 forbidden_role, never 404, to an Admin lowered between its caller and target reads', async () => {
     expect.hasAssertions();
     const seed = await seedWorkspace('race-route', { owner: 'owner', admin: 'admin', admin2: 'admin' });
     let reads = 0;
@@ -492,7 +492,7 @@ describeOrSkip('BK-572 — remove a teammate (RPC + RLS ladder, real database)',
     const db = { from: (table: string) => lowerBeforeSecondRead(clients.admin2.from(table as 'workspace_members')) } as unknown as Parameters<typeof assertRemovalAllowed>[0];
 
     const refusal = await assertRemovalAllowed(db, { workspaceId: seed.workspaceId, callerId: users.admin2.id, targetId: users.admin.id }).then(() => null, (err: unknown) => err as { status?: number, details?: unknown });
-    expect({ status: refusal?.status, details: refusal?.details }).toEqual({ status: 403, details: { reason: 'not_a_member' } });
+    expect({ status: refusal?.status, details: refusal?.details }).toEqual({ status: 403, details: { reason: 'forbidden_role' } });
     expect(reads).toBe(3);
 
     const stillAdmin = await assertRemovalAllowed(clients.admin, { workspaceId: seed.workspaceId, callerId: users.admin.id, targetId: users.outsider.id }).then(() => null, (err: unknown) => err as { status?: number });
