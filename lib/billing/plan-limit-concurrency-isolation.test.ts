@@ -118,17 +118,34 @@ describeOrSkip('BK-1734: plan caps under concurrent creates', () => {
     expect(refused?.message).toBe('seat_limit_reached');
   });
 
-  it('never refuses touching an invite that already holds its seat', async () => {
-    const { error } = await service()
+  it('never refuses a resend of an invite that already holds its seat, even at the cap', async () => {
+    const { error } = await session
       .from('workspace_invites')
-      .update({ expires_at: new Date(Date.now() + 86_400_000).toISOString() })
+      .update({ expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), revoked_at: null, accepted_at: null })
       .eq('workspace_id', workspaceId)
       .eq('email', `${PREFIX}-s1@example.com`);
     expect(error).toBeNull();
   });
 
+  it('refuses reviving a revoked invite at the cap', async () => {
+    await service()
+      .from('workspace_invites')
+      .update({ revoked_at: new Date().toISOString() })
+      .eq('workspace_id', workspaceId)
+      .eq('email', `${PREFIX}-s2@example.com`);
+    const { error: fill } = await session.from('workspace_invites').insert(inviteRow('s2b'));
+    expect(fill).toBeNull();
+
+    const { error } = await session
+      .from('workspace_invites')
+      .update({ expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), revoked_at: null, accepted_at: null })
+      .eq('workspace_id', workspaceId)
+      .eq('email', `${PREFIX}-s2@example.com`);
+    expect(error?.code).toBe('45702');
+  });
+
   it('frees the seat of a revoked invite', async () => {
-    const { error: revokeError } = await service()
+    const { error: revokeError } = await session
       .from('workspace_invites')
       .update({ revoked_at: new Date().toISOString() })
       .eq('workspace_id', workspaceId)
@@ -156,8 +173,12 @@ describeOrSkip('BK-1734: plan caps under concurrent creates', () => {
 
   it('lifts the seat cap for an Enterprise workspace', async () => {
     await service().from('workspaces').update({ plan: 'enterprise' }).eq('id', workspaceId);
-    const { error } = await session.from('workspace_invites').insert(inviteRow('ent'));
-    expect(error).toBeNull();
-    await service().from('workspaces').update({ plan: 'community' }).eq('id', workspaceId);
+    try {
+      const { error } = await session.from('workspace_invites').insert(inviteRow('ent'));
+      expect(error).toBeNull();
+    }
+    finally {
+      await service().from('workspaces').update({ plan: 'community' }).eq('id', workspaceId);
+    }
   });
 });

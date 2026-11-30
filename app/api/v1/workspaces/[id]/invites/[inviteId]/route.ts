@@ -5,6 +5,7 @@ import { generateInviteToken, hashInviteToken } from '@lib/api/invite-tokens';
 import { assertWorkspaceContext } from '@lib/api/principal';
 import { createAdminClient } from '@lib/supabase/admin';
 import { webUrl } from '@lib/urls';
+import { seatLimitReached } from '../response';
 
 // POST   /api/v1/workspaces/{id}/invites/{inviteId} — rotate the token
 //                                                     (resend = same email,
@@ -42,6 +43,9 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     .maybeSingle();
 
   if (error) {
+    if (error.code === '45702') {
+      throw await seatLimitReached(db, workspaceId);
+    }
     throw new ApiError('internal_error', error.message);
   }
   if (!data) {

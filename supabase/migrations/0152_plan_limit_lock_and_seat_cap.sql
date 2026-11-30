@@ -8,11 +8,13 @@
 --    creates at the last slot serialize: under READ COMMITTED each statement of the
 --    function takes a fresh snapshot, and the count after the lock sees the row the
 --    first transaction committed. Same signature, trigger and grants.
--- 2. bunkai_enforce_seat_limit is new: a BEFORE INSERT trigger on workspace_invites.
---    A seat is an active member or a pending invite (not accepted, not revoked, not
---    expired), so a link already shared always works and accepting one never needs a
---    check. Issuing an invite at or over the effective cap raises seat_limit_reached
---    (SQLSTATE 45702). The cap mirrors lib/billing/plan-tiers.ts the way the project
+-- 2. bunkai_enforce_seat_limit is new: a BEFORE INSERT OR UPDATE trigger on
+--    workspace_invites. A seat is an active member or a pending invite (not accepted,
+--    not revoked, not expired), so a link already shared always works and accepting
+--    one never needs a check. A row that becomes pending (a new invite, or a resend
+--    that revives a revoked, expired or accepted one) at or over the effective cap
+--    raises seat_limit_reached (SQLSTATE 45702); rotating a still-pending invite and
+--    any update that leaves the row not pending are never checked. The cap mirrors lib/billing/plan-tiers.ts the way the project
 --    cap does (0065 convention): Community 5, Cloud the purchased seats or 25 when
 --    unset, Enterprise unlimited, an unknown plan the most restrictive. The plan is
 --    the effective one (grace aware, ADR-0021), as for projects.
@@ -85,6 +87,14 @@ declare
   v_members int;
   v_pending int;
 begin
+  if not (new.accepted_at is null and new.revoked_at is null and new.expires_at > now()) then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' and old.accepted_at is null and old.revoked_at is null and old.expires_at > now() then
+    return new;
+  end if;
+
   perform pg_advisory_xact_lock(hashtextextended('bunkai_seat_limit:' || new.workspace_id::text, 0));
 
   select w.plan, w.purchased_seats, g.ends_at into v_plan, v_purchased_seats, v_grace_ends_at
@@ -125,6 +135,6 @@ $$;
 
 drop trigger if exists bunkai_enforce_seat_limit_trigger on public.workspace_invites;
 create trigger bunkai_enforce_seat_limit_trigger
-  before insert on public.workspace_invites
+  before insert or update of expires_at, revoked_at, accepted_at on public.workspace_invites
   for each row
   execute function public.bunkai_enforce_seat_limit();
