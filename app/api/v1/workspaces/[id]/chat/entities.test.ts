@@ -16,6 +16,7 @@ const A_ARCH = 'a0000000-0000-4000-8000-000000000002';
 const A_FOREIGN = 'a0000000-0000-4000-8000-000000000003';
 const T_OK = 'c0000000-0000-4000-8000-000000000001';
 const T_FOREIGN = 'c0000000-0000-4000-8000-000000000002';
+const T_ARCH = 'c0000000-0000-4000-8000-000000000003';
 const R_OK = 'd0000000-0000-4000-8000-000000000001';
 const R_FOREIGN = 'd0000000-0000-4000-8000-000000000002';
 const MISSING = 'e0000000-0000-4000-8000-000000000001';
@@ -35,8 +36,9 @@ const TABLES: Record<string, Row[]> = {
     { id: A_FOREIGN, project_id: P_OTHER, title: 'Hidden title', layer: 'UI', archived_at: null, slug: 'm/atc-3', updated_at: '1' },
   ],
   tests: [
-    { id: T_OK, workspace_id: W, title: 'Checkout happy path', automation_status: 'candidate', updated_at: '2' },
-    { id: T_FOREIGN, workspace_id: OTHER_W, title: 'Hidden test', automation_status: 'automated', updated_at: '1' },
+    { id: T_OK, workspace_id: W, title: 'Checkout happy path', automation_status: 'candidate', archived_at: null, updated_at: '2' },
+    { id: T_ARCH, workspace_id: W, title: 'Retired checkout path', automation_status: 'candidate', archived_at: '2026-01-01', updated_at: '1' },
+    { id: T_FOREIGN, workspace_id: OTHER_W, title: 'Hidden test', automation_status: 'automated', archived_at: null, updated_at: '1' },
   ],
   runs: [
     { id: R_OK, workspace_id: W, project_id: P1, environment_id: ENV, status: 'failed', test_title: 'Checkout happy path', started_at: '2' },
@@ -140,6 +142,8 @@ describe('searchEntities', () => {
     expect(items.map(i => i.type).sort()).toEqual(['atc', 'run', 'test']);
     expect(JSON.stringify(items)).not.toContain('Hidden');
     expect(items.find(i => i.type === 'atc')?.id).toBe(A_OK);
+    expect(items.find(i => i.type === 'test')?.id).toBe(T_OK);
+    expect(items.map(i => i.id)).not.toContain(T_ARCH);
   });
 
   it('filters by title', async () => {
