@@ -534,7 +534,7 @@ export function ProjectExplorer({
                               data-testid={`environment-menu-${env.id}`}
                               onClick={() => setEnvMenuId(id => (id === env.id ? null : env.id))}
                               aria-label={`Manage ${env.name}`}
-                              className="inline-flex size-5 shrink-0 items-center justify-center rounded-1 text-fg-3 opacity-0 hover:bg-surface-3 hover:text-fg-1 group-hover/env:opacity-100"
+                              className="inline-flex size-5 shrink-0 items-center justify-center rounded-1 text-fg-3 opacity-0 hover:bg-surface-3 hover:text-fg-1 focus-visible:opacity-100 group-hover/env:opacity-100"
                             >
                               <MoreHorizontal size={13} />
                             </button>
@@ -857,7 +857,7 @@ export function ProjectExplorer({
           label="Remove environment"
           panelClassName="max-w-[420px]"
           initialFocus={EXPLORER_INITIAL_FOCUS.removeEnvironment}
-          returnFocusTo={() => (explorerControl(`environment-menu-${deleteEnv.id}`) ?? explorerControl('environment-add'))}
+          returnFocusTo={() => document.querySelector<HTMLElement>('[data-testid="explorer-environments-group"] button[aria-expanded]')}
           onClose={() => setDeleteEnv(null)}
         >
           <DeleteEnvironmentDialog

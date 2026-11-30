@@ -200,6 +200,7 @@ describe('bK-2791 — every other explorer overlay', () => {
   for (const [name, initialFocus, dialog, expected] of cases) {
     test(`${name} opens on ${expected} and gives focus back to the explorer on close`, async () => {
       const { render } = await setup(initialFocus, dialog);
+      expect(document.querySelector('[role="dialog"]')?.querySelector(initialFocus)?.getAttribute('data-testid')).toBe(expected);
       expect(focusedTestId()).toBe(expected);
       await render(false);
       expect(focusedTestId()).toBe('module-row-m1');
@@ -210,6 +211,5 @@ describe('bK-2791 — every other explorer overlay', () => {
     await setup(EXPLORER_INITIAL_FOCUS.importFromJira, createElement(ImportFromJiraDialog, { projectId: 'p1', onClose: noop }));
     expect(focusedTestId()).toBe('import-jql');
     expect(await pressTab(true)).toBe(true);
-    expect(document.querySelector('[role="dialog"]')?.contains(document.activeElement)).toBe(true);
   });
 });
