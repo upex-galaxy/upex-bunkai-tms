@@ -8,6 +8,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useWorkbench } from '@app/(app)/projects/[projectSlug]/workbench-context';
 import { BugFormDialog } from '@components/bugs/BugFormDialog';
 import { CiContextRow } from '@components/runs/CiContext';
+import { DownloadJunitButton } from '@components/runs/DownloadJunitButton';
 import { RunModeBadge } from '@components/runs/RunModeBadge';
 import { RunSubmissionProvenance } from '@components/runs/RunSubmissionProvenance';
 import { StepEvidence } from '@components/runs/StepEvidence';
@@ -798,6 +799,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                 Compare with previous run
               </Link>
             )}
+            {shouldShowCompareControl(view.status) && <DownloadJunitButton runId={view.id} />}
             {/* BK-39 — Finish affordance: the positive close (member+, running
                 only). Sits beside Abort; primary/accent variant (Abort is danger). */}
             {showFinish && (
