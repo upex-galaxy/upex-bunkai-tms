@@ -47,7 +47,7 @@ export function useModalDismiss(open: boolean, onClose: () => void, containerRef
       // display:none / detached elements), wrapping Tab/Shift+Tab between
       // the first and last focusable element inside the modal.
       const focusable = container.querySelectorAll<HTMLElement>(
-        'input:not([hidden]), select, button:not(:disabled)',
+        'input:not([hidden]), select:not(:disabled), button:not(:disabled)',
       );
       const visible = Array.from(focusable).filter(el => el.offsetParent !== null);
       if (visible.length === 0) {

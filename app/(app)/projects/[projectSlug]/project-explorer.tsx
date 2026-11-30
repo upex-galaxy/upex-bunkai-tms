@@ -24,6 +24,7 @@ import { CreateModuleForm } from './create-module-form';
 import { DeleteEnvironmentDialog } from './delete-environment-dialog';
 import { DeleteModuleDialog } from './delete-module-dialog';
 import { DeleteUserStoryDialog } from './delete-user-story-dialog';
+import { EXPLORER_INITIAL_FOCUS, ExplorerOverlay } from './explorer-overlay';
 import { ImportFromJiraDialog } from './import-from-jira-dialog';
 import { MoveModuleDialog } from './move-module-dialog';
 import { RenameEnvironmentForm } from './rename-environment-form';
@@ -141,6 +142,10 @@ function findNode(nodes: ModuleTreeNode[], id: string): ModuleTreeNode | null {
     if (inChild) { return inChild; }
   }
   return null;
+}
+
+function explorerRow(kind: 'module' | 'story', id: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-testid="${kind}-row-${id}"]`);
 }
 
 // Client shell around the existing Sidebar tree. Owns the create-module modal
@@ -633,48 +638,50 @@ export function ProjectExplorer({
       )}
 
       {moveTarget && (
-        <div
-          data-testid="move-module-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setMoveTarget(null)}
+        <ExplorerOverlay
+          testId="move-module-modal"
+          label="Move module"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.moveModule}
+          returnFocusTo={() => explorerRow('module', moveTarget.id)}
+          onClose={() => setMoveTarget(null)}
         >
-          <div className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
-            <MoveModuleDialog
-              source={{
-                id: moveTarget.id,
-                name: moveTarget.name,
-                path: moveTarget.path,
-                parent_module_id: moveTarget.parent_module_id,
-              }}
-              modules={flatModules}
-              onMoved={() => setMoveTarget(null)}
-              onCancel={() => setMoveTarget(null)}
-            />
-          </div>
-        </div>
+          <MoveModuleDialog
+            source={{
+              id: moveTarget.id,
+              name: moveTarget.name,
+              path: moveTarget.path,
+              parent_module_id: moveTarget.parent_module_id,
+            }}
+            modules={flatModules}
+            onMoved={() => setMoveTarget(null)}
+            onCancel={() => setMoveTarget(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {deleteTarget && deleteCounts && (
-        <div
-          data-testid="delete-module-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setDeleteTarget(null)}
+        <ExplorerOverlay
+          testId="delete-module-modal"
+          label="Delete module"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.deleteModule}
+          returnFocusTo={() => explorerRow('module', deleteTarget.id)}
+          onClose={() => setDeleteTarget(null)}
         >
-          <div className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
-            <DeleteModuleDialog
-              moduleId={deleteTarget.id}
-              moduleName={deleteTarget.name}
-              subModuleCount={deleteCounts.modules}
-              atcCount={deleteCounts.atcs}
-              onDeleted={() => {
-                if (selectedModuleId === deleteTarget.id) { setSelectedModuleId(null); }
-                setDeleteTarget(null);
-                reloadArchived();
-              }}
-              onCancel={() => setDeleteTarget(null)}
-            />
-          </div>
-        </div>
+          <DeleteModuleDialog
+            moduleId={deleteTarget.id}
+            moduleName={deleteTarget.name}
+            subModuleCount={deleteCounts.modules}
+            atcCount={deleteCounts.atcs}
+            onDeleted={() => {
+              if (selectedModuleId === deleteTarget.id) { setSelectedModuleId(null); }
+              setDeleteTarget(null);
+              reloadArchived();
+            }}
+            onCancel={() => setDeleteTarget(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {restoreTarget && (
@@ -751,20 +758,21 @@ export function ProjectExplorer({
       )}
 
       {deleteStory && (
-        <div
-          data-testid="delete-user-story-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-          onClick={() => setDeleteStory(null)}
+        <ExplorerOverlay
+          testId="delete-user-story-modal"
+          label="Remove user story"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.removeStory}
+          returnFocusTo={() => explorerRow('story', deleteStory.id)}
+          onClose={() => setDeleteStory(null)}
         >
-          <div className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
-            <DeleteUserStoryDialog
-              storyId={deleteStory.id}
-              storyTitle={deleteStory.title}
-              onDeleted={() => setDeleteStory(null)}
-              onCancel={() => setDeleteStory(null)}
-            />
-          </div>
-        </div>
+          <DeleteUserStoryDialog
+            storyId={deleteStory.id}
+            storyTitle={deleteStory.title}
+            onDeleted={() => setDeleteStory(null)}
+            onCancel={() => setDeleteStory(null)}
+          />
+        </ExplorerOverlay>
       )}
 
       {manageStory && (
