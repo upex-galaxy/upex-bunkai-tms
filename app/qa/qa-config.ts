@@ -493,7 +493,7 @@ export const qaConfig: QaConfig = {
         {
           symptom: 'Necesitás probar un reintento cuando el servidor guardó el cambio pero la respuesta nunca llegó',
           cause: 'Ese corte no se provoca desde la UI ni con un curl directo a staging.',
-          fix: 'Bajá `drop-once.mjs` y apuntá tu cliente a `http://127.0.0.1:8799`. Deja pasar todo, salvo el primer `POST /api/v1/runs`: llega al servidor, que lo completa, y la respuesta se corta. `--method` y `--path` eligen otra escritura, `--target` otro host y `--port` otro puerto; `--help` las explica. Escucha solo en tu máquina y no registra headers ni cuerpos. Para soltar otra respuesta, reinicialo. Con la CLI: `BUNKAI_API_URL=http://127.0.0.1:8799 bunkai run start ... --retry-key <clave>`.',
+          fix: 'Bajá `drop-once.mjs` y apuntá tu cliente a `http://127.0.0.1:8799`. Deja pasar todo, salvo el primer `POST /api/v1/runs`: llega al servidor, que lo completa, y la respuesta se corta. `--method` y `--path` eligen otra escritura, `--target` otro host y `--port` otro puerto; `--help` las explica. Escucha solo en tu máquina y no registra headers ni cuerpos. Para cortar otra respuesta, reinicialo. Necesita Node 18.14 o posterior, o Bun. Con la CLI: `BUNKAI_API_URL=http://127.0.0.1:8799 bunkai run start ... --retry-key <clave>`; el aviso de que tu PAT guardado se manda a esa dirección es esperable, porque el proxy lo reenvía a staging sin guardarlo.',
           code: lines(
             `curl -fsSO ${WEB}/qa/drop-once.mjs`,
             'node drop-once.mjs',
