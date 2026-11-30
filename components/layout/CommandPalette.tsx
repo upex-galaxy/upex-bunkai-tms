@@ -277,18 +277,20 @@ export function CommandPalette({
   //     opener IF it is still in the document and focusable; otherwise
   //     falls back to the sidebar search control (covers the Cmd+K-from-
   //     anywhere case, which has no DOM opener).
+  //   Radix's default focuses `Dialog.Trigger`, absent here, so focus is set here.
   const handleCloseAutoFocus = useCallback((event: Event) => {
+    event.preventDefault();
     if (navigatedRef.current) {
-      event.preventDefault();
       navigatedRef.current = false;
       return;
     }
     const opener = openerRef.current;
-    if (opener && document.contains(opener) && typeof opener.focus === 'function') {
-      // Let Radix's default restore-to-opener behavior proceed.
-      return;
+    if (opener && opener !== document.body && opener.isConnected) {
+      opener.focus();
+      if (document.activeElement === opener) {
+        return;
+      }
     }
-    event.preventDefault();
     document.querySelector<HTMLElement>(SIDEBAR_SEARCH_SELECTOR)?.focus();
   }, []);
 
