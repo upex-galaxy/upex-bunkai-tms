@@ -8,7 +8,7 @@ import { parsePlanLimitDetails } from '@lib/billing/plan-limit';
 import { slugifyWithFallback } from '@lib/utils/slug';
 import { ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 // The 201 body from POST /api/v1/workspaces/{id}/projects. Only the slug is
@@ -79,6 +79,7 @@ export function CreateProjectForm({ workspaceId, hasProjects }: CreateProjectFor
   // explains it by role; the form and its values stay exactly as typed.
   const [limitDetails, setLimitDetails] = useState<PlanLimitDetails | null>(null);
   const [limitOpen, setLimitOpen] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   // Live slug preview uses the SAME helper (and prefix/minLength) the server
   // derives the slug with, so what the user sees is what gets stored — CJK or
@@ -165,6 +166,7 @@ export function CreateProjectForm({ workspaceId, hasProjects }: CreateProjectFor
           Project name
         </span>
         <Input
+          ref={nameRef}
           autoFocus
           data-testid="create-project-name"
           value={name}
@@ -223,7 +225,7 @@ export function CreateProjectForm({ workspaceId, hasProjects }: CreateProjectFor
       </Button>
 
       {limitDetails && (
-        <PlanLimitModal open={limitOpen} onOpenChange={setLimitOpen} details={limitDetails} />
+        <PlanLimitModal open={limitOpen} onOpenChange={setLimitOpen} details={limitDetails} returnFocusRef={nameRef} />
       )}
     </form>
   );

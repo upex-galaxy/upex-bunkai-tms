@@ -109,6 +109,15 @@ describe('CreateProjectForm at the plan limit', () => {
     expect(double?.calls[0].headers['idempotency-key']).not.toBe(double?.calls[1].headers['idempotency-key']);
   });
 
+  test('closing the modal puts keyboard focus back on the project name, not on the page body', async () => {
+    await mountAndSubmit([jsonResponse(limitBody(false), 422)]);
+    (document.activeElement as HTMLElement | null)?.blur();
+    act(() => { id('plan-limit-modal-close')?.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    await act(async () => { await new Promise<void>((resolve) => { realSetTimeout(resolve, 20); }); });
+    expect(id('plan-limit-modal')).toBeNull();
+    expect(document.activeElement).toBe(id('create-project-name'));
+  });
+
   test('a 422 without plan details (older server) falls back to the inline message', async () => {
     await mountAndSubmit([jsonResponse({ error: { code: 'project_limit_reached', message: 'Limit.', details: { reason: 'project_limit_reached' } } }, 422)]);
     expect(id('plan-limit-modal')).toBeNull();
