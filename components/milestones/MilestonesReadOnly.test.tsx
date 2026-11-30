@@ -180,3 +180,17 @@ describe('MilestoneReadinessCard for people who cannot attach a plan (BK-2773)',
     expect(html).toContain('Attaching test plans requires the member role or higher.');
   });
 });
+
+describe('MilestonesListView never widens the page (BK-2792)', () => {
+  it('keeps the visually hidden Actions header inside the table scroll container', () => {
+    const html = renderList({ canCreate: true, readOnly: false });
+    const tableAt = html.indexOf('<table');
+    const wrapper = html.slice(html.lastIndexOf('<div', tableAt), tableAt);
+    const classes = wrapper.match(/class="([^"]*)"/)?.[1].split(' ') ?? [];
+    expect(classes).toContain('overflow-x-auto');
+    expect(classes).toContain('relative');
+    const labelAt = html.indexOf('<span class="sr-only">Actions</span>');
+    expect(labelAt).toBeGreaterThan(tableAt);
+    expect(labelAt).toBeLessThan(html.indexOf('</table>'));
+  });
+});

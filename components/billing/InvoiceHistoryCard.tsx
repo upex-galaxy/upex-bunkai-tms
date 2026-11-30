@@ -255,7 +255,7 @@ export function InvoiceHistoryCard({ workspaceId, refreshKey = 0 }: InvoiceHisto
 
       {state === 'ready' && invoices.length > 0 && (
         <>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full border-collapse" data-testid="invoice-history-table">
               <caption className="sr-only">{TABLE_LABEL}</caption>
               <thead>

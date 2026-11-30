@@ -166,6 +166,16 @@ describe('InvoiceHistoryCard load states', () => {
     expect(double.calls[0].method).toBe('GET');
   });
 
+  test('the visually hidden Download header stays inside the table scroll container (BK-2792)', async () => {
+    const { container } = mount();
+    await flush();
+    const label = [...container.querySelectorAll('th .sr-only')].find(node => node.textContent === 'Download');
+    expect(label).toBeDefined();
+    const scroller = label!.closest('.overflow-x-auto');
+    expect(scroller).not.toBeNull();
+    expect(scroller!.classList.contains('relative')).toBe(true);
+  });
+
   test('empty history: "No invoices yet" plus the first-invoice hint, no table', async () => {
     useHandler(() => jsonResponse(page([])));
     const { container } = mount();
