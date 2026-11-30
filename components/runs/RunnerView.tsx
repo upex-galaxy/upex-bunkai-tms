@@ -516,6 +516,9 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
   }, abortPanelRef);
   useModalDismiss(finishModalOpen, closeFinishModal, finishPanelRef);
   useEffect(() => {
+    if (modalOpen) { abortPanelRef.current?.querySelector<HTMLElement>('[data-testid="runner-abort-reason-input"]')?.focus(); }
+  }, [modalOpen]);
+  useEffect(() => {
     if (finishModalOpen) { finishPanelRef.current?.querySelector<HTMLElement>('[aria-pressed]:not(:disabled)')?.focus(); }
   }, [finishModalOpen]);
 
@@ -1350,7 +1353,6 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
               }}
               maxLength={ABORT_REASON_MAX}
               rows={3}
-              autoFocus
               disabled={submitting}
               placeholder="Why are you aborting this run?"
               className="w-full resize-none rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"

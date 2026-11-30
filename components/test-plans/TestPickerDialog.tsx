@@ -94,7 +94,12 @@ export function TestPickerDialog({ open, onClose, planId, projectId, existingTes
   }, [query, projectId, open]);
 
   const panelRef = useRef<HTMLDivElement>(null);
-  useModalDismiss(open, () => close(), panelRef);
+  useModalDismiss(open, () => {
+    if (query === '' && selected.size === 0) { close(); }
+  }, panelRef);
+  useEffect(() => {
+    if (open) { panelRef.current?.querySelector<HTMLElement>('[data-testid="test-picker-search"]')?.focus(); }
+  }, [open]);
 
   if (!open) {
     return null;
@@ -187,7 +192,6 @@ export function TestPickerDialog({ open, onClose, planId, projectId, existingTes
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Filter by name or tag"
-            autoFocus
             disabled={submitting}
             className="w-full rounded-2 border border-stroke-2 bg-surface-2 py-2 pl-7 pr-2.5 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
           />

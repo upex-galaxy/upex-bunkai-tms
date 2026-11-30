@@ -6,7 +6,7 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { act, createElement, useRef } = await import('react');
+const { act, createElement, StrictMode, useEffect, useRef } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { useModalDismiss } = await import('./use-modal-dismiss');
 
@@ -26,6 +26,15 @@ function Dialog({ open }: { open: boolean }) {
   useModalDismiss(open, onClose, ref);
   if (!open) { return null; }
   return createElement('div', { ref, 'role': 'dialog', 'data-testid': 'dialog' }, createElement('button', { 'type': 'button', 'data-testid': 'first' }, 'First'), createElement('button', { 'type': 'button', 'data-testid': 'last' }, 'Last'));
+}
+
+function FocusingDialog() {
+  const ref = useRef<HTMLDivElement>(null);
+  useModalDismiss(true, onClose, ref);
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[data-testid="first"]')?.focus();
+  }, []);
+  return createElement('div', { ref, role: 'dialog' }, createElement('button', { 'type': 'button', 'data-testid': 'first' }, 'First'));
 }
 
 function focusedTestId(): string | null {
@@ -81,6 +90,14 @@ describe('useModalDismiss', () => {
     const { render } = await mount();
     await render(createElement(Dialog, { open: true }));
     document.querySelector<HTMLElement>('[data-testid="first"]')!.focus();
+    await render(null);
+    expect(focusedTestId()).toBe('trigger');
+  });
+
+  test('a dialog that moves focus inside when it opens still gives focus back to the opener, under StrictMode too', async () => {
+    const { render } = await mount();
+    await render(createElement(StrictMode, null, createElement(FocusingDialog)));
+    expect(focusedTestId()).toBe('first');
     await render(null);
     expect(focusedTestId()).toBe('trigger');
   });

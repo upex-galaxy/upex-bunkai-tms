@@ -3,7 +3,7 @@
 import { Button } from '@components/ui/button';
 import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { Check, Layers, Search } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // BK-206 — the "Attach plans" picker (`milestones-board.html` attach-plans picker),
 // built on the live `TestPickerDialog` overlay family (fixed inset, role="dialog",
@@ -43,7 +43,12 @@ export function AttachPlansDialog({ open, onClose, projectId, milestoneId, miles
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
   const panelRef = useRef<HTMLDivElement>(null);
-  useModalDismiss(open, () => close(), panelRef);
+  useModalDismiss(open, () => {
+    if (query === '' && selected.size === 0) { close(); }
+  }, panelRef);
+  useEffect(() => {
+    if (open) { panelRef.current?.querySelector<HTMLElement>('[data-testid="attach-plans-search"]')?.focus(); }
+  }, [open]);
 
   if (!open) {
     return null;
@@ -136,7 +141,6 @@ export function AttachPlansDialog({ open, onClose, projectId, milestoneId, miles
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Filter by name"
-            autoFocus
             disabled={submitting}
             className="w-full rounded-2 border border-stroke-2 bg-surface-2 py-2 pl-7 pr-2.5 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
           />

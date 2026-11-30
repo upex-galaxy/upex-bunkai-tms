@@ -28,7 +28,7 @@ import { useEffect, useRef, useState } from 'react';
 // BK-40 — the "Report bug" / "New bug" dialog, matching RunnerView's existing
 // Abort/Finish overlay family (Technical Decision 9): a plain fixed-inset
 // overlay (no native <dialog>, which blocks the page), role="dialog",
-// click-outside-to-close, autoFocus on the first field. Kept as a top-level
+// click-outside-to-close, focus on the first field. Kept as a top-level
 // component (unlike Abort/Finish, which are inlined in RunnerView.tsx)
 // because both entry points share it verbatim (Technical Decision 11 — "one
 // shared form component ... parameterized by an optional runContext prop"):
@@ -125,12 +125,18 @@ export function BugFormDialog({
 
   const panelRef = useRef<HTMLDivElement>(null);
   const typed = title !== initialTitle
+    || severity !== initialSeverity
     || description !== ''
     || stepsToReproduce !== initialStepsToReproduce
-    || evidence.length !== initialEvidenceUrls.length;
+    || moduleId !== ''
+    || evidence.length !== initialEvidenceUrls.length
+    || evidence.some((item, i) => item.key !== `seed-${i}`);
   useModalDismiss(open, () => {
     if (!typed) { close(); }
   }, panelRef);
+  useEffect(() => {
+    if (open) { panelRef.current?.querySelector<HTMLElement>('[data-testid="bug-title-input"]')?.focus(); }
+  }, [open]);
 
   if (!open) {
     return null;
@@ -255,7 +261,6 @@ export function BugFormDialog({
             setTitle(e.target.value);
             if (error) { setError(null); }
           }}
-          autoFocus
           disabled={submitting}
           className="w-full rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
         />

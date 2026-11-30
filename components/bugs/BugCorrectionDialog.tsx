@@ -143,6 +143,9 @@ function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) 
   const panelRef = useRef<HTMLDivElement>(null);
   useModalDismiss(true, () => keyHandlers.current.close(), panelRef);
   useEffect(() => {
+    panelRef.current?.querySelector<HTMLElement>('[data-testid="bug-correction-title"]')?.focus();
+  }, []);
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -178,7 +181,6 @@ function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) 
           type="text"
           value={draft.title}
           onChange={e => update({ title: e.target.value })}
-          autoFocus
           disabled={submitting}
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={fieldError ? 'bug-correction-title-error' : undefined}
