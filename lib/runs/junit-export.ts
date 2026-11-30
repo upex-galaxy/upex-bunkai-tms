@@ -231,5 +231,6 @@ export function renderJunitReport(run: JunitExportRun): JunitExport {
 }
 
 export function junitReportFilename(projectSlug: string, runId: string): string {
-  return `${projectSlug}-run-${runId.slice(0, 8)}-junit.xml`;
+  const slug = projectSlug.toLowerCase().replace(/[^a-z0-9-]/g, '') || 'project';
+  return `${slug}-run-${runId.slice(0, 8)}-junit.xml`;
 }

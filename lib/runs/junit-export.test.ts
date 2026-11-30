@@ -297,4 +297,9 @@ describe('junitReportFilename', () => {
   it('uses the Project slug and the first 8 characters of the Run id', () => {
     expect(junitReportFilename('checkout', RUN_ID)).toBe('checkout-run-1a2b3c4d-junit.xml');
   });
+
+  it('keeps only slug characters, so a stored slug can never break the attachment header', () => {
+    expect(junitReportFilename('Check"out\r\nX-Evil: 1', RUN_ID)).toBe('checkoutx-evil1-run-1a2b3c4d-junit.xml');
+    expect(junitReportFilename('"', RUN_ID)).toBe('project-run-1a2b3c4d-junit.xml');
+  });
 });
