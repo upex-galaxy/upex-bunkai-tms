@@ -24690,7 +24690,7 @@
       "post": {
         "tags": ["Invites"],
         "summary": "Rotate (resend) a workspace invite token",
-        "description": "Generates a new secret + extends expiry by 7 days. Clears any prior acceptance/revocation. Admin/owner only via RLS.",
+        "description": "Generates a new secret + extends expiry by 7 days. Clears a prior revocation; an accepted invite cannot be resent (409 `invite_already_accepted`). Admin/owner only via RLS.",
         "security": [
           {
             "cookieAuth": []
@@ -24752,6 +24752,26 @@
           },
           "404": {
             "description": "Invite not found or no permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invite was already accepted (`details.reason: invite_already_accepted`); nothing changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Resending a revoked or expired invite would exceed the plan seat limit (`seat_limit_reached`).",
             "content": {
               "application/json": {
                 "schema": {
