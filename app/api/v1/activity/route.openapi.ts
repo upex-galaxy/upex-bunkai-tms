@@ -177,6 +177,11 @@ const ActivityItemSchema = z
     activityItemVariant('TestRestored', 'test.restored', 'test', {
       title: z.string().nullable(),
     }),
+    activityItemVariant('TestAutomationStatusChanged', 'test.automation_status_changed', 'test', {
+      title: z.string().nullable(),
+      from_status: z.enum(['manual-only', 'candidate', 'automated']).nullable(),
+      to_status: z.enum(['manual-only', 'candidate', 'automated']).nullable(),
+    }),
   ])
   .openapi('ActivityItem');
 

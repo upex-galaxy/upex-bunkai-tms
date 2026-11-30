@@ -71,6 +71,7 @@ export const ACTIVITY_ALLOWED_ACTIONS = [
   // (migration 0144; entity_type workspace_member). Payload: user_id,
   // previous_role, role.
   'member.role_changed',
+  'test.automation_status_changed',
 ] as const;
 
 export type ActivityAction = (typeof ACTIVITY_ALLOWED_ACTIONS)[number];

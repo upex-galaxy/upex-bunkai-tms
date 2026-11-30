@@ -43,6 +43,7 @@ export const ACTION_LABELS: Record<ActivityAction, string> = {
   'test.archived': 'archived a Test',
   'test.restored': 'restored a Test',
   'member.role_changed': 'changed a teammate\'s role',
+  'test.automation_status_changed': 'changed a Test\'s automation status',
 };
 
 // R1 backstop (implementation-plan.md Risk R1 — allowlist/label-map drift):

@@ -151,6 +151,7 @@ export function deriveItemLabel(row: Pick<ActivityRpcRow, 'action' | 'entity_typ
     case 'test.created':
     case 'test.archived': // BK-596: the Test's name (0134).
     case 'test.restored':
+    case 'test.automation_status_changed':
     case 'bug.corrected': // BK-1835: the defect's title after the correction (0129).
       return nonEmptyString(row.payload.title) ?? fallback;
     case 'module.archived':

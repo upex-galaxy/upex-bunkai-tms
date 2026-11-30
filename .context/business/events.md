@@ -119,6 +119,18 @@ Covers the remaining write sites not already documented above: two `test.*` even
 
 `payload`: the new tag set (`bunkai_set_test_tags`, `0030_test_tags.sql`).
 
+### `test.automation_status_changed`
+
+| Field | Value |
+|---|---|
+| `entity_type` | `test` |
+| `entity_id` | the Test id |
+| `action` | `test.automation_status_changed` |
+| `actor_user_id` | the resolved caller |
+| `workspace_id` | the Test's workspace |
+
+`payload`: `{ "title": "...", "from_status": "candidate", "to_status": "automated" }` (`bunkai_set_test_automation_status`, `0151_test_automation_status_activity.sql`). One entry per real change; selecting the current status writes none. Shown in the Activity Stream (BK-2239).
+
 ### `run.started`
 
 | Field | Value |
