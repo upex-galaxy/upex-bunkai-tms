@@ -565,7 +565,7 @@ pending ──► running ──► pass    (terminal — all child steps passed
 | `running`        | `pass`    | All children `run_steps.status=pass`                | Recomputed                                    |
 | `running`        | `fail`    | Any child `run_steps.status=fail`                   | Recomputed; subsequent passes don't undo      |
 | `running`        | `block`   | Any child `run_steps.status=block` and no `fail`    | Recomputed                                    |
-| any non-terminal | `skipped` | Parent Run abort ({{PROJECT_KEY}}-021)              | Cascade via `runs.status=aborted` handler     |
+| `pending`        | `fail` \| `block` \| `skipped` | Parent Run closed (finish, abort or inactivity sweep) | Settled from the steps that ran: `fail` if any failed, else `block` if any blocked, else `skipped` (BK-2789) |
 
 **Business Rule:** `run_atcs.status` is **derived**, never written by clients directly.
 
