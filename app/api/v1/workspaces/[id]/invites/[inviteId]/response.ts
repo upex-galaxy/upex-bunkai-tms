@@ -4,7 +4,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { seatLimitReached } from '../response';
 
 export const INVITE_NOT_FOUND_MESSAGE = 'Invite not found or you lack permission.';
-export const INVITE_ALREADY_ACCEPTED_MESSAGE = 'This invitation was already accepted, so it cannot be resent. The teammate is a member of the workspace.';
+export const INVITE_ALREADY_ACCEPTED_MESSAGE = 'This invitation was already accepted, so it cannot be resent. Send a new invitation instead.';
 
 export interface RotatedInvite {
   id: string
@@ -14,8 +14,7 @@ export interface RotatedInvite {
   created_at: string
 }
 
-// BK-2844: a resend never touches accepted_at, so an accepted invitation stays
-// accepted and keeps its single seat.
+// An accepted invitation is single-use and already holds its seat (BK-2844).
 export async function rotateUnacceptedInvite(
   db: SupabaseClient<Database>,
   params: { workspaceId: string, inviteId: string, expiresAt: string },

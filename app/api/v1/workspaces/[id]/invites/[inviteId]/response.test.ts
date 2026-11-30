@@ -127,6 +127,25 @@ describe('rotateUnacceptedInvite (BK-2844)', () => {
     expect(revoked.expires_at).toBe(EXPIRES_AT);
   });
 
+  it('should still resend an expired invitation with a new expiry', async () => {
+    const expired = row({ expires_at: '2026-01-01T00:00:00.000Z' });
+    const { db } = fakeDb([expired]);
+
+    await rotateUnacceptedInvite(db, params);
+
+    expect(expired.expires_at).toBe(EXPIRES_AT);
+  });
+
+  it('should refuse an invitation that was accepted and later revoked', async () => {
+    const both = row({ accepted_at: '2026-10-26T00:00:00.000Z', revoked_at: '2026-10-28T00:00:00.000Z' });
+    const { db } = fakeDb([both]);
+
+    const error = await refusal(rotateUnacceptedInvite(db, params));
+
+    expect(error.code).toBe('conflict');
+    expect(both.revoked_at).toBe('2026-10-28T00:00:00.000Z');
+  });
+
   it('should never write accepted_at or accepted_by_user_id', async () => {
     const { db, updates } = fakeDb([row()]);
 
