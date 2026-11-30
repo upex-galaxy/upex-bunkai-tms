@@ -175,7 +175,7 @@ export function ProjectCoverageView({ initialPayload, initialError }: ProjectCov
                     </div>
                   )
                 : (
-                    <div className="overflow-x-auto">
+                    <div className="relative overflow-x-auto">
                       <table className="w-full border-collapse">
                         <thead>
                           <tr>
