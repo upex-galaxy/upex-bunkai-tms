@@ -1,8 +1,9 @@
 'use client';
 
 import { Button } from '@components/ui/button';
+import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { Check, Layers, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 // BK-206 — the "Attach plans" picker (`milestones-board.html` attach-plans picker),
 // built on the live `TestPickerDialog` overlay family (fixed inset, role="dialog",
@@ -41,6 +42,9 @@ export function AttachPlansDialog({ open, onClose, projectId, milestoneId, miles
   const [error, setError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalDismiss(open, () => close(), panelRef);
+
   if (!open) {
     return null;
   }
@@ -48,7 +52,7 @@ export function AttachPlansDialog({ open, onClose, projectId, milestoneId, miles
   const needle = query.trim().toLowerCase();
   const visible = needle === '' ? plans : plans.filter(plan => plan.name.toLowerCase().includes(needle));
 
-  const close = () => {
+  function close() {
     if (submitting) { return; }
     setQuery('');
     setSelected(new Set());
@@ -57,7 +61,7 @@ export function AttachPlansDialog({ open, onClose, projectId, milestoneId, miles
     // the next attach must not reuse a key already stored for another selection.
     setIdempotencyKey(crypto.randomUUID());
     onClose();
-  };
+  }
 
   const toggle = (planId: string) => {
     if (attachedPlanIds.has(planId)) { return; }
@@ -103,6 +107,7 @@ export function AttachPlansDialog({ open, onClose, projectId, milestoneId, miles
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={close}>
       <div
+        ref={panelRef}
         data-testid="attach-plans-dialog"
         role="dialog"
         aria-modal="true"
