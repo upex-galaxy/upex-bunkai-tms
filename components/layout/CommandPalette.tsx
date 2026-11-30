@@ -1,11 +1,14 @@
 'use client';
 
+import type { PaletteAction } from '@lib/command-palette/actions';
 import { Button } from '@components/ui/button';
+import { createActions, moduleBugsActions } from '@lib/command-palette/actions';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
-import { AlertTriangle, Bug, Folder, FolderTree, Layers, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, Bug, Folder, FolderTree, Layers, Plus, RefreshCw, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePaletteProject } from './palette-project-context';
 
 // BK-398 — wires the previously-stubbed Command Palette to a real,
 // server-backed cross-entity search. Design ruled by Jira comments 12406
@@ -99,6 +102,8 @@ const DEBOUNCE_MS = 250;
 const TIMEOUT_MS = 8000;
 const SKELETON_DELAY_MS = 150;
 const GROUP_CAP = 5;
+const GROUP_CLASS = 'px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-fg-4';
+const ITEM_CLASS = 'flex cursor-pointer items-center gap-2 rounded-2 px-2 py-1.5 text-sm text-fg-0 aria-selected:bg-accent-soft';
 const SIDEBAR_SEARCH_SELECTOR = '[data-testid="sidebar-search"]';
 
 export function CommandPalette({
@@ -108,6 +113,7 @@ export function CommandPalette({
   ownsHotkey = true,
 }: CommandPaletteProps = {}) {
   const router = useRouter();
+  const project = usePaletteProject();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : internalOpen;
@@ -117,6 +123,7 @@ export function CommandPalette({
   const [truncatedTypes, setTruncatedTypes] = useState<Set<SearchEntityType>>(new Set());
   const [state, setState] = useState<PaletteState>('guidance');
   const [showSkeleton, setShowSkeleton] = useState(false);
+  const [picked, setPicked] = useState<{ listKey: string, value: string } | null>(null);
 
   const openerRef = useRef<HTMLElement | null>(null);
   const navigatedRef = useRef(false);
@@ -161,6 +168,7 @@ export function CommandPalette({
       setResults([]);
       setTruncatedTypes(new Set());
       setState('guidance');
+      setPicked(null);
     }
   }, [open]);
 
@@ -284,9 +292,27 @@ export function CommandPalette({
     document.querySelector<HTMLElement>(SIDEBAR_SEARCH_SELECTOR)?.focus();
   }, []);
 
-  const groupedResults = ENTITY_GROUP_ORDER
-    .map(type => ({ type, items: results.filter(r => r.entity_type === type) }))
-    .filter(group => group.items.length > 0);
+  const selectAction = useCallback((action: PaletteAction) => {
+    navigatedRef.current = true;
+    setOpen(false);
+    router.push(action.href);
+  }, [router, setOpen]);
+
+  const groupedResults = state === 'results'
+    ? ENTITY_GROUP_ORDER
+        .map(type => ({ type, items: results.filter(r => r.entity_type === type) }))
+        .filter(group => group.items.length > 0)
+    : [];
+  const actions = [
+    ...createActions(project, query),
+    ...(state === 'results' ? moduleBugsActions(results.filter(r => r.entity_type === 'module')) : []),
+  ];
+  const itemValues = [
+    ...groupedResults.flatMap(group => group.items.map(item => `${item.entity_type}-${item.id}`)),
+    ...actions.map(action => `action-${action.id}`),
+  ];
+  const listKey = itemValues.join('|');
+  const selectedValue = picked?.listKey === listKey ? picked.value : (itemValues[0] ?? '');
 
   return (
     <>
@@ -319,6 +345,8 @@ export function CommandPalette({
             <Command
               shouldFilter={false}
               loop
+              value={selectedValue}
+              onValueChange={value => setPicked({ listKey, value })}
               label="Command palette"
               className="w-[640px] max-w-[90vw] overflow-hidden rounded-3 border border-stroke-3 bg-surface-3 shadow-pop"
             >
@@ -357,20 +385,16 @@ export function CommandPalette({
                 </div>
               )}
 
-              {state === 'no-results' && (
+              {state === 'no-results' && actions.length === 0 && (
                 <div data-testid="command-palette-no-results" className="px-3 py-6 text-center text-sm text-fg-3">
                   {`No results for "${query.trim()}"`}
                 </div>
               )}
 
-              {state === 'results' && (
+              {itemValues.length > 0 && (
                 <Command.List data-testid="command-palette-results" className="max-h-[360px] overflow-y-auto py-1">
                   {groupedResults.map(group => (
-                    <Command.Group
-                      key={group.type}
-                      heading={ENTITY_GROUP_LABEL[group.type]}
-                      className="px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-fg-4"
-                    >
+                    <Command.Group key={group.type} heading={ENTITY_GROUP_LABEL[group.type]} className={GROUP_CLASS}>
                       {group.items.map((item) => {
                         const Icon = ENTITY_ICON[item.entity_type];
                         return (
@@ -379,7 +403,7 @@ export function CommandPalette({
                             value={`${item.entity_type}-${item.id}`}
                             data-testid={`command-palette-result-${item.entity_type}-${item.id}`}
                             onSelect={() => selectResult(item)}
-                            className="flex cursor-pointer items-center gap-2 rounded-2 px-2 py-1.5 text-sm text-fg-0 aria-selected:bg-accent-soft"
+                            className={ITEM_CLASS}
                           >
                             <Icon size={13} className="shrink-0 text-fg-3" />
                             <span className="min-w-0 flex-1 truncate">
@@ -399,6 +423,28 @@ export function CommandPalette({
                       )}
                     </Command.Group>
                   ))}
+                  {actions.length > 0 && (
+                    <Command.Group heading="Actions" data-testid="command-palette-actions" className={GROUP_CLASS}>
+                      {actions.map((action) => {
+                        const Icon = action.kind === 'module-bugs' ? Bug : Plus;
+                        return (
+                          <Command.Item
+                            key={action.id}
+                            value={`action-${action.id}`}
+                            data-testid={`command-palette-action-${action.id}`}
+                            onSelect={() => selectAction(action)}
+                            className={ITEM_CLASS}
+                          >
+                            <Icon size={13} className="shrink-0 text-fg-3" />
+                            <span className="min-w-0 truncate">{action.label}</span>
+                            {action.projectName !== undefined && (
+                              <span className="max-w-[40%] shrink-0 truncate text-fg-4">{action.projectName}</span>
+                            )}
+                          </Command.Item>
+                        );
+                      })}
+                    </Command.Group>
+                  )}
                 </Command.List>
               )}
             </Command>
