@@ -27,7 +27,7 @@ function notFound(): never {
 }
 
 function removalNotAdmin(): never {
-  throw new ApiError('forbidden', REMOVAL_NOT_ADMIN_MESSAGE, { details: { reason: 'not_a_member' } });
+  throw new ApiError('forbidden', REMOVAL_NOT_ADMIN_MESSAGE, { details: { reason: 'forbidden_role' } });
 }
 
 function selfRefusal(workspaceId: string): never {

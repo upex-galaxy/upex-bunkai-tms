@@ -10447,7 +10447,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope, or the caller is a Viewer (`details.reason = forbidden_role`). A non-member gets 404.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10697,7 +10697,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope, or the caller is a Viewer (`details.reason = forbidden_role`). A non-member gets 404.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10782,7 +10782,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope, or the caller is a Viewer (`details.reason = forbidden_role`). A non-member gets 404.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25336,7 +25336,7 @@
       "delete": {
         "tags": ["Members"],
         "summary": "Remove a teammate from a workspace",
-        "description": "An Owner or Admin ends a teammate's membership in one all-or-nothing act: the membership row is deleted, the teammate's Personal Access Tokens scoped to this workspace are revoked, pending invites addressed to their email are revoked, every Bug assigned to them becomes unassigned, and a `member.removed` activity event is written. Authorship is preserved. The ladder: a caller may remove a target whose role does not outrank theirs (viewer < member < admin < owner), never themselves (use `DELETE /api/v1/workspaces/{id}/membership` to leave). Refusals are checked in this order: workspace visibility (404), caller role (403 `not_a_member`), self (409 `cannot_remove_self`), target membership (404, the same body as the first 404), ladder (403 `cannot_remove_owner`). Re-inviting is the only reversal.",
+        "description": "An Owner or Admin ends a teammate's membership in one all-or-nothing act: the membership row is deleted, the teammate's Personal Access Tokens scoped to this workspace are revoked, pending invites addressed to their email are revoked, every Bug assigned to them becomes unassigned, and a `member.removed` activity event is written. Authorship is preserved. The ladder: a caller may remove a target whose role does not outrank theirs (viewer < member < admin < owner), never themselves (use `DELETE /api/v1/workspaces/{id}/membership` to leave). Refusals are checked in this order: workspace visibility (404), caller role (403 `forbidden_role`), self (409 `cannot_remove_self`), target membership (404, the same body as the first 404), ladder (403 `cannot_remove_owner`). Re-inviting is the only reversal.",
         "security": [
           {
             "cookieAuth": []
@@ -25398,7 +25398,7 @@
             }
           },
           "403": {
-            "description": "Any of: the caller is a Member or Viewer (`details.reason = not_a_member`); an Admin targets an Owner (`details.reason = cannot_remove_owner`); the Bearer PAT lacks the `workspace:admin` capability, is not bound to any workspace, or is bound to a DIFFERENT workspace than `{id}` (ADR-0006, identical whether `{id}` exists or not).",
+            "description": "Any of: the caller is a Member or Viewer (`details.reason = forbidden_role`); an Admin targets an Owner (`details.reason = cannot_remove_owner`); the Bearer PAT lacks the `workspace:admin` capability, is not bound to any workspace, or is bound to a DIFFERENT workspace than `{id}` (ADR-0006, identical whether `{id}` exists or not).",
             "content": {
               "application/json": {
                 "schema": {

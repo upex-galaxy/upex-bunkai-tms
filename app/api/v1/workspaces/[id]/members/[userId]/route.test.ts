@@ -93,12 +93,12 @@ describe('assertRemovalAllowed — early refusals, in the RPC order (BK-572 Q-D2
     expect(asked).toEqual([CALLER]);
   });
 
-  it('403 not_a_member for a Member or Viewer caller, even when they target themselves (AC-03)', async () => {
+  it('403 forbidden_role for a Member or Viewer caller, even when they target themselves (AC-03)', async () => {
     for (const role of ['member', 'viewer']) {
       const err = await refusal(assertRemovalAllowed(fakeDb({ [CALLER]: { role } }), { ...params, targetId: CALLER }));
       expect(err.status).toBe(403);
       expect(err.message).toBe(REMOVAL_NOT_ADMIN_MESSAGE);
-      expect(err.details).toEqual({ reason: 'not_a_member' });
+      expect(err.details).toEqual({ reason: 'forbidden_role' });
     }
   });
 
@@ -119,7 +119,7 @@ describe('assertRemovalAllowed — early refusals, in the RPC order (BK-572 Q-D2
     expect(err.message).toBe(REMOVAL_NOT_FOUND_MESSAGE);
   });
 
-  it('403 not_a_member, never 404, when the caller is lowered between the caller and target reads (BK-2704)', async () => {
+  it('403 forbidden_role, never 404, when the caller is lowered between the caller and target reads (BK-2704)', async () => {
     for (const [recheckRole, status] of [['member', 403], ['viewer', 403], [null, 404], ['admin', 404]] as const) {
       const asked: string[] = [];
       let callerReads = 0;
@@ -149,7 +149,7 @@ describe('assertRemovalAllowed — early refusals, in the RPC order (BK-572 Q-D2
       } as unknown as SupabaseClient<Database>;
       const err = await refusal(assertRemovalAllowed(db, params));
       expect({ recheckRole, status: err.status }).toEqual({ recheckRole, status });
-      expect(err.details).toEqual(status === 403 ? { reason: 'not_a_member' } : undefined);
+      expect(err.details).toEqual(status === 403 ? { reason: 'forbidden_role' } : undefined);
       expect(asked).toEqual([CALLER, TARGET, CALLER]);
     }
   });
@@ -176,7 +176,7 @@ describe('assertRemovalAllowed — early refusals, in the RPC order (BK-572 Q-D2
 describe('mapRemoveMemberError — the RPC backstop maps the same way (AC-19)', () => {
   const cases: Array<[{ code: string, message: string }, number, unknown]> = [
     [{ code: '42501', message: 'not_authenticated' }, 401, undefined],
-    [{ code: '42501', message: 'not_a_member' }, 403, { reason: 'not_a_member' }],
+    [{ code: '42501', message: 'not_a_member' }, 403, { reason: 'forbidden_role' }],
     [{ code: 'P0002', message: 'not_found' }, 404, undefined],
     [{ code: '45220', message: 'cannot_remove_self' }, 409, { reason: 'cannot_remove_self', leave_endpoint: `/api/v1/workspaces/${WS}/membership` }],
     [{ code: '45221', message: 'cannot_remove_owner' }, 403, { reason: 'cannot_remove_owner' }],
