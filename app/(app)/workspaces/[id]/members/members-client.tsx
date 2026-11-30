@@ -1,11 +1,14 @@
 'use client';
 
 import type { MemberRoleChange } from '@components/workspaces/ChangeMemberRoleModal';
+import type { PlanLimitDetails } from '@lib/billing/plan-limit';
+import { PlanLimitModal } from '@components/billing/PlanLimitModal';
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { Select } from '@components/ui/select';
 import { ChangeMemberRoleModal } from '@components/workspaces/ChangeMemberRoleModal';
 import { RemoveMemberModal } from '@components/workspaces/RemoveMemberModal';
+import { parsePlanLimitDetails } from '@lib/billing/plan-limit';
 import { ASSIGNABLE_ROLES, canChangeMemberRole, canRemoveMember } from '@lib/workspaces/member-ladder';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -42,7 +45,7 @@ interface Props {
 }
 
 interface ApiErrorBody {
-  error?: { code?: string, message?: string }
+  error?: { code?: string, message?: string, details?: unknown }
 }
 
 export function MembersClient({ workspaceId, workspaceName, currentUserId, callerRole, members, invites }: Props) {
@@ -64,6 +67,7 @@ export function MembersClient({ workspaceId, workspaceName, currentUserId, calle
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'viewer' | 'member' | 'admin'>('member');
   const [submitting, setSubmitting] = useState(false);
+  const [seatLimit, setSeatLimit] = useState<PlanLimitDetails | null>(null);
 
   const inviteTeammate = async () => {
     if (!email.trim() || submitting) { return; }
@@ -76,7 +80,13 @@ export function MembersClient({ workspaceId, workspaceName, currentUserId, calle
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as ApiErrorBody;
-        toast.error(body.error?.message ?? 'Could not create invite.');
+        const limit = body.error?.code === 'seat_limit_reached' ? parsePlanLimitDetails(body.error.details) : null;
+        if (limit) {
+          setSeatLimit(limit);
+        }
+        else {
+          toast.error(body.error?.message ?? 'Could not create invite.');
+        }
         setSubmitting(false);
         return;
       }
@@ -298,6 +308,18 @@ export function MembersClient({ workspaceId, workspaceName, currentUserId, calle
           router.refresh();
         }}
       />
+
+      {seatLimit && (
+        <PlanLimitModal
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setSeatLimit(null);
+            }
+          }}
+          details={seatLimit}
+        />
+      )}
     </div>
   );
 }

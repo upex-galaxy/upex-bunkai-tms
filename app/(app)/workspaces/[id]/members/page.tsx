@@ -1,3 +1,5 @@
+import { PlanLimitBanner } from '@components/billing/PlanLimitBanner';
+import { countSeats, loadEffectiveSeatPlan, loadOwnership, planLimitView } from '@lib/billing/plan-limit';
 import { chatRoster } from '@lib/supabase/rpc';
 import { createClient } from '@lib/supabase/server';
 import { redirect } from 'next/navigation';
@@ -48,28 +50,70 @@ export default async function MembersPage(
     status: derivedStatus(row),
   }));
 
+  const seatLimit = callerRole === 'owner' || callerRole === 'admin'
+    ? await loadSeatLimitBanner(supabase, workspaceId)
+    : null;
+
   return (
-    <div className="mx-auto max-w-[960px] px-6 py-10">
-      <header className="mb-6">
-        <div className="mb-2 font-mono text-xs font-semibold uppercase tracking-widest text-accent">
-          Workspace ·
-          {' '}
-          {workspace.slug}
-        </div>
-        <h1 className="m-0 text-2xl font-bold tracking-tight text-fg-0">
-          Members & invites
-        </h1>
-      </header>
-      <MembersClient
-        workspaceId={workspaceId}
-        workspaceName={workspace.name}
-        currentUserId={user.id}
-        callerRole={callerRole}
-        members={memberRows}
-        invites={enrichedInvites}
-      />
-    </div>
+    <>
+      {seatLimit && (
+        <PlanLimitBanner
+          workspaceId={workspaceId}
+          resource="seats"
+          state={seatLimit.state}
+          used={seatLimit.used}
+          limit={seatLimit.limit}
+          planName={seatLimit.planName}
+          isOwner={seatLimit.isOwner}
+          owners={seatLimit.owners}
+        />
+      )}
+      <div className="mx-auto max-w-[960px] px-6 py-10">
+        <header className="mb-6">
+          <div className="mb-2 font-mono text-xs font-semibold uppercase tracking-widest text-accent">
+            Workspace ·
+            {' '}
+            {workspace.slug}
+          </div>
+          <h1 className="m-0 text-2xl font-bold tracking-tight text-fg-0">
+            Members & invites
+          </h1>
+        </header>
+        <MembersClient
+          workspaceId={workspaceId}
+          workspaceName={workspace.name}
+          currentUserId={user.id}
+          callerRole={callerRole}
+          members={memberRows}
+          invites={enrichedInvites}
+        />
+      </div>
+    </>
   );
+}
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+// A failed read shows no banner, never an error on the page.
+async function loadSeatLimitBanner(supabase: ServerClient, workspaceId: string) {
+  try {
+    const [effective, used] = await Promise.all([
+      loadEffectiveSeatPlan(supabase, workspaceId),
+      countSeats(supabase, workspaceId),
+    ]);
+    if (!effective) {
+      return null;
+    }
+    const view = planLimitView('seats', effective.plan, used, effective.limit);
+    if ((view.state !== 'warning' && view.state !== 'limit-reached') || view.limit === null) {
+      return null;
+    }
+    const ownership = await loadOwnership(supabase, workspaceId);
+    return { ...view, state: view.state, limit: view.limit, isOwner: ownership.isOwner, owners: ownership.owners };
+  }
+  catch {
+    return null;
+  }
 }
 
 interface InviteRow {
