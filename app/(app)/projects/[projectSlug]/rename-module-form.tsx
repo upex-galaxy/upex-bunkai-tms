@@ -51,6 +51,8 @@ function friendlyError(body: ApiErrorBody): string {
       return 'A module with this name already exists under the same parent.';
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return 'Changing a module requires the member role or higher.';
   }
   switch (body.error?.code) {
     case 'not_found':

@@ -42,7 +42,7 @@ registry.registerPath({
     200: { description: 'Tags set (or a no-op when unchanged). Returns the expanded Test, now carrying `tags`.', content: { 'application/json': { schema: z.object({ test: z.unknown() }) } } },
     400: { description: 'Malformed id, body, or X-If-Match (`bad_request`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope or not a workspace member with write access (`forbidden`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope or not a workspace member with write access (`forbidden`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Test not found / not visible — non-disclosing (`not_found`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'Version conflict (`conflict`, `details.reason: version_conflict`, with `current_version` + `current_tags`), or the Test is archived (`test_archived`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'A tag exceeds 50 chars, contains a comma, or more than 20 tags supplied (`validation_failed`, `details.reason: tags_invalid`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

@@ -44,6 +44,8 @@ function friendlyError(body: ApiErrorBody): string {
       return 'Add at least one acceptance criterion before marking the story ready to test.';
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return body.error?.message ?? 'Your role cannot change this story.';
     case 'already_archived':
       return 'That criterion was already removed.';
   }

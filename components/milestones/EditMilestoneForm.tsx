@@ -46,6 +46,8 @@ function friendlyError(body: ApiErrorBody): string {
       return 'Target date must be within the next 5 years.';
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return 'Editing milestones requires the member role or higher.';
     case 'not_found':
       return 'This milestone no longer exists.';
   }

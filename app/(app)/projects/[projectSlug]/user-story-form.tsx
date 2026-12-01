@@ -54,6 +54,8 @@ function friendlyError(body: ApiErrorBody): string {
       return 'Description must be at most 50 KB.';
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return 'Changing user stories requires the member role or higher.';
   }
   switch (body.error?.code) {
     case 'not_found':
