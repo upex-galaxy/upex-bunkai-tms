@@ -4,6 +4,7 @@ import type { ReportExecutor, ReportStatus } from '@lib/runs/report-constants';
 import type { ReportFilterState, ReportScope } from '@lib/runs/report-view';
 import type { LucideIcon } from 'lucide-react';
 import { BranchChip } from '@components/runs/CiContext';
+import { ExportRunsCsvButton } from '@components/runs/ExportRunsCsvButton';
 import { RunModeBadge } from '@components/runs/RunModeBadge';
 import { UploadCiResultsButton } from '@components/runs/UploadCiResultsButton';
 import { Button } from '@components/ui/button';
@@ -20,6 +21,7 @@ import {
   hasActiveReportFilters,
   REPORT_API_DOCS_HREF,
   REPORT_API_DOCS_LABEL,
+  reportFilterParams,
   reportScopeLabel,
   reportTableFootText,
   resolveReportEmptyStateCopy,
@@ -164,12 +166,7 @@ function formatRanAt(iso: string): string {
 
 function buildReportParams(filters: ReportFilterState, cursor: string | null): URLSearchParams {
   const params = new URLSearchParams({ limit: String(REPORT_PAGE_SIZE) });
-  if (filters.dateFrom !== null) { params.set('date_from', filters.dateFrom); }
-  if (filters.dateTo !== null) { params.set('date_to', filters.dateTo); }
-  if (filters.moduleId !== null) { params.set('module_id', filters.moduleId); }
-  for (const status of filters.status) { params.append('status', status); }
-  for (const executor of filters.executor) { params.append('executor', executor); }
-  if (filters.branch !== null) { params.set('branch', filters.branch); }
+  for (const [key, value] of reportFilterParams(filters)) { params.append(key, value); }
   if (cursor !== null) { params.set('cursor', cursor); }
   return params;
 }
@@ -305,6 +302,17 @@ export function ProjectRunsReportView({ projectId, modules, branchSuggestions = 
     const trimmed = raw.trim();
     const next = trimmed === '' ? null : trimmed;
     setFilters(prev => (prev.branch === next ? prev : { ...prev, branch: next }));
+  };
+
+  const filtersForExport = (): ReportFilterState => {
+    const trimmed = branchDraft.trim();
+    const branch = trimmed === '' ? null : trimmed;
+    if (filters.branch === branch) {
+      return filters;
+    }
+    const next = { ...filters, branch };
+    setFilters(next);
+    return next;
   };
 
   const onBranchInput = (raw: string) => {
@@ -584,6 +592,9 @@ export function ProjectRunsReportView({ projectId, modules, branchSuggestions = 
                 <UploadCiResultsButton onCreated={onUploaded} />
               </div>
             )}
+            <div className={hasActiveFilters || canUpload ? undefined : 'ml-auto'}>
+              <ExportRunsCsvButton projectId={projectId} resolveFilters={filtersForExport} />
+            </div>
           </div>
 
           {/* Totals — Passed/Failed straight from the API's `totals` object,
