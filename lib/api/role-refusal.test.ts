@@ -59,6 +59,11 @@ describe('BK-2842: a non-member still learns nothing', () => {
     expect(await refusal(throwIfMemberBelowWriteRole(rowDb(null, { message: 'boom' }).client, { table: 'atcs', id: 'atc-1' }, FORBIDDEN, ROLE))).toBeNull();
   });
 
+  test('the read throws: no throw, the old answer stands', async () => {
+    const broken = { from: () => { throw new Error('no table access'); } } as unknown as ReturnType<typeof rowDb>['client'];
+    expect(await refusal(throwIfMemberBelowWriteRole(broken, { table: 'atcs', id: 'atc-1' }, FORBIDDEN, ROLE))).toBeNull();
+  });
+
   test('not a workspace member, or the membership check fails: no throw', async () => {
     expect(await refusal(throwIfMemberBelowWriteRole(workspaceDb(false).client, { workspaceId: 'ws-1' }, FORBIDDEN, ROLE))).toBeNull();
     expect(await refusal(throwIfMemberBelowWriteRole(workspaceDb(null, { message: 'boom' }).client, { workspaceId: 'ws-1' }, FORBIDDEN, ROLE))).toBeNull();

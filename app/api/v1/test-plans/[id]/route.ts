@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { updateTestPlan } from '@lib/supabase/rpc';
 import { mapTestPlanRpcError } from '@lib/test-plans/errors';
 import { TestPlanUpdateBodySchema } from '@lib/test-plans/validation';
@@ -49,6 +50,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     goal: body.goal,
   });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'test_plans', id: testPlanId }, error, 'Editing test plans requires the member role or higher.');
     mapTestPlanRpcError(error);
   }
 

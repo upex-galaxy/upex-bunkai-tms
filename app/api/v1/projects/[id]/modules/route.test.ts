@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, mock, setDefault
 import { NextRequest } from 'next/server';
 
 void mock.module('server-only', () => ({}));
-const { GET } = await import('./route');
+const { GET, POST } = await import('./route');
 const { GET: LIST_STORIES } = await import('../../../modules/[id]/user-stories/route');
 const { GET: LIST_CRITERIA } = await import('../../../user-stories/[id]/acceptance-criteria/route');
 const { DELETE } = await import('../../../modules/[id]/route');
@@ -53,6 +53,7 @@ interface Seed {
   sweptAtcId: string
   writeToken: string
   viewerToken: string
+  viewerWriteToken: string
   tokenIds: string[]
 }
 
@@ -116,6 +117,7 @@ describeOrSkip('BK-601: include_archived on the Module, User Story and Acceptanc
 
     const write = await mintPat({ admin: db, userId, workspaceId: ws.id as string, name: `${PREFIX}-write`, scopes: ['atc:read', 'atc:write'] });
     const viewer = await mintPat({ admin: db, userId, workspaceId: viewerWs.id as string, name: `${PREFIX}-viewer`, scopes: ['atc:read'] });
+    const viewerWrite = await mintPat({ admin: db, userId, workspaceId: viewerWs.id as string, name: `${PREFIX}-viewer-write`, scopes: ['atc:read', 'atc:write'] });
 
     const archiveResponse = await DELETE(new NextRequest(`https://app.test/api/v1/modules/${archived.id as string}`, {
       method: 'DELETE',
@@ -140,7 +142,8 @@ describeOrSkip('BK-601: include_archived on the Module, User Story and Acceptanc
       sweptAtcId: atc.id as string,
       writeToken: write.token,
       viewerToken: viewer.token,
-      tokenIds: [write.id, viewer.id],
+      viewerWriteToken: viewerWrite.token,
+      tokenIds: [write.id, viewer.id, viewerWrite.id],
     };
   });
 
@@ -215,6 +218,20 @@ describeOrSkip('BK-601: include_archived on the Module, User Story and Acceptanc
       const response = await GET(get(`projects/${s.foreignProjectId}/modules${query}`, s.writeToken));
       expect(response.status).toBe(404);
     }
+  });
+
+  it('refuses a create by its role to a Viewer, and as not_a_member to an outsider (BK-2842)', async () => {
+    const s = need();
+    const create = async (projectId: string, token: string) => {
+      const response = await POST(new NextRequest(`https://app.test/api/v1/projects/${projectId}/modules`, {
+        method: 'POST',
+        headers: { 'authorization': `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ name: `${PREFIX} refused` }),
+      }));
+      return { status: response.status, reason: (await response.json() as { error?: { details?: { reason?: string } } }).error?.details?.reason };
+    };
+    expect(await create(s.viewerProjectId, s.viewerWriteToken)).toEqual({ status: 403, reason: 'forbidden_role' });
+    expect(await create(s.foreignProjectId, s.writeToken)).toEqual({ status: 403, reason: 'not_a_member' });
   });
 
   it('carries the flag on the User Story and Acceptance Criterion listings', async () => {

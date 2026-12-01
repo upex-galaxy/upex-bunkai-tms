@@ -1,8 +1,11 @@
 import type { BugCreateBody } from '@lib/bugs/validation';
+import type { Database } from '@lib/types/supabase';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { runIdempotentCreate } from '@lib/api/idempotent-create';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { mapBugRpcError } from '@lib/bugs/errors';
 import { decodeBugsCursor } from '@lib/bugs/list-cursor';
 import { parseBugsListParams } from '@lib/bugs/list-query';
@@ -89,8 +92,9 @@ interface RunAtcRow { run_id: string }
 
 async function createBugFromBody(
   body: BugCreateBody,
-  actorUserId: string,
+  caller: { actorUserId: string, db: SupabaseClient<Database> },
 ): Promise<{ bug: unknown }> {
+  const { actorUserId } = caller;
   const supabase = createAdminClient();
 
   let projectId: string;
@@ -203,6 +207,7 @@ async function createBugFromBody(
     evidenceOrder: body.evidence_order ?? null,
   });
   if (error) {
+    await throwIfMemberBelowWriteRole(caller.db, { table: 'projects', id: projectId }, error, 'Filing a defect requires the member role or higher.');
     mapBugRpcError(error);
   }
 
@@ -210,7 +215,7 @@ async function createBugFromBody(
 }
 
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
@@ -222,7 +227,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     userId: principal.userId,
     endpoint: 'POST /api/v1/bugs',
     payload: body,
-    execute: async () => createBugFromBody(body, principal.userId),
+    execute: async () => createBugFromBody(body, { actorUserId: principal.userId, db }),
   });
 }, { auth: 'required', requires: ['atc:write'] });
 

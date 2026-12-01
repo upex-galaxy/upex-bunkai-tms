@@ -24,7 +24,7 @@ export async function throwIfMemberBelowWriteRole(
   if (!isWriteRefusal(error)) {
     return;
   }
-  if (await callerIsMember(db, scope)) {
+  if (await callerIsMember(db, scope).catch(() => false)) {
     throw forbiddenRole(roleMessage);
   }
 }

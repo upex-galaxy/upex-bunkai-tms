@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { mapBugRpcError } from '@lib/bugs/errors';
 import { assertBugTokenWorkspace } from '@lib/bugs/token-workspace';
 import { BugStatusTransitionBodySchema } from '@lib/bugs/validation';
@@ -38,6 +39,7 @@ export async function performBugStatusTransition(
 ) {
   const { data, error } = await transitionBugStatus(db, args);
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'bugs', id: args.bugId }, error, 'Changing a defect\'s status requires the member role or higher.');
     // Review fix — 45310's message must NAME the actual next valid stage,
     // which the RPC error itself doesn't carry. One extra read of the bug's
     // OWN current status (unchanged, since the RPC aborted before writing),

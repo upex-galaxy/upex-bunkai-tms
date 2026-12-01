@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { mapMilestoneRpcError } from '@lib/milestones/errors';
 import { assertTargetDateBounds, MilestoneUpdateBodySchema } from '@lib/milestones/validation';
 import { updateMilestone } from '@lib/supabase/rpc';
@@ -61,6 +62,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     description: body.description,
   });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'milestones', id: milestoneId }, error, 'Editing milestones requires the member role or higher.');
     mapMilestoneRpcError(error);
   }
 

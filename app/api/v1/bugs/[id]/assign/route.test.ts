@@ -118,6 +118,20 @@ describe('performBugAssign', () => {
     }
   });
 
+  it('a Viewer who can read the bug gets 403 forbidden_role (BK-2842)', async () => {
+    const db = {
+      rpc: async () => ({ data: null, error: { code: '42501', message: 'forbidden' } }),
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: BUG_ID }, error: null }) }) }) }),
+    } as unknown as SupabaseClient<Database>;
+    try {
+      await performBugAssign(db, { bugId: BUG_ID, assigneeUserId: ASSIGNEE_ID });
+      throw new Error('expected an ApiError but none was thrown');
+    }
+    catch (err) {
+      expect((err as InstanceType<typeof ApiError>).details).toEqual({ reason: 'forbidden_role' });
+    }
+  });
+
   it('caller-view-only (42501) maps to 403 forbidden', async () => {
     const db = fakeRpcDb({ data: null, error: { code: '42501', message: 'forbidden' } });
     await expectApiError(
