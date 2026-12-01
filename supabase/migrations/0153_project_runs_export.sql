@@ -15,9 +15,10 @@
 -- snapshot of the calling query. A Run created or finished while the export
 -- runs is not mixed into the file.
 --
--- Bounded work: at most p_max_rows + 1 rows are read. When the probe row is
--- present the answer carries `over_limit = true` and no items, so an oversized
--- set never leaves the database and the caller refuses it whole.
+-- Bounded work: p_max_rows is clamped to 0..5000 and at most p_max_rows + 1
+-- rows are read, whoever calls the function. When the probe row is present the
+-- answer carries `over_limit = true` and no items, so an oversized set never
+-- leaves the database and the caller refuses it whole.
 --
 -- RPC AUTHORIZATION (ADR-0012, rpc-authorization.md section 4, the six answers):
 --   1. SECURITY INVOKER, like bunkai_list_workspace_runs (0127) and
@@ -66,7 +67,7 @@ begin
     raise exception 'project_not_found' using errcode = 'P0002';
   end if;
 
-  v_max_rows := greatest(coalesce(p_max_rows, 5000), 0);
+  v_max_rows := least(greatest(coalesce(p_max_rows, 5000), 0), 5000);
 
   with filtered as (
     select r.id, r.test_title, r.module_id, r.environment_id, r.executor_mode,
