@@ -810,6 +810,30 @@ export async function reportProjectRuns(supabase: Client, args: ReportProjectRun
   });
 }
 
+export interface ExportProjectRunsArgs {
+  projectId: string
+  dateFrom?: string | null
+  dateTo?: string | null
+  moduleId?: string | null
+  status?: string[] | null
+  executorMode?: string[] | null
+  branch?: string | null
+  maxRows: number
+}
+
+export async function exportProjectRuns(supabase: Client, args: ExportProjectRunsArgs) {
+  return supabase.rpc('bunkai_export_project_runs', {
+    p_project_id: args.projectId,
+    p_date_from: args.dateFrom ?? undefined,
+    p_date_to: args.dateTo ?? undefined,
+    p_module_id: args.moduleId ?? undefined,
+    p_status: args.status ?? undefined,
+    p_executor_mode: args.executorMode ?? undefined,
+    p_branch: args.branch ?? undefined,
+    p_max_rows: args.maxRows,
+  });
+}
+
 export async function listProjectBranches(supabase: Client, projectId: string) {
   return supabase.rpc('bunkai_list_project_branches', { p_project_id: projectId });
 }
