@@ -5,6 +5,8 @@ import { ATC_LAYERS, ATC_PRIORITIES, ATC_TECHNIQUES, ATC_TITLE_MIN } from '@lib/
 // BK-18 — map a bunkai_create_atc / bunkai_update_atc / bunkai_get_atc RPC error
 // (Postgres SQLSTATE) to the canonical API envelope. The RPCs raise custom
 // 45xxx codes for the domain rules; 42501/P0002/23505 are standard SQLSTATEs.
+export const ATC_WRITE_ROLE_MESSAGE = 'Changing ATCs requires the member role or higher.';
+
 export function mapAtcRpcError(error: { code?: string, message: string }): never {
   throwIfProjectReadOnly(error);
   switch (error.code) {

@@ -1,12 +1,13 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { withLatestResults } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
 import { getTestExpanded, setTestTags } from '@lib/supabase/rpc';
 import { readChainLatestResults } from '@lib/tests/chain-latest-results';
-import { mapTestTagsError } from '@lib/tests/errors';
+import { mapTestTagsError, TEST_WRITE_ROLE_MESSAGE } from '@lib/tests/errors';
 import { TestTagsBodySchema } from '@lib/tests/validation';
 
 // PUT /api/v1/tests/{id}/tags — replace the WHOLE tag set on a Test (BK-33).
@@ -30,7 +31,7 @@ export const PUT = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Test id must be a UUID.');
   }
 
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   const raw = (await request.text()).trim();
   let parsed: unknown;
@@ -75,6 +76,7 @@ export const PUT = withApiHandler(async (request: NextRequest, ctx) => {
         },
       });
     }
+    await throwIfMemberBelowWriteRole(db, { table: 'tests', id: testId }, error, TEST_WRITE_ROLE_MESSAGE);
     mapTestTagsError(error);
   }
 

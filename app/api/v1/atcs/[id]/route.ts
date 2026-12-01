@@ -2,7 +2,8 @@ import type { LatestResults } from '@lib/atcs/latest-run-result';
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
-import { mapAtcRpcError } from '@lib/atcs/errors';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { parseAtcExpand } from '@lib/atcs/expand';
 import { fetchLatestResults, latestResultOf, withAtcLatestResult, withLatestResult } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
@@ -122,7 +123,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'ATC id must be a UUID.');
   }
 
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   const raw = (await request.text()).trim();
   const supabase = createAdminClient();
@@ -132,6 +133,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   if (raw === '' || raw === '{}') {
     const { data, error } = await getAtc(supabase, { actorUserId: principal.userId, atcId });
     if (error) {
+      await throwIfMemberBelowWriteRole(db, { table: 'atcs', id: atcId }, error, ATC_WRITE_ROLE_MESSAGE);
       mapAtcRpcError(error);
     }
     return jsonResponse(
@@ -150,6 +152,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   if (parsed !== null && typeof parsed === 'object' && Object.keys(parsed).length === 0) {
     const { data, error } = await getAtc(supabase, { actorUserId: principal.userId, atcId });
     if (error) {
+      await throwIfMemberBelowWriteRole(db, { table: 'atcs', id: atcId }, error, ATC_WRITE_ROLE_MESSAGE);
       mapAtcRpcError(error);
     }
     return jsonResponse(
@@ -193,6 +196,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     acIds: body.acceptance_criterion_ids,
   });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'atcs', id: atcId }, error, ATC_WRITE_ROLE_MESSAGE);
     mapAtcRpcError(error);
   }
 
@@ -235,9 +239,10 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
   if (!isUuid(atcId)) {
     throw new ApiError('bad_request', 'ATC id must be a UUID.');
   }
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
   const { error } = await archiveAtc(createAdminClient(), { actorUserId: principal.userId, atcId });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'atcs', id: atcId }, error, ATC_WRITE_ROLE_MESSAGE);
     mapAtcRpcError(error);
   }
   return new Response(null, { status: 204 });

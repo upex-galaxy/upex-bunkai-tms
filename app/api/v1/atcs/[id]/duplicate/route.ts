@@ -1,7 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
-import { mapAtcRpcError } from '@lib/atcs/errors';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { AtcDuplicateBodySchema } from '@lib/atcs/validation';
 import { createAdminClient } from '@lib/supabase/admin';
 import { duplicateAtc } from '@lib/supabase/rpc';
@@ -20,7 +21,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'ATC id must be a UUID.');
   }
 
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   // Body is optional: an empty body duplicates with the default `(copy)` title.
   const raw = (await request.text()).trim();
@@ -43,6 +44,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     title: title?.trim(),
   });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'atcs', id: sourceAtcId }, error, ATC_WRITE_ROLE_MESSAGE);
     mapAtcRpcError(error);
   }
 

@@ -4,6 +4,8 @@ import { throwIfProjectReadOnly } from '@lib/api/project-read-only';
 // BK-27 / BK-32 — map a bunkai_create_test / bunkai_get_test_expanded RPC error
 // (Postgres SQLSTATE) to the canonical API envelope. The RPC raises custom
 // 45xxx codes for the domain rules; 42501/P0002 are standard SQLSTATEs.
+export const TEST_WRITE_ROLE_MESSAGE = 'Changing tests requires the member role or higher.';
+
 export function mapTestRpcError(error: { code?: string, message: string }): never {
   throwIfProjectReadOnly(error);
   switch (error.code) {

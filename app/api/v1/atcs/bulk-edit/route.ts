@@ -1,8 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { AtcBulkEditBodySchema } from '@lib/atcs/bulk-edit-validation';
-import { mapAtcRpcError } from '@lib/atcs/errors';
+import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { createAdminClient } from '@lib/supabase/admin';
 import { bulkEditAtcs } from '@lib/supabase/rpc';
 
@@ -19,7 +20,7 @@ import { bulkEditAtcs } from '@lib/supabase/rpc';
 // `atc.updated` event with the distinct chaining Test ids, exactly like a single
 // edit. Auth: Bearer `atc:write` (or cookie).
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   let parsed: unknown;
   try {
@@ -39,6 +40,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     dryRun: body.dry_run,
   });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'projects', id: body.project_id }, error, ATC_WRITE_ROLE_MESSAGE);
     mapAtcRpcError(error);
   }
   return jsonResponse(data, { status: 200, headers: { 'Cache-Control': 'private, no-store' } });

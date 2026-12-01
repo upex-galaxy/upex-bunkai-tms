@@ -2,10 +2,11 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { beginIdempotentRequest, discardIdempotencyResult, recordIdempotencyResult } from '@lib/api/idempotency';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { createAdminClient } from '@lib/supabase/admin';
 import { createTest, filterTestsByTag } from '@lib/supabase/rpc';
-import { mapTestFilterError, mapTestRpcError } from '@lib/tests/errors';
+import { mapTestFilterError, mapTestRpcError, TEST_WRITE_ROLE_MESSAGE } from '@lib/tests/errors';
 import { decodeTestTagFilterCursor, encodeTestTagFilterCursor, parseTestTagFilterParams } from '@lib/tests/tag-filter-validation';
 import { TEST_TITLE_MAX, TestCreateBodySchema, testTitleFault } from '@lib/tests/validation';
 import { resolveActiveWorkspaceId } from '@lib/workspaces/active';
@@ -126,6 +127,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
       atcIds: body.atc_ids,
     });
     if (error) {
+      await throwIfMemberBelowWriteRole(db, { workspaceId }, error, TEST_WRITE_ROLE_MESSAGE);
       mapTestRpcError(error);
     }
     responseBody = { test: data };
