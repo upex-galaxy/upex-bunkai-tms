@@ -17,7 +17,7 @@ registry.registerPath({
     204: { description: 'Discarded.' },
     400: { description: 'Malformed ids (`bad_request`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope, or no longer a writer (`forbidden`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope, or no longer a writer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Upload not found under this Project, or not the caller\'s (non-disclosing).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'A filed defect already holds this image (`conflict`, reason `evidence_frozen`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },

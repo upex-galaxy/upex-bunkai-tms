@@ -67,7 +67,7 @@ registry.registerPath({
     201: { description: 'Pending upload created. PUT the bytes to `upload`, then commit.', content: { 'application/json': { schema: z.object({ attachment: BugEvidenceUploadSchema, upload: UploadTargetSchema }) } } },
     400: { description: 'Malformed id, malformed JSON, or missing/invalid Idempotency-Key (`bad_request`, `idempotency_key_required`, `idempotency_key_invalid`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope, or a viewer (`forbidden`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope, or a viewer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Project not found, or in a Workspace the caller is not a member of (non-disclosing).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'The Idempotency-Key was reused with a different payload or is still in flight (`conflict`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     413: { description: 'The file is larger than 10 MiB (`file_too_large`). Copy: "Images must be 10 MiB or smaller."', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

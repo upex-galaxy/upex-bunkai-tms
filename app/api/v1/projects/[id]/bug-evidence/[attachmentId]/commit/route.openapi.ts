@@ -18,7 +18,7 @@ registry.registerPath({
     200: { description: 'Committed.', content: { 'application/json': { schema: z.object({ attachment: BugEvidenceUploadSchema }) } } },
     400: { description: 'Malformed ids (`bad_request`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope, or no longer a writer (`forbidden`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope, or no longer a writer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Upload not found under this Project, or not the caller\'s (non-disclosing).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'The bytes have not arrived yet (`conflict`, reason `upload_missing`), or the 3 hour window lapsed (reason `pending_expired`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     413: { description: 'What arrived is larger than 10 MiB (`file_too_large`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

@@ -19,7 +19,7 @@ registry.registerPath({
     200: { description: 'Committed (or already committed).', content: { 'application/json': { schema: z.object({ attachment: RunStepAttachmentSchema }) } } },
     400: { description: 'Malformed ids (`bad_request`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing run:execute scope, or no longer a member with write access (`forbidden`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing run:execute scope, or no longer a member with write access (`forbidden`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Attachment not found, or not yours (non-disclosing).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'The Run is already closed (`conflict`, reason `run_not_open`), the upload window lapsed (reason `pending_expired`), or the file was never uploaded (reason `upload_missing`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     413: { description: 'The uploaded object is larger than 10 MiB (`file_too_large`). The attachment is discarded.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

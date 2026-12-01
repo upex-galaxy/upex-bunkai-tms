@@ -15352,7 +15352,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or a viewer (`forbidden`).",
+            "description": "Missing atc:write scope, or a viewer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15496,7 +15496,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or no longer a writer (`forbidden`).",
+            "description": "Missing atc:write scope, or no longer a writer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15617,7 +15617,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or no longer a writer (`forbidden`).",
+            "description": "Missing atc:write scope, or no longer a writer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18245,7 +18245,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope, or a viewer (`forbidden`).",
+            "description": "Missing run:execute scope, or a viewer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18870,7 +18870,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope, or no longer a member with write access (`forbidden`).",
+            "description": "Missing run:execute scope, or no longer a member with write access (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19098,7 +19098,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope, a viewer, or somebody else's attachment (`forbidden`, reason `not_uploader`).",
+            "description": "Missing run:execute scope, a viewer, or somebody else's attachment (`forbidden`, reason `not_uploader`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {

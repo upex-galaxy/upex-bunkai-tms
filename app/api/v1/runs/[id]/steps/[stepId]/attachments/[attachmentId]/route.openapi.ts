@@ -18,7 +18,7 @@ registry.registerPath({
     204: { description: 'Removed.' },
     400: { description: 'Malformed ids (`bad_request`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing run:execute scope, a viewer, or somebody else\'s attachment (`forbidden`, reason `not_uploader`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing run:execute scope, a viewer, or somebody else\'s attachment (`forbidden`, reason `not_uploader`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Attachment not found under these ids, or in a workspace the caller is not a member of (non-disclosing).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'The Run is already closed (`conflict`, reason `run_not_open`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
