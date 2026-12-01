@@ -12,28 +12,26 @@ const hasEnv = Boolean(url && anonKey && serviceKey && qaEmail && qaPassword);
 const describeOrSkip = hasEnv ? describe : describe.skip;
 
 const RPC = 'bunkai_export_project_runs';
-const PREFIX = `bk2717-export-isolation-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const SUFFIX = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const PREFIX = `bk2717-export-isolation-${SUFFIX}`;
 const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
+const TIE = '2001-01-01T12:00:00.000Z';
+const LATE = '2001-01-02T23:59:59.000Z';
 
-interface ExportItem { id: string, test_title: string, branch: string | null, module_name: string | null, environment_name: string | null, status: string, started_at: string }
+interface ExportItem { id: string, environment_name: string | null }
 interface ExportPayload { project_slug: string, over_limit: boolean, items: ExportItem[] | null }
 
 interface Fixture {
   projectAId: string
-  projectBId: string
-  testId: string
-  runAIds: string[]
+  projectASlug: string
+  expectedAIds: string[]
+  lateAId: string
+  seededBIds: string[]
   foreignProjectId: string | null
 }
 
-interface Cleanup {
-  membership: { workspaceId: string, userId: string } | null
-  projectIds: string[]
-  testId: string | null
-}
-
+const cleanup: { environmentIds: string[], testId: string | null } = { environmentIds: [], testId: null };
 let fixture: Fixture | null = null;
-const cleanup: Cleanup = { membership: null, projectIds: [], testId: null };
 let skipReason: string | null = null;
 let user: SupabaseClient | null = null;
 
@@ -71,41 +69,26 @@ describeOrSkip('BK-2717 bunkai_export_project_runs isolation', () => {
     if (membershipsError) { throw membershipsError; }
     const memberOf = new Set((memberships ?? []).map(m => m.workspace_id as string));
 
-    const { data: projects, error: projectsError } = await db.from('projects').select('id, workspace_id');
+    const { data: projects, error: projectsError } = await db.from('projects').select('id, slug, workspace_id');
     if (projectsError) { throw projectsError; }
-    const allProjects = (projects ?? []) as { id: string, workspace_id: string }[];
-    let workspaceId = [...memberOf][0];
+    const allProjects = (projects ?? []) as { id: string, slug: string, workspace_id: string }[];
+    const workspaceId = [...memberOf].find(w => allProjects.filter(p => p.workspace_id === w).length >= 2);
     if (!workspaceId) {
-      workspaceId = allProjects[0]?.workspace_id;
-      if (!workspaceId) {
-        skipReason = 'no workspace to seed into.';
-        return;
-      }
-      const { error: grantError } = await db
-        .from('workspace_members')
-        .insert({ workspace_id: workspaceId, user_id: userId, role: 'viewer', status: 'active' });
-      if (grantError) { throw grantError; }
-      cleanup.membership = { workspaceId, userId };
+      skipReason = 'the QA identity needs a workspace with two Projects (seed state).';
+      return;
     }
-    const foreignProjectId = allProjects.find(p => p.workspace_id !== workspaceId && !memberOf.has(p.workspace_id))?.id ?? null;
-
-    const { data: seeded, error: seedError } = await db
-      .from('projects')
-      .insert([
-        { workspace_id: workspaceId, slug: `${PREFIX}-a`, name: `${PREFIX} A` },
-        { workspace_id: workspaceId, slug: `${PREFIX}-b`, name: `${PREFIX} B` },
-      ])
-      .select('id, slug');
-    if (seedError) { throw seedError; }
-    cleanup.projectIds = seeded.map(p => p.id as string);
-    const projectAId = seeded.find(p => (p.slug as string).endsWith('-a'))!.id as string;
-    const projectBId = seeded.find(p => (p.slug as string).endsWith('-b'))!.id as string;
+    const [projectA, projectB] = allProjects.filter(p => p.workspace_id === workspaceId);
+    const foreignProjectId = allProjects.find(p => !memberOf.has(p.workspace_id))?.id ?? null;
 
     const { data: envs, error: envError } = await db
       .from('project_environments')
-      .insert([{ project_id: projectAId, name: 'Staging' }, { project_id: projectBId, name: 'Staging' }])
+      .insert([
+        { project_id: projectA.id, name: `bk2717-${SUFFIX}` },
+        { project_id: projectB.id, name: `bk2717-${SUFFIX}` },
+      ])
       .select('id, project_id');
     if (envError) { throw envError; }
+    cleanup.environmentIds = envs.map(e => e.id as string);
     const envOf = (projectId: string) => envs.find(e => e.project_id === projectId)!.id as string;
 
     const { data: test, error: testError } = await db
@@ -116,8 +99,7 @@ describeOrSkip('BK-2717 bunkai_export_project_runs isolation', () => {
     if (testError) { throw testError; }
     cleanup.testId = test.id as string;
 
-    const tie = '2026-06-01T12:00:00.000Z';
-    const run = (projectId: string, i: number, startedAt: string) => ({
+    const run = (projectId: string, tag: string, startedAt: string) => ({
       workspace_id: workspaceId,
       project_id: projectId,
       test_id: test.id as string,
@@ -125,26 +107,36 @@ describeOrSkip('BK-2717 bunkai_export_project_runs isolation', () => {
       test_title: `${PREFIX} test`,
       status: 'passed',
       executor_mode: 'human',
-      start_token: `${PREFIX}-${projectId === projectAId ? 'a' : 'b'}-${i}`,
+      start_token: `${PREFIX}-${tag}`,
       started_at: startedAt,
-      finished_at: '2026-06-01T12:05:00.000Z',
+      finished_at: LATE,
     });
     const { data: runs, error: runsError } = await db
       .from('runs')
       .insert([
-        run(projectAId, 0, tie),
-        run(projectAId, 1, tie),
-        run(projectAId, 2, '2026-05-31T23:59:59.000Z'),
-        run(projectBId, 0, tie),
+        run(projectA.id, 'a0', TIE),
+        run(projectA.id, 'a1', TIE),
+        run(projectA.id, 'a2', LATE),
+        run(projectB.id, 'b0', TIE),
       ])
-      .select('id, project_id');
+      .select('id, project_id, start_token');
     if (runsError) { throw runsError; }
 
+    const { data: aRuns, error: aRunsError } = await db
+      .from('runs')
+      .select('id')
+      .eq('project_id', projectA.id)
+      .order('started_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(5001);
+    if (aRunsError) { throw aRunsError; }
+
     fixture = {
-      projectAId,
-      projectBId,
-      testId: test.id as string,
-      runAIds: runs.filter(r => r.project_id === projectAId).map(r => r.id as string),
+      projectAId: projectA.id,
+      projectASlug: projectA.slug,
+      expectedAIds: aRuns.map(r => r.id as string),
+      lateAId: runs.find(r => r.start_token === `${PREFIX}-a2`)!.id as string,
+      seededBIds: runs.filter(r => r.project_id === projectB.id).map(r => r.id as string),
       foreignProjectId,
     };
   });
@@ -153,48 +145,55 @@ describeOrSkip('BK-2717 bunkai_export_project_runs isolation', () => {
     await user?.auth.signOut();
     const db = service();
     await db.from('runs').delete().like('start_token', `${PREFIX}%`);
-    if (cleanup.projectIds.length > 0) {
-      await db.from('projects').delete().in('id', cleanup.projectIds);
-    }
     if (cleanup.testId !== null) {
       await db.from('tests').delete().eq('id', cleanup.testId);
     }
-    if (cleanup.membership !== null) {
-      await db.from('workspace_members').delete().eq('workspace_id', cleanup.membership.workspaceId).eq('user_id', cleanup.membership.userId);
+    if (cleanup.environmentIds.length > 0) {
+      await db.from('project_environments').delete().in('id', cleanup.environmentIds);
     }
   });
 
-  it('returns only the target Project\'s Runs, newest first with id desc on ties', async () => {
-    if (!fixture || !user) { return warn(); }
+  it('returns exactly the target Project\'s Runs in report order, never a sibling Project\'s', async () => {
+    if (!fixture || !user || fixture.expectedAIds.length > 5000) { return warn(); }
     const { data, error } = await user.rpc(RPC, { p_project_id: fixture.projectAId });
     expect(error).toBeNull();
     const payload = data as ExportPayload;
     expect(payload.over_limit).toBe(false);
-    expect(payload.project_slug).toBe(`${PREFIX}-a`);
+    expect(payload.project_slug).toBe(fixture.projectASlug);
     const ids = payload.items!.map(i => i.id);
-    expect(new Set(ids)).toEqual(new Set(fixture.runAIds));
-    const tied = ids.slice(0, 2);
-    expect(tied).toEqual([...tied].sort().reverse());
-    expect(payload.items![2].started_at.startsWith('2026-05-31')).toBe(true);
-    expect(payload.items![0].environment_name).toBe('Staging');
+    expect(ids).toEqual(fixture.expectedAIds);
+    for (const id of fixture.seededBIds) {
+      expect(ids).not.toContain(id);
+    }
+  });
+
+  it('orders start-time ties by Run id, newest first', async () => {
+    if (!fixture || !user) { return warn(); }
+    const { data } = await user.rpc(RPC, { p_project_id: fixture.projectAId, p_date_from: '2001-01-01', p_date_to: '2001-01-01' });
+    const ids = (data as ExportPayload).items!.map(i => i.id);
+    expect(ids).toHaveLength(2);
+    expect(ids).toEqual([...ids].sort().reverse());
   });
 
   it('applies the UTC calendar-day bounds inclusively', async () => {
     if (!fixture || !user) { return warn(); }
-    const { data } = await user.rpc(RPC, { p_project_id: fixture.projectAId, p_date_from: '2026-05-31', p_date_to: '2026-05-31' });
-    expect((data as ExportPayload).items!.map(i => i.id)).toHaveLength(1);
+    const { data } = await user.rpc(RPC, { p_project_id: fixture.projectAId, p_date_from: '2001-01-02', p_date_to: '2001-01-02' });
+    const items = (data as ExportPayload).items!;
+    expect(items.map(i => i.id)).toEqual([fixture.lateAId]);
+    expect(items[0].environment_name).toBe(`bk2717-${SUFFIX}`);
   });
 
-  it('refuses the whole set above p_max_rows and returns no items', async () => {
-    if (!fixture || !user) { return warn(); }
-    const over = await user.rpc(RPC, { p_project_id: fixture.projectAId, p_max_rows: 2 });
+  it('refuses the whole set above p_max_rows and caps any larger value at 5,000', async () => {
+    if (!fixture || !user || fixture.expectedAIds.length > 5000) { return warn(); }
+    const total = fixture.expectedAIds.length;
+    const over = await user.rpc(RPC, { p_project_id: fixture.projectAId, p_max_rows: total - 1 });
     expect((over.data as ExportPayload).over_limit).toBe(true);
     expect((over.data as ExportPayload).items).toBeNull();
-    const exact = await user.rpc(RPC, { p_project_id: fixture.projectAId, p_max_rows: 3 });
-    expect((exact.data as ExportPayload).items).toHaveLength(3);
+    const exact = await user.rpc(RPC, { p_project_id: fixture.projectAId, p_max_rows: total });
+    expect((exact.data as ExportPayload).items).toHaveLength(total);
     const huge = await user.rpc(RPC, { p_project_id: fixture.projectAId, p_max_rows: 2147483647 });
     expect(huge.error).toBeNull();
-    expect((huge.data as ExportPayload).items).toHaveLength(3);
+    expect((huge.data as ExportPayload).items).toHaveLength(total);
   });
 
   it('answers the same P0002 for a missing and an invisible Project', async () => {
