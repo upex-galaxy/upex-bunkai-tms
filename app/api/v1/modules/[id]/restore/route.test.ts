@@ -173,7 +173,7 @@ describeOrSkip('BK-601: POST /api/v1/modules/{id}/restore', () => {
     const response = await POST(call('POST', `${s.viewerModuleId}/restore`, s.viewerToken));
     expect(response.status).toBe(403);
     const body = await response.json() as { error: { details: { reason: string } } };
-    expect(body.error.details.reason).toBe('not_a_member');
+    expect(body.error.details.reason).toBe('forbidden_role');
     const row = must(await service().from('modules').select('archived_at').eq('id', s.viewerModuleId).single(), 'viewer module read');
     expect(row.archived_at).not.toBeNull();
   });

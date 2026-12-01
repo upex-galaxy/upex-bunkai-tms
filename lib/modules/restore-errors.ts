@@ -1,4 +1,5 @@
 import { ApiError } from '@lib/api/error-envelope';
+import { forbiddenRole } from '@lib/api/role-refusal';
 
 // BK-601 — what POST /api/v1/modules/{id}/restore answers for each failure of
 // bunkai_restore_module_subtree (migration 0117). A refusal is a 409 with
@@ -47,9 +48,7 @@ export function restoreErrorFrom(error: RpcError): ApiError {
   const detail = detailOf(error);
   switch (error.code) {
     case '42501':
-      return new ApiError('forbidden', 'You must be a member of this project to restore a module.', {
-        details: { reason: 'not_a_member' },
-      });
+      return forbiddenRole('Restoring a module requires the member role or higher.');
     case 'P0002':
       return new ApiError('not_found', 'Module not found.');
     case '45004': {

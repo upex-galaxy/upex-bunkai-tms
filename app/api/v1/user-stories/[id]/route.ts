@@ -3,7 +3,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { byteLength } from '@lib/markdown/format';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
-import { mapStoryWriteError, titleMessage } from '@lib/user-stories/errors';
+import { mapStoryWriteError, storyForbiddenRole, titleMessage, zeroRowStoryUpdateError } from '@lib/user-stories/errors';
 import { jiraKeyError, MAX_STORY_DESCRIPTION_BYTES, normalizeJiraKey, storyTitleError } from '@lib/user-stories/validation';
 import { z } from 'zod';
 
@@ -146,11 +146,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
       mapStoryWriteError(error);
     }
     if (!data) {
-      // The row exists (we read it) but the RLS-scoped update touched no rows ->
-      // the caller is a viewer / non-member.
-      throw new ApiError('forbidden', 'You must be a member of this project.', {
-        details: { reason: 'not_a_member' },
-      });
+      throw await zeroRowStoryUpdateError(db, storyId);
     }
     resultRow = data;
   }
@@ -166,9 +162,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     });
     if (error) {
       if (error.code === '42501') {
-        throw new ApiError('forbidden', 'You must be a member of this project.', {
-          details: { reason: 'not_a_member' },
-        });
+        throw storyForbiddenRole();
       }
       if (error.code === 'P0002') {
         throw new ApiError('not_found', 'Story not found.');
@@ -229,9 +223,7 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
   const { data, error } = await db.rpc('bunkai_archive_user_story', { p_story_id: storyId });
   if (error) {
     if (error.code === '42501') {
-      throw new ApiError('forbidden', 'You must be a member of this project.', {
-        details: { reason: 'not_a_member' },
-      });
+      throw storyForbiddenRole();
     }
     if (error.code === 'P0002') {
       throw new ApiError('not_found', 'Story not found.');

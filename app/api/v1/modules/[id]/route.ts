@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { forbiddenRole } from '@lib/api/role-refusal';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
 import { moduleNameError } from '@lib/modules/path';
 import { modulePatchShapeError, stripHtmlTags } from '@lib/modules/validation';
@@ -203,16 +204,15 @@ async function assertActiveModule(
   }
 }
 
-// Maps a Postgres/PostgREST error from an rpc() call to the house envelope. The
-// SECURITY DEFINER functions raise 42501 for a viewer and P0002 for a missing
+// Maps a Postgres/PostgREST error from an rpc() call to the house envelope. Every
+// caller reads the module through RLS first (404 to a non-member), so the 42501
+// the SECURITY DEFINER functions raise means a viewer; P0002 is a missing
 // module; a sibling/destination slug collision trips unique(project_id, path) →
 // 23505; the move function raises 45001/45002/45003 (with the reason as the
 // message) for cycle / depth / invalid-parent.
 function mapRpcError(error: { code?: string, message: string }): never {
   if (error.code === '42501') {
-    throw new ApiError('forbidden', 'You must be a member of this project to edit a module.', {
-      details: { reason: 'not_a_member' },
-    });
+    throw forbiddenRole('Changing a module requires the member role or higher.');
   }
   if (error.code === '23505') {
     throw new ApiError('conflict', 'A module with this name already exists under the same parent.', {
