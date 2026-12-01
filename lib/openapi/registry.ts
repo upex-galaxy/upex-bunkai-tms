@@ -48,6 +48,7 @@ const ApiErrorCodeSchema = z
     'no_executable_steps',
     'environment_invalid',
     'test_outside_plan_project',
+    'export_too_large',
     'file_too_large',
     'unsupported_media_type',
     'attachment_limit_exceeded',

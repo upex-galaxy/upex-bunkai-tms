@@ -77,6 +77,8 @@ export const API_ERROR_CODES = {
   // module_outside_project_subtree above.
   TEST_OUTSIDE_PLAN_PROJECT: 'test_outside_plan_project',
 
+  EXPORT_TOO_LARGE: 'export_too_large',
+
   // Run evidence uploads (BK-593) - route-level refusals that carry their own status:
   // 413 above the per-file limit, 415 outside PNG/JPEG/WebP, 422 when a step or Run quota
   // is full, 503 when Storage cannot be reached (safe to retry).
@@ -127,6 +129,7 @@ const DEFAULT_STATUS: Record<ApiErrorCode, number> = {
   resubscribe_not_available: 409,
   project_read_only: 422,
   test_outside_plan_project: 422,
+  export_too_large: 422,
   file_too_large: 413,
   unsupported_media_type: 415,
   attachment_limit_exceeded: 422,
