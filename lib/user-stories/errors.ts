@@ -29,7 +29,10 @@ export function storyForbiddenRole(): ApiError {
 
 // An RLS-scoped edit that touched no row: re-read so a concurrent archive is not reported as a role refusal.
 export async function zeroRowStoryUpdateError(db: SupabaseClient<Database>, id: string): Promise<ApiError> {
-  const { data } = await db.from('user_stories').select('id').eq('id', id).is('archived_at', null).maybeSingle();
+  const { data, error } = await db.from('user_stories').select('id').eq('id', id).is('archived_at', null).maybeSingle();
+  if (error) {
+    return new ApiError('internal_error', error.message);
+  }
   return data ? storyForbiddenRole() : new ApiError('not_found', 'Story not found.');
 }
 

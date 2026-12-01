@@ -11,7 +11,11 @@ export function forbiddenRole(message: string): ApiError {
 }
 
 function isWriteRefusal(error: { code?: string, message: string }): boolean {
-  return error.code === '42501' || error.message.toLowerCase().includes('row-level security');
+  const message = error.message.toLowerCase();
+  if (message.includes('permission denied for')) {
+    return false;
+  }
+  return error.code === '42501' || message.includes('row-level security');
 }
 
 // BK-2842: only a member can read the scope through RLS, so naming its role discloses nothing to a non-member.

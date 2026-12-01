@@ -71,6 +71,13 @@ describe('BK-2842: a non-member still learns nothing', () => {
 });
 
 describe('BK-2842: other errors are left to the domain mapper', () => {
+  test('a missing grant is not a role refusal, even for a member', async () => {
+    const fake = rowDb({ id: 'atc-1' });
+    const missingGrant = { code: '42501', message: 'permission denied for function bunkai_update_atc' };
+    expect(await refusal(throwIfMemberBelowWriteRole(fake.client, { table: 'atcs', id: 'atc-1' }, missingGrant, ROLE))).toBeNull();
+    expect(fake.calls).toHaveLength(0);
+  });
+
   test('a non-refusal error makes no membership read', async () => {
     const fake = rowDb({ id: 'atc-1' });
     expect(await refusal(throwIfMemberBelowWriteRole(fake.client, { table: 'atcs', id: 'atc-1' }, { code: 'P0002', message: 'atc_not_found' }, ROLE))).toBeNull();

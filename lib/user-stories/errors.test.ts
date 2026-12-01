@@ -40,6 +40,12 @@ describe('BK-2842: a story edit that touched no row', () => {
     expect(fake.calls[0]?.filters).toEqual([['id', 'eq', 's-1'], ['archived_at', 'is', null]]);
   });
 
+  test('the re-read fails: internal_error, never a 404 for a live story', async () => {
+    const fake = fakeSupabase(() => ({ data: null, error: { message: 'boom' } }));
+    const err = await zeroRowStoryUpdateError(fake.client, 's-1');
+    expect(err.status).toBe(500);
+  });
+
   test('archived or gone in between: 404', async () => {
     const err = await zeroRowStoryUpdateError(dbWith(null).client, 's-1');
     expect(err.status).toBe(404);
