@@ -2,7 +2,8 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, withApiHandler } from '@lib/api/handler';
 import { runIdempotentCreate } from '@lib/api/idempotent-create';
-import { mapAtcRpcError } from '@lib/atcs/errors';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { sanitizeAtcAssertions, sanitizeAtcSteps } from '@lib/atcs/sanitize';
 import { AtcCreateBodySchema, stepPositionsError } from '@lib/atcs/validation';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -15,7 +16,7 @@ import { createAtc } from '@lib/supabase/rpc';
 // immutable slug, writes atcs + children, and emits atc.created.
 
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
@@ -54,6 +55,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
         acIds: body.acceptance_criterion_ids,
       });
       if (error) {
+        await throwIfMemberBelowWriteRole(db, { table: 'user_stories', id: body.user_story_id }, error, ATC_WRITE_ROLE_MESSAGE);
         mapAtcRpcError(error);
       }
 

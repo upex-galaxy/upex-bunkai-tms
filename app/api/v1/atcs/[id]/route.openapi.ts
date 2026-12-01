@@ -72,7 +72,7 @@ registry.registerPath({
     },
     400: { description: 'Malformed id, body, or X-If-Match.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope or not a member.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'ATC not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'Version conflict (code `conflict`, `details.reason: version_conflict`), or the ATC is archived and must be restored first (`details.reason: atc_archived`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed (`steps_position_invalid`, `ac_outside_user_story`, title/limits, unrecognized `technique` / `priority` — `validation_failed` with `details.reason` `technique_invalid` / `priority_invalid`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
@@ -122,7 +122,7 @@ registry.registerPath({
     204: { description: 'Archived.' },
     400: { description: 'Malformed id.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing `atc:write` scope, or not a writer of the owning workspace.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing `atc:write` scope, or not a writer of the owning workspace. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'ATC not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

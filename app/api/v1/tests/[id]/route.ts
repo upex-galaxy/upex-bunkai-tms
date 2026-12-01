@@ -1,12 +1,13 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { fetchChainLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
 import { archiveTest, getTestExpanded, renameTest } from '@lib/supabase/rpc';
 import { readChainLatestResults } from '@lib/tests/chain-latest-results';
-import { mapTestRpcError } from '@lib/tests/errors';
+import { mapTestRpcError, TEST_WRITE_ROLE_MESSAGE } from '@lib/tests/errors';
 import { fetchTestChainProjectIds } from '@lib/tests/project-scope';
 import { TEST_TITLE_MAX, TestRenameBodySchema, testTitleFault } from '@lib/tests/validation';
 
@@ -61,7 +62,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   if (!isUuid(testId)) {
     throw new ApiError('bad_request', 'Test id must be a UUID.');
   }
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   const raw = (await request.text()).trim();
   let parsed: unknown;
@@ -95,6 +96,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     ifMatch: precondition.version,
   });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'tests', id: testId }, error, TEST_WRITE_ROLE_MESSAGE);
     mapTestRpcError(error);
   }
   const { changed, ...test } = data as unknown as { changed: boolean, atcs: { id: string, status: string }[] };
@@ -114,9 +116,10 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
   if (!isUuid(testId)) {
     throw new ApiError('bad_request', 'Test id must be a UUID.');
   }
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
   const { error } = await archiveTest(createAdminClient(), { actorUserId: principal.userId, testId });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'tests', id: testId }, error, TEST_WRITE_ROLE_MESSAGE);
     mapTestRpcError(error);
   }
   return new Response(null, { status: 204 });

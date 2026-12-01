@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { forbiddenRole } from '@lib/api/role-refusal';
 import { hasWorkspaceJiraConnection } from '@lib/jira/credentials';
 import { runImportJob } from '@lib/jira/import-runner';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -76,9 +77,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     .single();
   if (error) {
     if (error.code === '42501' || error.message.toLowerCase().includes('row-level security')) {
-      throw new ApiError('forbidden', 'You must be a member of this project to import.', {
-        details: { reason: 'not_a_member' },
-      });
+      throw forbiddenRole('Importing from Jira requires the member role or higher.');
     }
     // The one-active-per-project unique index (0020) — lost the enqueue race.
     if (error.code === '23505') {

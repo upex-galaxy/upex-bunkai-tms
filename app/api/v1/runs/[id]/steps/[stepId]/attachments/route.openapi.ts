@@ -75,7 +75,7 @@ registry.registerPath({
     201: { description: 'Pending attachment created. PUT the bytes to `upload`, then commit.', content: { 'application/json': { schema: z.object({ attachment: RunStepAttachmentSchema, upload: UploadTargetSchema }) } } },
     400: { description: 'Malformed ids, malformed JSON, or missing/invalid Idempotency-Key (`bad_request`, `idempotency_key_required`, `idempotency_key_invalid`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing run:execute scope, or a viewer (`forbidden`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing run:execute scope, or a viewer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Run step not found: missing, of another Run, or in a workspace the caller is not a member of (non-disclosing).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'The Run is already closed (`conflict`, reason `run_not_open`), or the Idempotency-Key was reused with a different payload / is still in flight.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     413: { description: 'The file is larger than 10 MiB (`file_too_large`). Copy: "Images must be 10 MiB or smaller."', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

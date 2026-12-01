@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { createTestPlan } from '@lib/supabase/rpc';
 import { StatusFilterSchema } from '@lib/test-plans/close-view';
 import { mapTestPlanRpcError } from '@lib/test-plans/errors';
@@ -88,6 +89,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     goal: body.goal,
   });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'projects', id: projectId }, error, 'Creating test plans requires the member role or higher.');
     mapTestPlanRpcError(error);
   }
 

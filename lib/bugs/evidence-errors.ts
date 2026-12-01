@@ -1,5 +1,6 @@
 import { ApiError } from '@lib/api/error-envelope';
 import { throwIfProjectReadOnly } from '@lib/api/project-read-only';
+import { forbiddenRole } from '@lib/api/role-refusal';
 import { BUG_EVIDENCE_MESSAGES } from '@lib/bugs/constants';
 import { EVIDENCE_MESSAGES } from '@lib/storage/evidence-policy';
 
@@ -16,9 +17,7 @@ export function mapBugEvidenceRpcError(error: { code?: string, message: string, 
   throwIfProjectReadOnly(error);
   switch (error.code) {
     case '42501':
-      throw new ApiError('forbidden', 'You must be a member of this workspace with write access.', {
-        details: { reason: 'not_a_member' },
-      });
+      throw forbiddenRole('Attaching evidence to a defect requires the member role or higher.');
     case 'P0002':
       throw new ApiError('not_found', error.message === 'project_not_found' ? 'Project not found.' : 'Attachment not found.', {
         details: { reason: 'not_found' },

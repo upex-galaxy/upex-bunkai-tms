@@ -124,6 +124,8 @@ function friendlyError(body: ApiErrorBody): string {
       return 'The ATC was modified by another request. Reload and retry.';
     case 'not_a_member':
       return 'You do not have permission to create ATCs in this project.';
+    case 'forbidden_role':
+      return 'Creating ATCs requires the member role or higher.';
   }
   switch (body.error?.code) {
     case 'unauthorized':

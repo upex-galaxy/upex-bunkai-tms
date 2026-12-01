@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { wantsArchivedRows } from '@lib/api/include-archived';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
 import { loadModuleTreeListing } from '@lib/modules/archived-tree';
 import { buildModulePath, computeDepth, MAX_MODULE_DEPTH, nextPosition } from '@lib/modules/path';
@@ -124,8 +125,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   }
   const position = nextPosition((siblings ?? []).map(s => s.position));
 
-  // RLS gates the insert to members with role >= member; non-members receive a
-  // permission error from Postgrest that we map to 403.
+  // RLS gates the insert to members with role >= member. A Viewer and a
+  // non-member get the same Postgrest denial; the project read splits them.
   const { data, error } = await db
     .from('modules')
     .insert({
@@ -154,6 +155,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
         details: { reason: 'depth_exceeded' },
       });
     }
+    await throwIfMemberBelowWriteRole(db, { table: 'projects', id: projectId }, error, 'Creating modules requires the member role or higher.');
     if (error.code === '42501' || error.message.toLowerCase().includes('row-level security')) {
       throw new ApiError('forbidden', 'You must be a member of this project to create a module.', {
         details: { reason: 'not_a_member' },

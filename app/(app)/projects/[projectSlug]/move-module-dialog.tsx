@@ -50,6 +50,8 @@ function friendlyError(body: ApiErrorBody): string {
       return 'The destination already has a module with this name.';
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return 'Moving a module requires the member role or higher.';
   }
   switch (body.error?.code) {
     case 'not_found':

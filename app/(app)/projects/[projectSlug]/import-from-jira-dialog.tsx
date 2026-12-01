@@ -60,6 +60,8 @@ function friendlyError(body: ApiErrorBody, canConfigure: boolean): string {
       return 'An import is already running for this project — wait for it to finish.';
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return 'Importing from Jira requires the member role or higher.';
     case 'jira_not_connected':
       return canConfigure ? JIRA_NOT_CONNECTED_ADMIN : JIRA_NOT_CONNECTED_ASK;
   }

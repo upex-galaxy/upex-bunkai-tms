@@ -33,6 +33,8 @@ function friendlyError(body: ApiErrorBody): string {
   switch (body.error?.details?.reason) {
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return 'Archiving a module requires the member role or higher.';
     case 'already_archived':
       return 'This module was already archived.';
   }

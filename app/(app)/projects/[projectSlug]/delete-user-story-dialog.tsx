@@ -26,6 +26,8 @@ function friendlyError(body: ApiErrorBody): string {
   switch (body.error?.details?.reason) {
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return 'Archiving a user story requires the member role or higher.';
     case 'already_archived':
       return 'This story was already removed.';
   }

@@ -21,7 +21,7 @@ describe('mapAttachmentRpcError', () => {
   test('42501 -> forbidden 403 (a viewer may not write)', () => {
     const err = capture({ code: '42501', message: 'forbidden' });
     expect([err.code, err.status]).toEqual(['forbidden', 403]);
-    expect(err.details).toEqual({ reason: 'not_a_member' });
+    expect(err.details).toEqual({ reason: 'forbidden_role' });
   });
 
   test('P0002 -> not_found 404, naming the step or the attachment, never disclosing which case', () => {

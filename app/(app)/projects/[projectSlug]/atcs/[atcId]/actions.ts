@@ -1,10 +1,13 @@
 'use server';
 
 import type { AtcPriority, AtcTechnique } from '@lib/types';
+import type { Database } from '@lib/types/supabase';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError } from '@lib/api/error-envelope';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { parseAssertionsYaml, parseStepsMarkdown } from '@lib/atc-parse';
 import { TAG_CAP_MESSAGE, TITLE_MESSAGE, titleValid } from '@lib/atcs/builder-guards';
-import { mapAtcRpcError } from '@lib/atcs/errors';
+import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { sanitizeAtcAssertions, sanitizeAtcSteps } from '@lib/atcs/sanitize';
 import { MAX_ATC_TAGS } from '@lib/atcs/validation';
 import { atcUsage, updateAtc } from '@lib/supabase/rpc';
@@ -89,7 +92,7 @@ export async function saveAtcAction(input: SaveAtcActionInput): Promise<SaveAtcA
   });
 
   if (error) {
-    return { ok: false, error: saveErrorMessage(error) };
+    return { ok: false, error: await saveErrorMessage(error, { db: supabase, atcId: input.atcId }) };
   }
 
   revalidatePath(`/projects/${input.projectSlug}/atcs/${input.atcId}`);
@@ -127,8 +130,12 @@ const SAVE_ATC_GENERIC_ERROR = 'Could not save the ATC. Try again in a moment.';
 // carry a curated message and pass through; `internal_error` is the mapper's
 // fallthrough and embeds the raw DB message, so it is replaced with a generic
 // one and the original is logged server-side only.
-function saveErrorMessage(error: { code?: string, message: string }): string {
+async function saveErrorMessage(
+  error: { code?: string, message: string },
+  scope: { db: SupabaseClient<Database>, atcId: string },
+): Promise<string> {
   try {
+    await throwIfMemberBelowWriteRole(scope.db, { table: 'atcs', id: scope.atcId }, error, ATC_WRITE_ROLE_MESSAGE);
     mapAtcRpcError(error);
   }
   catch (err) {

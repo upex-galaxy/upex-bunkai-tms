@@ -55,7 +55,7 @@ registry.registerPath({
     201: { description: 'Test created.', content: { 'application/json': { schema: z.object({ test: TestSchema }) } } },
     400: { description: 'Malformed body or missing/invalid Idempotency-Key (`bad_request`, `idempotency_key_required`, `idempotency_key_invalid`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope or not a workspace member with write access.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope or not a workspace member with write access. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'One or more selected ATCs are not available in this workspace (`not_found`). Foreign-workspace and nonexistent ids return byte-identical responses — no existence disclosure.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'Idempotency-Key reused with a different request payload, or a request with the same key is still in flight (`conflict`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed (`validation_failed` for title/uuid/workspace_id rules, with `details.reason` `title_required` for a blank title or `title_too_long` past 200 characters; `chain_empty` when the chain references no ATC).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

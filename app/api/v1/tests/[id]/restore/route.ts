@@ -1,9 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { createAdminClient } from '@lib/supabase/admin';
 import { restoreTest } from '@lib/supabase/rpc';
-import { mapTestRpcError } from '@lib/tests/errors';
+import { mapTestRpcError, TEST_WRITE_ROLE_MESSAGE } from '@lib/tests/errors';
 
 // POST /api/v1/tests/{id}/restore — restore an archived Test (BK-596, BK-571's
 // vocabulary). Idempotent: restoring a live Test is a 200 with `changed: false`,
@@ -15,9 +16,10 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (!isUuid(testId)) {
     throw new ApiError('bad_request', 'Test id must be a UUID.');
   }
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
   const { data, error } = await restoreTest(createAdminClient(), { actorUserId: principal.userId, testId });
   if (error) {
+    await throwIfMemberBelowWriteRole(db, { table: 'tests', id: testId }, error, TEST_WRITE_ROLE_MESSAGE);
     mapTestRpcError(error);
   }
   return jsonResponse({ test: data }, { status: 200 });

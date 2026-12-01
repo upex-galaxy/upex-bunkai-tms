@@ -11159,7 +11159,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11274,7 +11274,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11379,7 +11379,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or not a writer of the owning workspace.",
+            "description": "Missing atc:write scope, or not a writer of the owning workspace. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11494,7 +11494,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11783,7 +11783,7 @@
             }
           },
           "403": {
-            "description": "Missing `atc:write` scope, or not a writer of the owning workspace.",
+            "description": "Missing `atc:write` scope, or not a writer of the owning workspace. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11939,7 +11939,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or not a writer of the Project's workspace (a viewer).",
+            "description": "Missing atc:write scope, or not a writer of the Project's workspace (a viewer). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12659,7 +12659,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member with write access.",
+            "description": "Missing atc:write scope or not a member with write access. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12899,7 +12899,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, a workspace member without write access (`forbidden`), or a token scoped to another workspace than the bug's (`token_workspace_mismatch`).",
+            "description": "Missing atc:write scope, a workspace member without write access (`forbidden`), or a token scoped to another workspace than the bug's (`token_workspace_mismatch`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13293,7 +13293,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, a workspace member without write access (`forbidden`), or a token scoped to another workspace than the bug's (`token_workspace_mismatch`).",
+            "description": "Missing atc:write scope, a workspace member without write access (`forbidden`), or a token scoped to another workspace than the bug's (`token_workspace_mismatch`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13700,7 +13700,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14400,7 +14400,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14498,7 +14498,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14603,7 +14603,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or a read-only member of the workspace.",
+            "description": "Missing atc:write scope, or a read-only member of the workspace. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14701,7 +14701,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14797,7 +14797,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14911,7 +14911,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15352,7 +15352,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or a viewer (`forbidden`).",
+            "description": "Missing atc:write scope, or a viewer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15496,7 +15496,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or no longer a writer (`forbidden`).",
+            "description": "Missing atc:write scope, or no longer a writer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15617,7 +15617,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or no longer a writer (`forbidden`).",
+            "description": "Missing atc:write scope, or no longer a writer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16537,7 +16537,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17454,7 +17454,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or the caller is a viewer / not a member.",
+            "description": "Missing atc:write scope, or the caller is a viewer / not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18245,7 +18245,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope, or a viewer (`forbidden`).",
+            "description": "Missing run:execute scope, or a viewer (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18870,7 +18870,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope, or no longer a member with write access (`forbidden`).",
+            "description": "Missing run:execute scope, or no longer a member with write access (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19098,7 +19098,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope, a viewer, or somebody else's attachment (`forbidden`, reason `not_uploader`).",
+            "description": "Missing run:execute scope, a viewer, or somebody else's attachment (`forbidden`, reason `not_uploader`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20144,7 +20144,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or the caller is a viewer.",
+            "description": "Missing atc:write scope, or the caller is a viewer. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20251,7 +20251,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or the caller is a viewer.",
+            "description": "Missing atc:write scope, or the caller is a viewer. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20425,7 +20425,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or the caller is a viewer.",
+            "description": "Missing atc:write scope, or the caller is a viewer. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20729,7 +20729,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a workspace member with write access (`forbidden`).",
+            "description": "Missing atc:write scope or not a workspace member with write access (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20942,7 +20942,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or not a writer of the owning workspace (`forbidden`).",
+            "description": "Missing atc:write scope, or not a writer of the owning workspace (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21031,7 +21031,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or not a writer of the owning workspace (`forbidden`).",
+            "description": "Missing atc:write scope, or not a writer of the owning workspace (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21115,7 +21115,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope, or not a writer of the owning workspace (`forbidden`).",
+            "description": "Missing atc:write scope, or not a writer of the owning workspace (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21335,7 +21335,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a workspace member with write access (`forbidden`).",
+            "description": "Missing atc:write scope or not a workspace member with write access (`forbidden`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21527,7 +21527,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a workspace member with write access.",
+            "description": "Missing atc:write scope or not a workspace member with write access. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22082,7 +22082,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22174,7 +22174,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member.",
+            "description": "Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {

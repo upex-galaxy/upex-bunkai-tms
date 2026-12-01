@@ -91,7 +91,7 @@ registry.registerPath({
 const TestErrorResponses = {
   400: { description: 'Malformed id, body or X-If-Match.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-  403: { description: 'Missing atc:write scope, or not a writer of the owning workspace (`forbidden`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+  403: { description: 'Missing atc:write scope, or not a writer of the owning workspace (`forbidden`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   404: { description: 'Test not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
 };
 

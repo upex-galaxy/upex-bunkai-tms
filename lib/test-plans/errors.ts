@@ -1,5 +1,6 @@
 import { ApiError } from '@lib/api/error-envelope';
 import { throwIfProjectReadOnly } from '@lib/api/project-read-only';
+import { forbiddenRole } from '@lib/api/role-refusal';
 import {
   PLAN_SUMMARY_LENGTH_MESSAGE,
   PLAN_VERDICT_INVALID_MESSAGE,
@@ -96,9 +97,8 @@ export function mapTestPlanTestsRpcError(error: { code?: string, message: string
   throwIfProjectReadOnly(error);
   switch (error.code) {
     case '42501':
-      throw new ApiError('forbidden', 'You must be a member of this workspace with write access.', {
-        details: { reason: 'not_a_member' },
-      });
+      // BK-2842: both RPCs answer a non-member P0002 first, so 42501 is a member below the write role.
+      throw forbiddenRole('Adding or removing tests in a test plan requires the member role or higher.');
     case 'P0002':
       throw new ApiError('not_found', 'Test plan not found.', {
         details: { reason: 'not_found' },

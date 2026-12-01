@@ -44,7 +44,7 @@ registry.registerPath({
     201: { description: 'Story created.', content: { 'application/json': { schema: z.object({ user_story: UserStorySchema }) } } },
     400: { description: `Malformed id or body, or: ${IDEMPOTENCY_400}`, content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope or not a member.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Module not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: `Jira key already linked in this project, or: ${IDEMPOTENCY_409}`, content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed (title, Jira key, or description size).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

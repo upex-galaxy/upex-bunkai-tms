@@ -60,7 +60,7 @@ describe('restoreErrorFrom', () => {
   it('maps the gate and the missing id', () => {
     const forbidden = restoreErrorFrom({ code: '42501', message: 'forbidden' });
     expect(forbidden.status).toBe(403);
-    expect(forbidden.details).toEqual({ reason: 'not_a_member' });
+    expect(forbidden.details).toEqual({ reason: 'forbidden_role' });
     expect(restoreErrorFrom({ code: 'P0002', message: 'module_not_found' }).status).toBe(404);
   });
 

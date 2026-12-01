@@ -31,7 +31,7 @@ registry.registerPath({
     200: { description: 'Restored, or already in that state.', content: { 'application/json': { schema: z.object({ atc: RestoredAtcSchema }) } } },
     400: { description: 'Malformed id.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope, or not a writer of the owning workspace.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope, or not a writer of the owning workspace. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'ATC not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

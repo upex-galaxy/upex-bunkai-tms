@@ -66,6 +66,8 @@ function friendlyError(body: ApiErrorBody, mode: 'create' | 'edit'): string {
       return 'This test plan is closed and can no longer be edited.';
     case 'not_a_member':
       return 'You do not have permission in this project.';
+    case 'forbidden_role':
+      return mode === 'create' ? 'Creating test plans requires the member role or higher.' : 'Editing test plans requires the member role or higher.';
     case 'not_found':
       return mode === 'create' ? 'This project no longer exists.' : 'This test plan no longer exists.';
   }

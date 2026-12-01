@@ -1,11 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { fetchChainLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
 import { getTestExpanded, reorderTestSteps } from '@lib/supabase/rpc';
-import { mapTestReorderError, mapTestRpcError } from '@lib/tests/errors';
+import { mapTestReorderError, mapTestRpcError, TEST_WRITE_ROLE_MESSAGE } from '@lib/tests/errors';
 import { fetchTestChainProjectIds } from '@lib/tests/project-scope';
 import { chainDiff, reorderStructuralError, TestReorderBodySchema } from '@lib/tests/validation';
 
@@ -29,7 +30,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Test id must be a UUID.');
   }
 
-  const { principal } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   const raw = (await request.text()).trim();
   let parsed: unknown;
@@ -115,6 +116,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
         },
       });
     }
+    await throwIfMemberBelowWriteRole(db, { table: 'tests', id: testId }, error, TEST_WRITE_ROLE_MESSAGE);
     mapTestReorderError(error);
   }
 

@@ -45,7 +45,7 @@ registry.registerPath({
     202: { description: 'Import enqueued.', content: { 'application/json': { schema: z.object({ import_job_id: z.string().uuid(), status: z.string() }) } } },
     400: { description: 'Malformed body.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    403: { description: 'Missing atc:write scope or not a member.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Project not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'An import is already running for this project.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },

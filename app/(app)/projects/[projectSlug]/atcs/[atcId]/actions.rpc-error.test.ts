@@ -125,6 +125,24 @@ describe('saveAtcAction — RPC error mapping (BK-886)', () => {
     expect(message).toBe('The ATC was modified by another request.');
   });
 
+  test('BK-2842: a Viewer who can read the ATC is told its role', async () => {
+    useRpcError({ code: '42501', message: 'forbidden' });
+    globals[CLIENT_KEY] = {
+      ...(globals[CLIENT_KEY] as object),
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: baseInput().atcId }, error: null }) }) }) }),
+    };
+    expect(await saveError()).toBe('Changing ATCs requires the member role or higher.');
+  });
+
+  test('BK-2842: a caller who cannot read the ATC keeps the membership message', async () => {
+    useRpcError({ code: '42501', message: 'forbidden' });
+    globals[CLIENT_KEY] = {
+      ...(globals[CLIENT_KEY] as object),
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
+    };
+    expect(await saveError()).toBe('You must be a member of this workspace with write access.');
+  });
+
   test('unknown SQLSTATE → generic save message, raw DB text never returned', async () => {
     const spy = mock(() => {});
     const original = console.error;
