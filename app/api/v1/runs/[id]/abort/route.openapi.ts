@@ -37,6 +37,6 @@ registry.registerPath({
     403: { description: 'Missing run:execute scope or not a workspace member with write access (non-disclosing — also returned for a Run the caller cannot see).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'The caller is a member of the Run\'s workspace and the Owner has deleted it (`not_found`, reason `workspace_deleted`, BK-1129).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     409: { description: 'The run is already closed and cannot be aborted (`conflict`, reason `run_not_abortable`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    422: { description: 'Validation failed — the reason is shorter than 3 or longer than 500 characters (`validation_failed`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    422: { description: 'Validation failed — the reason is shorter than 3 or longer than 500 characters, or contains a NUL character or an unpaired UTF-16 surrogate (`validation_failed`, `details.reason` `abort_reason_too_short`, `abort_reason_too_long` or `abort_reason_unstorable`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });
