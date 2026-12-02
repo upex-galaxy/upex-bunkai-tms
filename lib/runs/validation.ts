@@ -1,3 +1,4 @@
+import { hasUnstorableCharacter } from '@lib/utils/storable-text';
 import { z } from 'zod';
 
 // BK-34 — Start-run request validation. The Zod layer mirrors the
@@ -115,15 +116,21 @@ function emptyStringToNull(value: unknown): unknown {
   return typeof value === 'string' && value.trim() === '' ? null : value;
 }
 
+export const RUN_STEP_TEXT_UNSTORABLE_MESSAGE = 'Must not contain a NUL character or an unpaired UTF-16 surrogate.';
+
+function isStorable(value: string): boolean {
+  return !hasUnstorableCharacter(value);
+}
+
 export const RunStepMarkBodySchema = z.object({
   status: z.enum(RUN_STEP_STATUSES),
   note: z.preprocess(
     emptyStringToNull,
-    z.string().trim().max(RUN_STEP_NOTE_MAX).nullable().optional(),
+    z.string().trim().max(RUN_STEP_NOTE_MAX).refine(isStorable, RUN_STEP_TEXT_UNSTORABLE_MESSAGE).nullable().optional(),
   ),
   evidence_url: z.preprocess(
     emptyStringToNull,
-    z.string().trim().max(RUN_STEP_EVIDENCE_URL_MAX).url({ protocol: z.regexes.httpProtocol }).nullable().optional(),
+    z.string().trim().max(RUN_STEP_EVIDENCE_URL_MAX).url({ protocol: z.regexes.httpProtocol }).refine(isStorable, RUN_STEP_TEXT_UNSTORABLE_MESSAGE).nullable().optional(),
   ),
 });
 

@@ -171,4 +171,24 @@ describe('runStepMarkBodySchema', () => {
     expect(parsed.note).toBeNull();
     expect(parsed.evidence_url).toBeNull();
   });
+
+  test('BK-2913 — refuses a note carrying a lone surrogate or NUL, naming the note field', () => {
+    for (const note of ['lone surrogate \uD800 here', 'trailing low \uDC00', 'nul \u0000 inside']) {
+      const result = RunStepMarkBodySchema.safeParse({ status: 'passed', note });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map(issue => issue.path)).toEqual([['note']]);
+    }
+  });
+
+  test('BK-2913 — refuses an evidence_url carrying a lone surrogate, naming the evidence_url field', () => {
+    const result = RunStepMarkBodySchema.safeParse({ status: 'passed', evidence_url: 'https://example.com/\uD800' });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map(issue => issue.path)).toEqual([['evidence_url']]);
+  });
+
+  test('BK-2913 — still accepts a plain note and a note with a valid emoji pair', () => {
+    expect(RunStepMarkBodySchema.parse({ status: 'passed', note: 'valid note' }).note).toBe('valid note');
+    expect(RunStepMarkBodySchema.parse({ status: 'passed', note: 'ok \u{1F600} done' }).note).toBe('ok \u{1F600} done');
+    expect(RunStepMarkBodySchema.parse({ status: 'passed', evidence_url: 'https://example.com/\u{1F600}' }).evidence_url).toBe('https://example.com/\u{1F600}');
+  });
 });
