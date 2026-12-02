@@ -574,25 +574,20 @@ export function ProjectRunsReportView({ projectId, modules, branchSuggestions = 
               </datalist>
             </div>
 
-            {hasActiveFilters && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                data-testid="report-clear-filters"
-                className="ml-auto"
-                onClick={clearFilters}
-              >
-                <X size={12} />
-                Clear filters
-              </Button>
-            )}
-            {canUpload && (
-              <div className={hasActiveFilters ? undefined : 'ml-auto'}>
-                <UploadCiResultsButton onCreated={onUploaded} />
-              </div>
-            )}
-            <div className={hasActiveFilters || canUpload ? undefined : 'ml-auto'}>
+            <div data-testid="report-actions" className="ml-auto flex flex-wrap items-end justify-end gap-2">
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="report-clear-filters"
+                  onClick={clearFilters}
+                >
+                  <X size={12} />
+                  Clear filters
+                </Button>
+              )}
+              {canUpload && <UploadCiResultsButton onCreated={onUploaded} />}
               <ExportRunsCsvButton projectId={projectId} resolveFilters={filtersForExport} />
             </div>
           </div>

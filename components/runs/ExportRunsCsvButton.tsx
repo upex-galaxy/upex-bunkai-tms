@@ -62,6 +62,7 @@ export function ExportRunsCsvButton({ projectId, resolveFilters }: { projectId: 
       type="button"
       size="sm"
       data-testid="report-export-csv"
+      onMouseDown={event => event.preventDefault()}
       onClick={() => { void handleExport(); }}
       disabled={exporting}
       aria-busy={exporting}

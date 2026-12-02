@@ -1,9 +1,12 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
-import { afterAll, afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 
 GlobalRegistrator.register();
 afterAll(async () => { await GlobalRegistrator.unregister(); });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const workbench = { tests: [], environments: [], canCreate: true, readOnly: false };
+void mock.module('@app/(app)/projects/[projectSlug]/workbench-context', () => ({ useWorkbench: () => workbench }));
 
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
@@ -61,10 +64,38 @@ describe('BK-2717 ProjectRunsReportView export', () => {
   it('ends the filter row with Export CSV, available to every reader', async () => {
     await renderView();
     const row = byTestId('report-filters');
+    const actions = byTestId('report-actions');
     const button = byTestId<HTMLButtonElement>('report-export-csv');
     expect(button.textContent).toBe('Export CSV');
-    expect(row.lastElementChild?.contains(button)).toBe(true);
-    expect(row.lastElementChild?.className).toBe('ml-auto');
+    expect(row.lastElementChild).toBe(actions);
+    expect(actions.lastElementChild).toBe(button);
+    expect(actions.classList.contains('ml-auto')).toBe(true);
+  });
+
+  it('keeps Export CSV right after Upload CI results, at the right end of the row', async () => {
+    await renderView(true);
+    const actions = byTestId('report-actions');
+    expect(byTestId('report-filters').lastElementChild).toBe(actions);
+    expect(actions.children).toHaveLength(2);
+    expect(actions.lastElementChild).toBe(byTestId('report-export-csv'));
+    expect(actions.classList.contains('ml-auto')).toBe(true);
+  });
+
+  it('keeps Clear filters, Upload and Export together at the right end once a filter is applied', async () => {
+    await renderView(true);
+    await act(async () => byTestId<HTMLButtonElement>('report-status-failed').click());
+    const actions = byTestId('report-actions');
+    expect(actions.children).toHaveLength(3);
+    expect(actions.firstElementChild).toBe(byTestId('report-clear-filters'));
+    expect(actions.lastElementChild).toBe(byTestId('report-export-csv'));
+    expect(actions.classList.contains('ml-auto')).toBe(true);
+  });
+
+  it('does not take focus from the branch input when pressed, so the press always lands', async () => {
+    await renderView();
+    const pressed = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    byTestId('report-export-csv').dispatchEvent(pressed);
+    expect(pressed.defaultPrevented).toBe(true);
   });
 
   it('applies an unconfirmed branch to both the screen and the file', async () => {
