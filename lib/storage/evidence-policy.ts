@@ -40,6 +40,7 @@ export const EVIDENCE_MESSAGES = {
   type_mismatch: 'That file is empty or is not a valid PNG, JPEG or WebP image.',
   animated: 'Animated images are not supported. Attach a still PNG, JPEG or WebP image.',
   invalid_filename: 'The file name must be between 1 and 255 characters.',
+  unstorable_filename: 'The file name must not contain a NUL character or an unpaired surrogate.',
   step_quota: 'This step already holds the maximum evidence (10 images or 50 MiB).',
   run_quota: 'This Run already holds the maximum evidence (250 MiB).',
 } as const;
