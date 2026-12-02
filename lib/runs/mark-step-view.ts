@@ -1,4 +1,5 @@
 import { RUN_STEP_EVIDENCE_URL_MAX, RUN_STEP_NOTE_MAX } from '@lib/runs/validation';
+import { hasUnstorableCharacter } from '@lib/utils/storable-text';
 import { isHttpUrl } from '@lib/utils/url';
 
 // BK-35 — Mark Step view-state logic: framework-agnostic, pure functions
@@ -176,6 +177,9 @@ export function validateMarkStepForm({ note, evidenceUrl }: ValidateMarkStepForm
   if (trimmedNote.length > RUN_STEP_NOTE_MAX) {
     return `Note must be at most ${RUN_STEP_NOTE_MAX} characters.`;
   }
+  if (hasUnstorableCharacter(trimmedNote)) {
+    return 'Note cannot contain a NUL character or an unpaired surrogate.';
+  }
 
   const trimmedEvidence = evidenceUrl.trim();
   if (trimmedEvidence === '') {
@@ -186,6 +190,9 @@ export function validateMarkStepForm({ note, evidenceUrl }: ValidateMarkStepForm
   }
   if (!isHttpUrl(trimmedEvidence)) {
     return 'Evidence link must be a valid URL.';
+  }
+  if (hasUnstorableCharacter(trimmedEvidence)) {
+    return 'Evidence link cannot contain a NUL character or an unpaired surrogate.';
   }
   return null;
 }

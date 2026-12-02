@@ -116,7 +116,7 @@ function emptyStringToNull(value: unknown): unknown {
   return typeof value === 'string' && value.trim() === '' ? null : value;
 }
 
-export const RUN_STEP_TEXT_UNSTORABLE_MESSAGE = 'Must not contain a NUL character or an unpaired UTF-16 surrogate.';
+const RUN_STEP_TEXT_UNSTORABLE_MESSAGE = 'Must not contain a NUL character or an unpaired UTF-16 surrogate.';
 
 function isStorable(value: string): boolean {
   return !hasUnstorableCharacter(value);

@@ -193,6 +193,19 @@ describe('validateMarkStepForm', () => {
     const result = validateMarkStepForm({ note: '', evidenceUrl: longUrl });
     expect(result).toBe(`Evidence link must be at most ${RUN_STEP_EVIDENCE_URL_MAX} characters.`);
   });
+
+  test('BK-2913 — a note or evidence link carrying a lone surrogate or NUL is rejected here too, agreeing with the API-edge schema', () => {
+    expect(validateMarkStepForm({ note: 'lone \uD800 here', evidenceUrl: '' }))
+      .toBe('Note cannot contain a NUL character or an unpaired surrogate.');
+    expect(validateMarkStepForm({ note: 'nul \u0000', evidenceUrl: '' }))
+      .toBe('Note cannot contain a NUL character or an unpaired surrogate.');
+    expect(validateMarkStepForm({ note: '', evidenceUrl: 'https://example.com/\uD800' }))
+      .toBe('Evidence link cannot contain a NUL character or an unpaired surrogate.');
+  });
+
+  test('BK-2913 — a note with a valid emoji pair passes', () => {
+    expect(validateMarkStepForm({ note: 'ok \u{1F600} done', evidenceUrl: 'https://example.com/\u{1F600}' })).toBeNull();
+  });
 });
 
 describe('hasFailedOrBlockedStep', () => {
