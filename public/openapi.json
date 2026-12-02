@@ -18772,7 +18772,7 @@
       "get": {
         "tags": ["Runs"],
         "summary": "Download a closed Run as a JUnit XML report",
-        "description": "Bearer `atc:read` (or cookie session). Any member who can read the Run, viewers included, read-only Projects included. Answers the whole file or nothing: `<testsuites>` holding one `<testsuite>` whose `name` is the Test title recorded on the Run, with `tests`, `failures`, `skipped`, `errors=\"0\"`, `timestamp` (start, UTC) and `time` (seconds from start to finish). One `<testcase>` per chain position in order, `name` = ATC title, `classname` = Test title, decided by its steps: any failed step gives `<failure message>` listing each failed step as \"Step n failed\" plus \": note\" when it has one (2000 characters at most); otherwise any blocked step gives `<skipped message=\"Blocked\">`; otherwise every step passed gives a plain testcase; anything else gives `<skipped message=\"Not run\">`. Run details are `bunkai.*` suite properties (`run_id`, `status`, `executor_mode`, `environment`, `abort_reason`, `branch`, `commit`, `pipeline_name`, `pipeline_url`), written only when the Run has them, and report entries of a CI Run that matched no step are `bunkai.unmatched.<n>.name|classname|result` properties. Names are cut at 255 characters; characters XML 1.0 forbids are removed. No person's name or identifier and no evidence is written. The file is accepted back by `POST /api/v1/runs/uploads`. File name `<project-slug>-run-<first 8 characters of the Run id>-junit.xml`, using the Project slug at download time. Responses are `Cache-Control: private, no-store`.",
+        "description": "Bearer `atc:read` (or cookie session). Any member who can read the Run, viewers included, read-only Projects included. Answers the whole file or nothing: every refusal is sent before any XML byte, and the file itself is streamed, so its size is not capped by the hosted response limit. The file is `<testsuites>` holding one `<testsuite>` whose `name` is the Test title recorded on the Run, with `tests`, `failures`, `skipped`, `errors=\"0\"`, `timestamp` (start, UTC) and `time` (seconds from start to finish). One `<testcase>` per chain position in order, `name` = ATC title, `classname` = Test title, decided by its steps: any failed step gives `<failure message>` listing each failed step as \"Step n failed\" plus \": note\" when it has one (2000 characters at most); otherwise any blocked step gives `<skipped message=\"Blocked\">`; otherwise every step passed gives a plain testcase; anything else gives `<skipped message=\"Not run\">`. Run details are `bunkai.*` suite properties (`run_id`, `status`, `executor_mode`, `environment`, `abort_reason`, `branch`, `commit`, `pipeline_name`, `pipeline_url`), written only when the Run has them, and report entries of a CI Run that matched no step are `bunkai.unmatched.<n>.name|classname|result` properties. Names are cut at 255 characters; characters XML 1.0 forbids are removed. No person's name or identifier and no evidence is written. The file is accepted back by `POST /api/v1/runs/uploads`. File name `<project-slug>-run-<first 8 characters of the Run id>-junit.xml`, using the Project slug at download time. Responses are `Cache-Control: private, no-store`.",
         "security": [
           {
             "cookieAuth": []
@@ -18846,16 +18846,6 @@
           },
           "409": {
             "description": "The Run is still running (`conflict`, reason `run_not_closed`): finish or abort it first.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The file would be over 4,500,000 bytes, the hosted response limit (`file_too_large`, reason `run_report_too_large`). No partial file is sent.",
             "content": {
               "application/json": {
                 "schema": {
