@@ -242,11 +242,11 @@ describe('the report can be uploaded back', () => {
 });
 
 function legalWorstCase(positions: number, char: string): JunitExportRun {
-  const title = char.repeat(TEST_TITLE_MAX / char.length);
+  const atcTitle = char.repeat(ATC_TITLE_MAX / char.length);
   const note = char.repeat(RUN_STEP_NOTE_MAX / char.length);
   return run({
-    testTitle: title,
-    atcs: Array.from({ length: positions }, (_v, i) => ({ position: i + 1, title: title.slice(0, ATC_TITLE_MAX), steps: [step(1, 'failed', note)] })),
+    testTitle: char.repeat(TEST_TITLE_MAX),
+    atcs: Array.from({ length: positions }, (_v, i) => ({ position: i + 1, title: atcTitle, steps: [step(1, 'failed', note)] })),
   });
 }
 
@@ -258,7 +258,7 @@ describe('BK-3034: legal Runs outgrow the 4,500,000-byte buffered response limit
   it.each([
     ['double quotes, escaped to 6 bytes', '"', 313],
     ['CJK, 3 bytes', '試', 621],
-    ['emoji, 4 bytes and 2 UTF-16 units', '😀', 920],
+    ['emoji, 4 bytes and 2 UTF-16 units', '😀', 850],
     ['plain ASCII', 'a', 1813],
   ] as const)('with %s at every field limit, %i chain positions pass the limit', (_label, char, positions) => {
     expect(utf8Bytes(renderJunitReport(legalWorstCase(positions, char)).xml)).toBeGreaterThan(BUFFERED_RESPONSE_LIMIT);
