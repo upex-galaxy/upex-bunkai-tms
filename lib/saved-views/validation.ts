@@ -1,5 +1,6 @@
+import { hasUnstorableCharacter } from '@lib/utils/storable-text';
 import { z } from 'zod';
-import { countCodePoints, hasUnstorableCharacter, SAVED_VIEW_NAME_MAX, VIEW_KINDS } from './constants';
+import { countCodePoints, SAVED_VIEW_NAME_MAX, VIEW_KINDS } from './constants';
 
 // BK-443 — request validation for the saved-views routes. Mirrors the rules
 // migration 0093 enforces (the database stays the authority): trimmed name of

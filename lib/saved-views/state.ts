@@ -2,7 +2,8 @@ import type { ViewKind } from './constants';
 import { BUG_SEVERITY_VALUES, BUG_STATUS_VALUES } from '@lib/bugs/constants';
 import { RUN_HISTORY_OUTCOMES } from '@lib/runs/history-constants';
 import { isValidDateParam, RESULT_FILTER_VALUES } from '@lib/traceability/chain-view';
-import { countCodePoints, hasUnstorableCharacter, SAVED_VIEW_TEXT_MAX } from './constants';
+import { hasUnstorableCharacter } from '@lib/utils/storable-text';
+import { countCodePoints, SAVED_VIEW_TEXT_MAX } from './constants';
 
 // BK-443 — the saved-view state codec. A view's `state` is the surface's own
 // URL query-parameter map (flat string -> string), so "restores exactly what
