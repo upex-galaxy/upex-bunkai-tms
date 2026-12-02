@@ -12690,7 +12690,7 @@
             }
           },
           "422": {
-            "description": "Validation failed (title 5–200 chars, severity P1–P4, more than 10 evidence items or 50 MiB of images in total, an invalid `evidence_order`, module outside project, or the run-linked step is not `failed`).",
+            "description": "Validation failed (title 5–200 chars, severity P1–P4, a title, description, steps_to_reproduce or evidence link containing a NUL character or an unpaired UTF-16 surrogate, more than 10 evidence items or 50 MiB of images in total, an invalid `evidence_order`, module outside project, or the run-linked step is not `failed`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -13210,7 +13210,7 @@
             }
           },
           "422": {
-            "description": "Validation failed: the title or severity breaks the filing rules, a field outside the four is present, or no field was sent.",
+            "description": "Validation failed: the title or severity breaks the filing rules, a title, description or steps_to_reproduce contains a NUL character or an unpaired UTF-16 surrogate, a field outside the four is present, or no field was sent.",
             "content": {
               "application/json": {
                 "schema": {

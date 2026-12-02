@@ -296,3 +296,42 @@ describe('BugCreateBodySchema — shared evidence budget (BK-594)', () => {
     }
   });
 });
+
+describe('BK-2973 — unstorable characters in free text', () => {
+  const UNSTORABLE = ['lone surrogate \uD800 here', 'trailing low \uDC00 surrogate', 'nul \u0000 inside'];
+
+  test.each(['title', 'description', 'steps_to_reproduce'])('filing refuses a %s carrying a lone surrogate or NUL, naming the field', (field) => {
+    for (const value of UNSTORABLE) {
+      const result = BugStandaloneCreateBodySchema.safeParse(standaloneBody({ [field]: value }));
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map(issue => issue.path)).toEqual([[field]]);
+      expect(BugCreateBodySchema.safeParse(standaloneBody({ [field]: value })).success).toBe(false);
+      expect(BugCreateBodySchema.safeParse({ ...standaloneBody({ [field]: value }), project_id: undefined, module_id: undefined, run_step_id: RUN_STEP_ID }).success).toBe(false);
+    }
+  });
+
+  test('filing refuses an evidence link carrying a lone surrogate, naming the entry', () => {
+    const result = BugStandaloneCreateBodySchema.safeParse(standaloneBody({ evidence_urls: ['https://example.com/ok', 'https://example.com/\uD800'] }));
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map(issue => issue.path)).toEqual([['evidence_urls', 1]]);
+  });
+
+  test.each(['title', 'description', 'steps_to_reproduce'])('correction refuses a %s carrying a lone surrogate or NUL, naming the field', (field) => {
+    for (const value of UNSTORABLE) {
+      const result = BugCorrectionBodySchema.safeParse({ expected_version: 1, [field]: value });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map(issue => issue.path)).toEqual([[field]]);
+    }
+  });
+
+  test('still accepts text with a valid emoji pair, tabs and line breaks', () => {
+    const result = BugStandaloneCreateBodySchema.safeParse(standaloneBody({
+      title: 'Checkout \u{1F600} breaks',
+      description: 'line one\nline two\twith tab \u{1F41B}',
+      steps_to_reproduce: '1. open\n2. click \u{1F449}',
+      evidence_urls: ['https://example.com/\u{1F600}'],
+    }));
+    expect(result.success).toBe(true);
+    expect(BugCorrectionBodySchema.safeParse({ expected_version: 1, title: 'Checkout \u{1F600} breaks', steps_to_reproduce: '\u{1F449} step' }).success).toBe(true);
+  });
+});
