@@ -71,11 +71,6 @@ describe('runCreateBodySchema', () => {
   });
 });
 
-// BK-35 — mark-step body validation. Pure schema tests: the Zod layer mirrors
-// the bunkai_mark_run_step backstop (status is passed/failed/blocked only —
-// 'pending' is never accepted) and pre-normalizes empty/whitespace note/
-// evidence_url to null (Q8) so `.url()` never rejects an empty string. The RPC
-// stays the enforcement point of record (mark-step.test.ts covers it).
 describe('runCreateBodySchema — BK-2976 unstorable start_token', () => {
   test('refuses a start_token carrying a lone surrogate or NUL, naming the field', () => {
     for (const start_token of ['tok\uD800', 'tok\uDC00en', 'tok\u0000']) {
@@ -90,6 +85,11 @@ describe('runCreateBodySchema — BK-2976 unstorable start_token', () => {
   });
 });
 
+// BK-35 — mark-step body validation. Pure schema tests: the Zod layer mirrors
+// the bunkai_mark_run_step backstop (status is passed/failed/blocked only —
+// 'pending' is never accepted) and pre-normalizes empty/whitespace note/
+// evidence_url to null (Q8) so `.url()` never rejects an empty string. The RPC
+// stays the enforcement point of record (mark-step.test.ts covers it).
 describe('runStepMarkBodySchema', () => {
   test('accepts the minimal valid body (status only)', () => {
     const parsed = RunStepMarkBodySchema.parse({ status: 'passed' });
