@@ -1,6 +1,6 @@
 // BK-443 — saved views: the bounds and copy shared by the database, the routes
-// and the client. This module is pulled into 'use client' components, so it
-// imports only framework-free helpers: no Zod, nothing server-only.
+// and the client. No imports: this module is pulled into 'use client'
+// components, so it must stay free of Zod and of anything server-only.
 //
 // The numbers mirror migration 0093 (the CHECK constraints and the cap
 // trigger). The database is the authority; these exist so the application
@@ -36,8 +36,6 @@ export const SAVED_VIEW_COPY = {
 export function countCodePoints(value: string): number {
   return Array.from(value).length;
 }
-
-export { hasUnstorableCharacter } from '@lib/utils/storable-text';
 
 // The workbench's two free-text filters are capped at the control, in code
 // points, so what the member sees is always what a saved view and the address
