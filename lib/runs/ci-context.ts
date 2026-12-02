@@ -64,7 +64,7 @@ function parseCommit(payload: Record<string, unknown>): string | null {
 }
 
 function parseName(payload: Record<string, unknown>, field: 'branch' | 'pipeline_name', max: number): string | null {
-  const rule = `text of 1 to ${max} characters without line breaks or control characters`;
+  const rule = `text of 1 to ${max} characters without line breaks, control characters or unpaired surrogates`;
   const value = readText(payload, field, rule);
   if (value === null) {
     return null;
