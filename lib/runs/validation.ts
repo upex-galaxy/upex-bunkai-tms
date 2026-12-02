@@ -37,15 +37,32 @@ export const RUN_ABORT_REASON_MAX = 500;
 // generic ZodError envelope) so the client renders the agreed messages.
 export const RUN_ABORT_REASON_TOO_SHORT_MESSAGE = `Please give a reason of at least ${RUN_ABORT_REASON_MIN} characters`;
 export const RUN_ABORT_REASON_TOO_LONG_MESSAGE = `The reason must be at most ${RUN_ABORT_REASON_MAX} characters`;
+export const RUN_ABORT_REASON_UNSTORABLE_MESSAGE = 'The reason must not contain a NUL character or an unpaired surrogate';
 
 // BK-36 — abort request validation. The reason is trimmed then bounded 3..500.
 // The route parses with safeParse and throws an AC-exact message rather than the
 // generic validation envelope (handler.ts maps ZodError to a fixed string).
 export const RunAbortBodySchema = z.object({
-  reason: z.string().trim().min(RUN_ABORT_REASON_MIN).max(RUN_ABORT_REASON_MAX),
+  reason: z.string().trim().min(RUN_ABORT_REASON_MIN).max(RUN_ABORT_REASON_MAX).refine(value => !hasUnstorableCharacter(value)),
 });
 
 export type RunAbortBody = z.infer<typeof RunAbortBodySchema>;
+
+export type RunAbortReasonRefusal = 'abort_reason_too_short' | 'abort_reason_too_long' | 'abort_reason_unstorable';
+
+const RUN_ABORT_REASON_REFUSAL_MESSAGES: Record<RunAbortReasonRefusal, string> = {
+  abort_reason_too_short: RUN_ABORT_REASON_TOO_SHORT_MESSAGE,
+  abort_reason_too_long: RUN_ABORT_REASON_TOO_LONG_MESSAGE,
+  abort_reason_unstorable: RUN_ABORT_REASON_UNSTORABLE_MESSAGE,
+};
+
+export function describeRunAbortReasonFailure(error: z.ZodError): { reason: RunAbortReasonRefusal, message: string } {
+  const codes = error.issues.map(issue => issue.code);
+  const reason: RunAbortReasonRefusal = codes.includes('too_big')
+    ? 'abort_reason_too_long'
+    : codes.every(code => code === 'custom') ? 'abort_reason_unstorable' : 'abort_reason_too_short';
+  return { reason, message: RUN_ABORT_REASON_REFUSAL_MESSAGES[reason] };
+}
 
 // BK-39 — finish-run final verdict. Mirrors the bunkai_finish_run verdict
 // backstop in 0037_run_finish.sql (passed | failed only; 'aborted' is its own

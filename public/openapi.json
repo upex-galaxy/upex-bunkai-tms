@@ -18310,7 +18310,7 @@
             }
           },
           "422": {
-            "description": "Validation failed — the reason is shorter than 3 or longer than 500 characters (`validation_failed`).",
+            "description": "Validation failed — the reason is shorter than 3 or longer than 500 characters, or contains a NUL character or an unpaired UTF-16 surrogate (`validation_failed`, `details.reason` `abort_reason_too_short`, `abort_reason_too_long` or `abort_reason_unstorable`).",
             "content": {
               "application/json": {
                 "schema": {

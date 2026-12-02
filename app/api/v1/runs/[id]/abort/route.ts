@@ -4,9 +4,8 @@ import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { refuseIfRunWorkspaceDeleted } from '@lib/runs/deleted-workspace';
 import { mapRunRpcError } from '@lib/runs/errors';
 import {
+  describeRunAbortReasonFailure,
   RUN_ABORT_REASON_MAX,
-  RUN_ABORT_REASON_TOO_LONG_MESSAGE,
-  RUN_ABORT_REASON_TOO_SHORT_MESSAGE,
   RunAbortBodySchema,
 } from '@lib/runs/validation';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -38,12 +37,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   // message the user must see, so map the reason failure explicitly.
   const parsed = RunAbortBodySchema.safeParse(payload);
   if (!parsed.success) {
-    const tooLong = parsed.error.issues.some(i => i.code === 'too_big');
-    throw new ApiError(
-      'validation_failed',
-      tooLong ? RUN_ABORT_REASON_TOO_LONG_MESSAGE : RUN_ABORT_REASON_TOO_SHORT_MESSAGE,
-      { details: { reason: tooLong ? 'abort_reason_too_long' : 'abort_reason_too_short', max: RUN_ABORT_REASON_MAX } },
-    );
+    const { reason, message } = describeRunAbortReasonFailure(parsed.error);
+    throw new ApiError('validation_failed', message, { details: { reason, max: RUN_ABORT_REASON_MAX } });
   }
 
   const supabase = createAdminClient();

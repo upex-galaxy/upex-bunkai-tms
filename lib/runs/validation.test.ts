@@ -1,7 +1,9 @@
 import {
+  describeRunAbortReasonFailure,
   RUN_START_TOKEN_MAX,
   RUN_STEP_EVIDENCE_URL_MAX,
   RUN_STEP_NOTE_MAX,
+  RunAbortBodySchema,
   RunCreateBodySchema,
   RunStepMarkBodySchema,
 } from '@lib/runs/validation';
@@ -190,5 +192,33 @@ describe('runStepMarkBodySchema', () => {
     expect(RunStepMarkBodySchema.parse({ status: 'passed', note: 'valid note' }).note).toBe('valid note');
     expect(RunStepMarkBodySchema.parse({ status: 'passed', note: 'ok \u{1F600} done' }).note).toBe('ok \u{1F600} done');
     expect(RunStepMarkBodySchema.parse({ status: 'passed', evidence_url: 'https://example.com/\u{1F600}' }).evidence_url).toBe('https://example.com/\u{1F600}');
+  });
+});
+
+describe('runAbortBodySchema', () => {
+  function refusal(reason: unknown) {
+    const result = RunAbortBodySchema.safeParse({ reason });
+    expect(result.success).toBe(false);
+    return result.success ? null : describeRunAbortReasonFailure(result.error);
+  }
+
+  test('BK-2974 — refuses a reason carrying a lone surrogate or NUL with its own refusal and copy', () => {
+    for (const reason of ['lone surrogate \uD800 here', 'trailing low \uDC00', 'nul \u0000 inside']) {
+      expect(refusal(reason)).toEqual({
+        reason: 'abort_reason_unstorable',
+        message: 'The reason must not contain a NUL character or an unpaired surrogate',
+      });
+    }
+  });
+
+  test('BK-2974 — the length refusals keep their AC copy, also when the reason is unstorable too', () => {
+    expect(refusal('ab')).toEqual({ reason: 'abort_reason_too_short', message: 'Please give a reason of at least 3 characters' });
+    expect(refusal('a\uD800')).toEqual({ reason: 'abort_reason_too_short', message: 'Please give a reason of at least 3 characters' });
+    expect(refusal(`${'x'.repeat(500)}\uD800`)).toEqual({ reason: 'abort_reason_too_long', message: 'The reason must be at most 500 characters' });
+    expect(refusal(42)).toEqual({ reason: 'abort_reason_too_short', message: 'Please give a reason of at least 3 characters' });
+  });
+
+  test('BK-2974 — still accepts a trimmed reason with a valid emoji pair', () => {
+    expect(RunAbortBodySchema.parse({ reason: '  Environment down \u{1F525}  ' }).reason).toBe('Environment down \u{1F525}');
   });
 });
