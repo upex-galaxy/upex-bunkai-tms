@@ -1,5 +1,6 @@
 import { ApiError } from '@lib/api/error-envelope';
 import { CI_PIPELINE_URL_MAX, isCiPipelineUrl } from '@lib/runs/ci-link';
+import { hasUnstorableCharacter } from '@lib/utils/storable-text';
 
 export const CI_COMMIT_MIN = 7;
 export const CI_COMMIT_MAX = 64;
@@ -44,7 +45,7 @@ function readText(payload: Record<string, unknown>, field: CiContextField, rule:
   if (raw === undefined || raw === null) {
     return null;
   }
-  if (typeof raw !== 'string' || hasControlOrLineBreak(raw)) {
+  if (typeof raw !== 'string' || hasControlOrLineBreak(raw) || hasUnstorableCharacter(raw)) {
     return refuse(field, `${field} must be ${rule}.`);
   }
   return raw.trim();
@@ -63,7 +64,7 @@ function parseCommit(payload: Record<string, unknown>): string | null {
 }
 
 function parseName(payload: Record<string, unknown>, field: 'branch' | 'pipeline_name', max: number): string | null {
-  const rule = `text of 1 to ${max} characters without line breaks or control characters`;
+  const rule = `text of 1 to ${max} characters without line breaks, control characters or unpaired surrogates`;
   const value = readText(payload, field, rule);
   if (value === null) {
     return null;
