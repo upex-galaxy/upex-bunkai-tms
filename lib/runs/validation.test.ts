@@ -76,6 +76,20 @@ describe('runCreateBodySchema', () => {
 // 'pending' is never accepted) and pre-normalizes empty/whitespace note/
 // evidence_url to null (Q8) so `.url()` never rejects an empty string. The RPC
 // stays the enforcement point of record (mark-step.test.ts covers it).
+describe('runCreateBodySchema — BK-2976 unstorable start_token', () => {
+  test('refuses a start_token carrying a lone surrogate or NUL, naming the field', () => {
+    for (const start_token of ['tok\uD800', 'tok\uDC00en', 'tok\u0000']) {
+      const result = RunCreateBodySchema.safeParse({ test_id: VALID_TEST_ID, environment_id: VALID_ENV_ID, start_token });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map(issue => issue.path)).toEqual([['start_token']]);
+    }
+  });
+
+  test('still accepts a start_token with a valid emoji pair', () => {
+    expect(RunCreateBodySchema.parse({ test_id: VALID_TEST_ID, environment_id: VALID_ENV_ID, start_token: 'ci-\u{1F680}-42' }).start_token).toBe('ci-\u{1F680}-42');
+  });
+});
+
 describe('runStepMarkBodySchema', () => {
   test('accepts the minimal valid body (status only)', () => {
     const parsed = RunStepMarkBodySchema.parse({ status: 'passed' });

@@ -47,13 +47,13 @@ const CiContextBodyFields = {
     .min(1)
     .max(255)
     .optional()
-    .describe(`BK-1995 CI context: the branch under test, 1 to 255 characters, surrounding whitespace trimmed, line breaks and control characters refused. An empty branch is refused: a pipeline running on a tag sends the tag name here (for example \`v1.4.0\`). ${CI_CONTEXT_REFUSAL}`),
+    .describe(`BK-1995 CI context: the branch under test, 1 to 255 characters, surrounding whitespace trimmed, line breaks, control characters and unpaired UTF-16 surrogates refused. An empty branch is refused: a pipeline running on a tag sends the tag name here (for example \`v1.4.0\`). ${CI_CONTEXT_REFUSAL}`),
   pipeline_name: z
     .string()
     .min(1)
     .max(100)
     .optional()
-    .describe(`BK-1995 CI context: the pipeline name, 1 to 100 characters, surrounding whitespace trimmed, line breaks and control characters refused. ${CI_CONTEXT_REFUSAL}`),
+    .describe(`BK-1995 CI context: the pipeline name, 1 to 100 characters, surrounding whitespace trimmed, line breaks, control characters and unpaired UTF-16 surrogates refused. ${CI_CONTEXT_REFUSAL}`),
   pipeline_url: z
     .string()
     .max(2048)
@@ -122,7 +122,7 @@ const CreateBodySchema = z
       .min(1)
       .max(200)
       .optional()
-      .describe('Domain idempotency token (distinct from the Idempotency-Key header). A same (test_id, start_token) within 24h returns the existing Run (HTTP 200). Omit it to mint a fresh one server-side (always a new Run). Gotcha: the same start_token inside 24h returns the existing Run even when it was closed (finished, aborted, or stale-aborted by the inactivity timeout), so restarting after a stale abort needs a NEW start_token. BK-1995: the same start_token with different CI details (commit, branch, pipeline_name, pipeline_url) is 409 `ci_context_conflict` and opens nothing.'),
+      .describe('Domain idempotency token (distinct from the Idempotency-Key header). A same (test_id, start_token) within 24h returns the existing Run (HTTP 200). Omit it to mint a fresh one server-side (always a new Run). Gotcha: the same start_token inside 24h returns the existing Run even when it was closed (finished, aborted, or stale-aborted by the inactivity timeout), so restarting after a stale abort needs a NEW start_token. BK-1995: the same start_token with different CI details (commit, branch, pipeline_name, pipeline_url) is 409 `ci_context_conflict` and opens nothing. A start_token holding a NUL character or an unpaired UTF-16 surrogate is refused with 422 `validation_failed`.'),
     ...CiContextBodyFields,
   })
   .openapi('RunCreateBody');

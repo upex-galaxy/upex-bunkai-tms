@@ -158,6 +158,22 @@ describe('parseCiContext', () => {
   });
 });
 
+describe('parseCiContext — BK-2976 unstorable characters', () => {
+  test('refuses a branch, pipeline_name or pipeline_url carrying a lone surrogate, naming the field', () => {
+    expect(refusedField({ branch: 'main\uD800' })).toBe('branch');
+    expect(refusedField({ branch: 'main\uDC00' })).toBe('branch');
+    expect(refusedField({ pipeline_name: 'nightly\uD800' })).toBe('pipeline_name');
+    expect(refusedField({ pipeline_url: 'https://ci.acme.dev/p/\uD800' })).toBe('pipeline_url');
+  });
+
+  test('still accepts details with a valid emoji pair', () => {
+    expect(parseCiContext({ branch: 'feature/\u{1F680}', pipeline_name: 'nightly \u{1F319}' })).toMatchObject({
+      branch: 'feature/\u{1F680}',
+      pipeline_name: 'nightly \u{1F319}',
+    });
+  });
+});
+
 describe('parseRunStartCiContext', () => {
   test('a token open accepts the details whatever the executor (AC8b)', () => {
     expect(parseRunStartCiContext('bearer', { ...FULL, executor_mode: 'human' })).toEqual(FULL);
