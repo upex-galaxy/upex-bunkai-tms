@@ -1,4 +1,5 @@
 import { BUG_EVIDENCE_MAX, BUG_EVIDENCE_MESSAGES, BUG_SEVERITY_VALUES, BUG_STATUS_VALUES, BUG_TITLE_MAX, BUG_TITLE_MIN } from '@lib/bugs/constants';
+import { hasUnstorableCharacter } from '@lib/utils/storable-text';
 import { z } from 'zod';
 
 // BK-40 — file-a-bug request validation. Mirrors the `bunkai_create_bug` RPC
@@ -23,11 +24,21 @@ import { z } from 'zod';
 
 export const BUG_TITLE_MESSAGE = `Title must be between ${BUG_TITLE_MIN} and ${BUG_TITLE_MAX} characters`;
 
+const BUG_TEXT_UNSTORABLE_MESSAGE = 'Must not contain a NUL character or an unpaired UTF-16 surrogate.';
+
+function isStorable(value: string): boolean {
+  return !hasUnstorableCharacter(value);
+}
+
 export const titleSchema = z
   .string()
   .trim()
   .min(BUG_TITLE_MIN, BUG_TITLE_MESSAGE)
-  .max(BUG_TITLE_MAX, BUG_TITLE_MESSAGE);
+  .max(BUG_TITLE_MAX, BUG_TITLE_MESSAGE)
+  .refine(isStorable, BUG_TEXT_UNSTORABLE_MESSAGE);
+
+const descriptionSchema = z.string().trim().refine(isStorable, BUG_TEXT_UNSTORABLE_MESSAGE);
+const stepsToReproduceSchema = z.string().refine(isStorable, BUG_TEXT_UNSTORABLE_MESSAGE);
 
 export const severitySchema = z.enum(BUG_SEVERITY_VALUES);
 
@@ -41,7 +52,7 @@ export const severitySchema = z.enum(BUG_SEVERITY_VALUES);
 // 3.4 — the render-time allowlist (`isHttpUrl`, `lib/utils/url.ts`) stays the
 // load-bearing control for rows already stored before this tightened.
 const evidenceUrlsSchema = z
-  .array(z.url({ protocol: z.regexes.httpProtocol }))
+  .array(z.url({ protocol: z.regexes.httpProtocol }).refine(isStorable, BUG_TEXT_UNSTORABLE_MESSAGE))
   .max(BUG_EVIDENCE_MAX)
   .optional();
 
@@ -56,8 +67,8 @@ const evidenceOrderSchema = z.array(z.number().int().min(0).max(BUG_EVIDENCE_MAX
 const BugCreateSharedFieldsSchema = {
   title: titleSchema,
   severity: severitySchema,
-  description: z.string().trim().optional(),
-  steps_to_reproduce: z.string().optional(),
+  description: descriptionSchema.optional(),
+  steps_to_reproduce: stepsToReproduceSchema.optional(),
   evidence_urls: evidenceUrlsSchema,
   evidence_attachment_ids: evidenceAttachmentIdsSchema,
   evidence_order: evidenceOrderSchema,
@@ -148,8 +159,8 @@ export const BugCorrectionBodySchema = z
     expected_version: z.number().int().min(1).max(2147483647),
     title: titleSchema.optional(),
     severity: severitySchema.optional(),
-    description: z.string().trim().optional(),
-    steps_to_reproduce: z.string().optional(),
+    description: descriptionSchema.optional(),
+    steps_to_reproduce: stepsToReproduceSchema.optional(),
   })
   .strict()
   .refine(
