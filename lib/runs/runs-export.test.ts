@@ -4,7 +4,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { UTF8_BOM } from '@lib/atcs/csv-export';
 import { describe, expect, it } from 'bun:test';
 import { ZodError } from 'zod';
-import { RUNS_EXPORT_MAX_BYTES, RUNS_EXPORT_TOO_LARGE_MESSAGE, RUNS_EXPORT_TOO_MANY_MESSAGE } from './runs-csv-export';
+import { renderRunsCsvChunks, RUNS_EXPORT_MAX_ROWS, RUNS_EXPORT_TOO_MANY_MESSAGE } from './runs-csv-export';
 import {
   buildRunsExport,
   parseRunExportParams,
@@ -40,6 +40,10 @@ function run(id: string) {
     started_at: '2026-11-30T10:00:00+00:00',
     finished_at: null,
   };
+}
+
+async function fileText(response: Response): Promise<string> {
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(await response.arrayBuffer());
 }
 
 async function rejection(promise: Promise<unknown>): Promise<ApiError> {
@@ -121,15 +125,32 @@ describe('buildRunsExport', () => {
     const db = fakeDb({ data: { project_slug: 'checkout', over_limit: false, items: [run('b'), run('a')] }, error: null });
     const download = await buildRunsExport(db, { projectId: PROJECT_ID, query: {}, now: NOW });
     expect(download.filename).toBe('checkout-runs-20261201-140309.csv');
-    expect(download.body.startsWith(UTF8_BOM)).toBe(true);
-    const records = download.body.slice(1).split('\r\n');
+    const body = await fileText(runsExportResponse(download));
+    expect(body.startsWith(UTF8_BOM)).toBe(true);
+    const records = body.slice(1).split('\r\n');
     expect(records.slice(1, 3).map(r => r.split(',')[0])).toEqual(['b', 'a']);
   });
 
   it('returns a header-only file when nothing matches', async () => {
     const db = fakeDb({ data: { project_slug: 'checkout', over_limit: false, items: [] }, error: null });
     const download = await buildRunsExport(db, { projectId: PROJECT_ID, query: {}, now: NOW });
-    expect(download.body).toBe(`${UTF8_BOM}Run ID,Test,Branch,Module,Environment,Executor,Mode,Outcome,Ran (UTC),Finished (UTC)\r\n`);
+    expect(await fileText(runsExportResponse(download))).toBe(`${UTF8_BOM}Run ID,Test,Branch,Module,Environment,Executor,Mode,Outcome,Ran (UTC),Finished (UTC)\r\n`);
+  });
+
+  it('returns all 5,000 Runs when multibyte names make the file larger than 4.5 MB', async () => {
+    const items = Array.from({ length: RUNS_EXPORT_MAX_ROWS }, (_, i) => ({
+      ...run(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`),
+      test_title: 'T'.repeat(200),
+      branch: '分'.repeat(255),
+      module_name: '分'.repeat(80),
+      environment_name: '分'.repeat(50),
+    }));
+    const db = fakeDb({ data: { project_slug: 'checkout', over_limit: false, items }, error: null });
+    const download = await buildRunsExport(db, { projectId: PROJECT_ID, query: {}, now: NOW });
+    const bytes = new Uint8Array(await runsExportResponse(download).arrayBuffer());
+    expect(bytes.byteLength).toBeGreaterThan(4_500_000);
+    const ids = new TextDecoder().decode(bytes).split('\r\n').slice(1, -1).map(r => r.split(',')[0]);
+    expect(ids).toEqual(items.map(item => item.id));
   });
 
   it('refuses more than 5,000 matching Runs with 422 export_too_large', async () => {
@@ -138,12 +159,16 @@ describe('buildRunsExport', () => {
     expect([error.status, error.code, error.message]).toEqual([422, 'export_too_large', RUNS_EXPORT_TOO_MANY_MESSAGE]);
   });
 
-  it('refuses a file over the response budget with 413 instead of a cut file', async () => {
-    const big = Array.from({ length: 100 }, (_, i) => ({ ...run(String(i)), test_title: '😀'.repeat(12_000) }));
-    const db = fakeDb({ data: { project_slug: 'checkout', over_limit: false, items: big }, error: null });
-    const error = await rejection(buildRunsExport(db, { projectId: PROJECT_ID, query: {}, now: NOW }));
-    expect([error.status, error.code, error.message]).toEqual([413, 'file_too_large', RUNS_EXPORT_TOO_LARGE_MESSAGE]);
-    expect((error.details as { limit_bytes: number }).limit_bytes).toBe(RUNS_EXPORT_MAX_BYTES);
+  it('renders every record before answering, so a bad row fails before any CSV byte', async () => {
+    const db = fakeDb({ data: { project_slug: 'checkout', over_limit: false, items: [run('a'), { ...run('b'), started_at: 'not a time' }] }, error: null });
+    let caught: unknown;
+    try {
+      await buildRunsExport(db, { projectId: PROJECT_ID, query: {}, now: NOW });
+    }
+    catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(RangeError);
   });
 
   it('answers one 404 for a missing or invisible Project', async () => {
@@ -161,12 +186,18 @@ describe('buildRunsExport', () => {
 
 describe('runsExportResponse', () => {
   it('sends the file as a private, uncached CSV attachment', async () => {
-    const response = runsExportResponse({ body: `${UTF8_BOM}x\r\n`, filename: 'checkout-runs-20261201-140309.csv' });
+    const response = runsExportResponse({ chunks: renderRunsCsvChunks([run('a')]), filename: 'checkout-runs-20261201-140309.csv' });
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('text/csv; charset=utf-8');
     expect(response.headers.get('content-disposition')).toBe('attachment; filename="checkout-runs-20261201-140309.csv"');
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     const bytes = new Uint8Array(await response.arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xEF, 0xBB, 0xBF]);
+  });
+
+  it('streams the body instead of sending one sized buffer', () => {
+    const response = runsExportResponse({ chunks: renderRunsCsvChunks([run('a')]), filename: 'checkout-runs-20261201-140309.csv' });
+    expect(response.body).toBeInstanceOf(ReadableStream);
+    expect(response.headers.get('content-length')).toBeNull();
   });
 });

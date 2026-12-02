@@ -5,10 +5,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError } from '@lib/api/error-envelope';
 import { parseReportParams } from '@lib/runs/report-validation';
 import {
-  renderRunsCsvFile,
-  RUNS_EXPORT_MAX_BYTES,
+  chunkStream,
+  renderRunsCsvChunks,
   RUNS_EXPORT_MAX_ROWS,
-  RUNS_EXPORT_TOO_LARGE_MESSAGE,
   RUNS_EXPORT_TOO_MANY_MESSAGE,
   runsExportFilename,
 } from '@lib/runs/runs-csv-export';
@@ -21,7 +20,7 @@ export const RUNS_EXPORT_READ_FAILED_MESSAGE = 'Could not read the Test Runs of 
 export type RunExportQuery = Omit<ReportQuery, 'limit' | 'cursor'>;
 
 export interface RunsExportDownload {
-  body: string
+  chunks: Uint8Array[]
   filename: string
 }
 
@@ -68,18 +67,11 @@ export async function buildRunsExport(
     });
   }
 
-  const file = renderRunsCsvFile(payload.items);
-  if (file.bytes > RUNS_EXPORT_MAX_BYTES) {
-    throw new ApiError('file_too_large', RUNS_EXPORT_TOO_LARGE_MESSAGE, {
-      details: { reason: 'export_file_too_large', bytes: file.bytes, limit_bytes: RUNS_EXPORT_MAX_BYTES },
-    });
-  }
-
-  return { body: file.body, filename: runsExportFilename(payload.project_slug, params.now) };
+  return { chunks: renderRunsCsvChunks(payload.items), filename: runsExportFilename(payload.project_slug, params.now) };
 }
 
 export function runsExportResponse(download: RunsExportDownload): NextResponse {
-  return new NextResponse(download.body, {
+  return new NextResponse(chunkStream(download.chunks), {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
