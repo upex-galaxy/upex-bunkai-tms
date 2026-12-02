@@ -58,6 +58,17 @@ describe('validateEvidenceInit', () => {
     expect(validateEvidenceInit({ ...base, byteSize: -1 })).toMatchObject({ ok: false, refusal: 'empty' });
   });
 
+  it('BK-2975 — refuses a filename carrying a lone surrogate or NUL as invalid_filename, with its own copy', () => {
+    for (const filename of ['shot\uD800.png', 'shot\uDC00.png', 'shot\u0000.png']) {
+      expect(validateEvidenceInit({ ...base, filename })).toEqual({
+        ok: false,
+        refusal: 'invalid_filename',
+        message: 'The file name must not contain a NUL character or an unpaired surrogate.',
+      });
+    }
+    expect(validateEvidenceInit({ ...base, filename: 'shot \u{1F600}.png' }).ok).toBe(true);
+  });
+
   it('reports the type before the size when both are wrong', () => {
     expect(validateEvidenceInit({ ...base, contentType: 'image/gif', byteSize: EVIDENCE_FILE_MAX_BYTES + 1 })).toMatchObject({ refusal: 'unsupported_type' });
   });

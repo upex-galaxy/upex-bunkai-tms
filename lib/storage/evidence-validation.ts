@@ -1,4 +1,5 @@
 import type { EvidenceMimeType, EvidenceRefusal } from './evidence-policy';
+import { hasUnstorableCharacter } from '@lib/utils/storable-text';
 import { EVIDENCE_FILE_MAX_BYTES, EVIDENCE_FILENAME_MAX, EVIDENCE_MESSAGES, isEvidenceMimeType } from './evidence-policy';
 import { sniffImage } from './image-sniff';
 
@@ -47,6 +48,9 @@ export function validateEvidenceInit(input: EvidenceInitInput): { ok: true, valu
   const filename = input.filename.trim();
   if (filename.length < 1 || filename.length > EVIDENCE_FILENAME_MAX) {
     return refuse('invalid_filename');
+  }
+  if (hasUnstorableCharacter(filename)) {
+    return { ok: false, refusal: 'invalid_filename', message: EVIDENCE_MESSAGES.unstorable_filename };
   }
   if (!isEvidenceMimeType(input.contentType)) {
     return refuse('unsupported_type');
