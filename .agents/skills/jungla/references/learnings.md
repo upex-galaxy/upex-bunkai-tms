@@ -346,3 +346,10 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - Jira: BK-2239 answered "unknown error" to the In Review transition but landed seconds later. Read the status again before retrying a transition.
 - Tell owners about a product rule that bites users (seat cap, Passed refusal, data corrected) in one post with the veto path; silence keeps it.
 - Day shape: eight workers one at a time, 21 pull requests (#446 to #466), migrations 0149 to 0152, stories BK-2548 and BK-2785 and about twenty defects and debts. QA found BK-2874 in the story delivered the same day, in code older than it.
+
+## 2026-12-01 · A usage limit and an Orca outage in one day (two merged PRs)
+- A message sent to a worker parked on `usageLimitReached` is queued: Orca continues it at the reset time in its escalation and then delivers the message, even when the conductor is already working again. Waiting kept its context. Seen once.
+- The Orca runtime was unreachable from this terminal for about four hours (about 16:40 to 20:50) while its processes were alive: `status`, `check` and `orca open` (timeout) all failed, and the worker's PR did not move. It came back by itself. `gh pr view` and Supabase reads still work during an outage: use them to see whether the worker is progressing, and post once to the owners.
+- A worker asking whether a time box still holds after an outage is answered by the soft close: a running worker finishes until the 02:00 hard stop. Say so in the reply, with a latest partial-report time.
+- A re-ask after a review changed a migration file is normal: the sha256 of the PR-branch file and a diff against the earlier version (here only a 0..5000 clamp) took one call.
+- Day shape: two workers one at a time (BK-2842 about 40 minutes, BK-2717 most of the day), PRs #467 and #468, migration 0153, a defect (BK-2913) left queued.
