@@ -66,7 +66,7 @@ function csvEscapeField(value: string): string {
   return safe;
 }
 
-function csvRow(fields: string[]): string {
+export function csvRow(fields: string[]): string {
   return fields.map(csvEscapeField).join(',');
 }
 

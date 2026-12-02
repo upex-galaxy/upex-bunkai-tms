@@ -2945,6 +2945,19 @@ export interface Database {
         Args: { p_limit?: number }
         Returns: number
       }
+      bunkai_export_project_runs: {
+        Args: {
+          p_branch?: string
+          p_date_from?: string
+          p_date_to?: string
+          p_executor_mode?: string[]
+          p_max_rows?: number
+          p_module_id?: string
+          p_project_id: string
+          p_status?: string[]
+        }
+        Returns: Json
+      }
       bunkai_filter_tests_by_tag: {
         Args: {
           p_actor_user_id: string

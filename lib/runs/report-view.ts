@@ -92,6 +92,17 @@ export const EMPTY_REPORT_FILTERS: ReportFilterState = {
   branch: null,
 };
 
+export function reportFilterParams(filters: ReportFilterState): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.dateFrom !== null) { params.set('date_from', filters.dateFrom); }
+  if (filters.dateTo !== null) { params.set('date_to', filters.dateTo); }
+  if (filters.moduleId !== null) { params.set('module_id', filters.moduleId); }
+  for (const status of filters.status) { params.append('status', status); }
+  for (const executor of filters.executor) { params.append('executor', executor); }
+  if (filters.branch !== null) { params.set('branch', filters.branch); }
+  return params;
+}
+
 // The four INDEPENDENT axes named in the implementation plan's UI-1 task: the
 // whole date range counts as ONE axis (either bound being set means "the date
 // axis is active"), not two. This is the boolean `resolveReportViewState`
