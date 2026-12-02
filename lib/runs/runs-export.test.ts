@@ -4,7 +4,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { UTF8_BOM } from '@lib/atcs/csv-export';
 import { describe, expect, it } from 'bun:test';
 import { ZodError } from 'zod';
-import { RUNS_EXPORT_MAX_ROWS, RUNS_EXPORT_TOO_MANY_MESSAGE } from './runs-csv-export';
+import { renderRunsCsvChunks, RUNS_EXPORT_MAX_ROWS, RUNS_EXPORT_TOO_MANY_MESSAGE } from './runs-csv-export';
 import {
   buildRunsExport,
   parseRunExportParams,
@@ -159,6 +159,18 @@ describe('buildRunsExport', () => {
     expect([error.status, error.code, error.message]).toEqual([422, 'export_too_large', RUNS_EXPORT_TOO_MANY_MESSAGE]);
   });
 
+  it('renders every record before answering, so a bad row fails before any CSV byte', async () => {
+    const db = fakeDb({ data: { project_slug: 'checkout', over_limit: false, items: [run('a'), { ...run('b'), started_at: 'not a time' }] }, error: null });
+    let caught: unknown;
+    try {
+      await buildRunsExport(db, { projectId: PROJECT_ID, query: {}, now: NOW });
+    }
+    catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(RangeError);
+  });
+
   it('answers one 404 for a missing or invisible Project', async () => {
     const db = fakeDb({ data: null, error: { code: 'P0002', message: 'project_not_found' } });
     const error = await rejection(buildRunsExport(db, { projectId: PROJECT_ID, query: {}, now: NOW }));
@@ -174,7 +186,7 @@ describe('buildRunsExport', () => {
 
 describe('runsExportResponse', () => {
   it('sends the file as a private, uncached CSV attachment', async () => {
-    const response = runsExportResponse({ rows: [run('a')], filename: 'checkout-runs-20261201-140309.csv' });
+    const response = runsExportResponse({ chunks: renderRunsCsvChunks([run('a')]), filename: 'checkout-runs-20261201-140309.csv' });
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('text/csv; charset=utf-8');
     expect(response.headers.get('content-disposition')).toBe('attachment; filename="checkout-runs-20261201-140309.csv"');
@@ -184,7 +196,7 @@ describe('runsExportResponse', () => {
   });
 
   it('streams the body instead of sending one sized buffer', () => {
-    const response = runsExportResponse({ rows: [run('a')], filename: 'checkout-runs-20261201-140309.csv' });
+    const response = runsExportResponse({ chunks: renderRunsCsvChunks([run('a')]), filename: 'checkout-runs-20261201-140309.csv' });
     expect(response.body).toBeInstanceOf(ReadableStream);
     expect(response.headers.get('content-length')).toBeNull();
   });

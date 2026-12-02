@@ -41,21 +41,25 @@ function runCsvRecord(row: RunExportRow): string {
   ])}\r\n`;
 }
 
-export function runsCsvStream(rows: RunExportRow[]): ReadableStream<Uint8Array> {
+export function renderRunsCsvChunks(rows: RunExportRow[]): Uint8Array[] {
   const encoder = new TextEncoder();
+  const chunks = [encoder.encode(withUtf8Bom(`${csvRow(RUNS_CSV_HEADER)}\r\n`))];
+  for (let start = 0; start < rows.length; start += RUNS_CSV_BATCH_ROWS) {
+    chunks.push(encoder.encode(rows.slice(start, start + RUNS_CSV_BATCH_ROWS).map(runCsvRecord).join('')));
+  }
+  return chunks;
+}
+
+export function chunkStream(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   let next = 0;
   return new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(encoder.encode(withUtf8Bom(`${csvRow(RUNS_CSV_HEADER)}\r\n`)));
-    },
     pull(controller) {
-      if (next >= rows.length) {
+      if (next >= chunks.length) {
         controller.close();
         return;
       }
-      const batch = rows.slice(next, next + RUNS_CSV_BATCH_ROWS);
-      next += batch.length;
-      controller.enqueue(encoder.encode(batch.map(runCsvRecord).join('')));
+      controller.enqueue(chunks[next]);
+      next += 1;
     },
   });
 }

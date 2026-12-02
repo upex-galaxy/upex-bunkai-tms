@@ -5,9 +5,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError } from '@lib/api/error-envelope';
 import { parseReportParams } from '@lib/runs/report-validation';
 import {
+  chunkStream,
+  renderRunsCsvChunks,
   RUNS_EXPORT_MAX_ROWS,
   RUNS_EXPORT_TOO_MANY_MESSAGE,
-  runsCsvStream,
   runsExportFilename,
 } from '@lib/runs/runs-csv-export';
 import { exportProjectRuns } from '@lib/supabase/rpc';
@@ -19,7 +20,7 @@ export const RUNS_EXPORT_READ_FAILED_MESSAGE = 'Could not read the Test Runs of 
 export type RunExportQuery = Omit<ReportQuery, 'limit' | 'cursor'>;
 
 export interface RunsExportDownload {
-  rows: RunExportRow[]
+  chunks: Uint8Array[]
   filename: string
 }
 
@@ -66,11 +67,11 @@ export async function buildRunsExport(
     });
   }
 
-  return { rows: payload.items, filename: runsExportFilename(payload.project_slug, params.now) };
+  return { chunks: renderRunsCsvChunks(payload.items), filename: runsExportFilename(payload.project_slug, params.now) };
 }
 
 export function runsExportResponse(download: RunsExportDownload): NextResponse {
-  return new NextResponse(runsCsvStream(download.rows), {
+  return new NextResponse(chunkStream(download.chunks), {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
