@@ -1,6 +1,6 @@
 import { JUNIT_MESSAGE_MAX, JUNIT_TEXT_MAX } from '@lib/runs/junit-report';
 
-export const JUNIT_EXPORT_MAX_BYTES = 4_500_000;
+export const JUNIT_CHUNK_BYTES = 256 * 1024;
 
 export interface JunitExportStep {
   position: number
@@ -62,7 +62,6 @@ export type JunitTestcaseResult
 
 export interface JunitExport {
   xml: string
-  bytes: number
   tests: number
   failures: number
   skipped: number
@@ -226,8 +225,16 @@ export function renderJunitReport(run: JunitExportRun): JunitExport {
     '</testsuites>',
     '',
   ];
-  const xml = lines.join('\n');
-  return { xml, bytes: new TextEncoder().encode(xml).byteLength, tests: cases.length, failures, skipped };
+  return { xml: lines.join('\n'), tests: cases.length, failures, skipped };
+}
+
+export function junitChunks(xml: string): Uint8Array[] {
+  const bytes = new TextEncoder().encode(xml);
+  const chunks: Uint8Array[] = [];
+  for (let start = 0; start < bytes.byteLength; start += JUNIT_CHUNK_BYTES) {
+    chunks.push(bytes.subarray(start, start + JUNIT_CHUNK_BYTES));
+  }
+  return chunks;
 }
 
 export function junitReportFilename(projectSlug: string, runId: string): string {

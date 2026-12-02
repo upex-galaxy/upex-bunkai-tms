@@ -1,9 +1,12 @@
 import type { ExpandedRunForExport, JunitExportRun, JunitExportStep } from './junit-export';
+import { ATC_TITLE_MAX } from '@lib/atcs/validation';
+import { TEST_TITLE_MAX } from '@lib/tests/validation';
 import { describe, expect, it } from 'bun:test';
 import { buildUploadPreview } from './ci-upload';
 import {
   cutCodePoints,
-  JUNIT_EXPORT_MAX_BYTES,
+  JUNIT_CHUNK_BYTES,
+  junitChunks,
   junitReportFilename,
   renderJunitReport,
   stripNonXml,
@@ -11,8 +14,10 @@ import {
   toJunitExportRun,
 } from './junit-export';
 import { readJunitReport } from './junit-report';
+import { RUN_STEP_NOTE_MAX } from './validation';
 
 const RUN_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+const BUFFERED_RESPONSE_LIMIT = 4_500_000;
 
 function step(position: number, status: string, note: string | null = null): JunitExportStep {
   return { position, status, note };
@@ -223,20 +228,69 @@ describe('the report can be uploaded back', () => {
     expect(reupload(r).verdict).toBe(verdict);
   });
 
-  it('11.1: a 500-position Run with long hostile notes stays within the upload caps and the response limit', () => {
+  it('11.1: a 500-position Run with long hostile notes renders whole and reads back with every testcase', () => {
     const note = '&'.repeat(1990);
     const atcs = Array.from({ length: 500 }, (_v, i) => ({
       position: i + 1,
       title: '&'.repeat(300),
       steps: [step(1, 'failed', note)],
     }));
-    const r = run({ testTitle: '&'.repeat(300), atcs });
-    const out = renderJunitReport(r);
-    expect(out.bytes).toBeGreaterThan(JUNIT_EXPORT_MAX_BYTES);
-    const smaller = renderJunitReport(run({ atcs: atcs.map(a => ({ ...a, title: 'ATC', steps: [step(1, 'failed', 'x'.repeat(1990))] })) }));
-    expect(smaller.bytes).toBeLessThan(JUNIT_EXPORT_MAX_BYTES);
-    const report = readJunitReport(smaller.xml);
-    expect(report.entries).toHaveLength(500);
+    const out = renderJunitReport(run({ testTitle: '&'.repeat(300), atcs }));
+    expect(new TextEncoder().encode(out.xml).byteLength).toBeGreaterThan(BUFFERED_RESPONSE_LIMIT);
+    expect(readJunitReport(out.xml).entries).toHaveLength(500);
+  });
+});
+
+function legalWorstCase(positions: number, char: string): JunitExportRun {
+  const atcTitle = char.repeat(ATC_TITLE_MAX / char.length);
+  const note = char.repeat(RUN_STEP_NOTE_MAX / char.length);
+  return run({
+    testTitle: char.repeat(TEST_TITLE_MAX),
+    atcs: Array.from({ length: positions }, (_v, i) => ({ position: i + 1, title: atcTitle, steps: [step(1, 'failed', note)] })),
+  });
+}
+
+function utf8Bytes(xml: string): number {
+  return new TextEncoder().encode(xml).byteLength;
+}
+
+describe('BK-3034: legal Runs outgrow the 4,500,000-byte buffered response limit', () => {
+  it.each([
+    ['double quotes, escaped to 6 bytes', '"', 313],
+    ['CJK, 3 bytes', '試', 621],
+    ['emoji, 4 bytes and 2 UTF-16 units', '😀', 850],
+    ['plain ASCII', 'a', 1813],
+  ] as const)('with %s at every field limit, %i chain positions pass the limit', (_label, char, positions) => {
+    expect(utf8Bytes(renderJunitReport(legalWorstCase(positions, char)).xml)).toBeGreaterThan(BUFFERED_RESPONSE_LIMIT);
+    expect(utf8Bytes(renderJunitReport(legalWorstCase(positions - 1, char)).xml)).toBeLessThanOrEqual(BUFFERED_RESPONSE_LIMIT);
+  });
+});
+
+describe('junitChunks: the file is sent in pieces that rejoin byte for byte', () => {
+  it('splits a file over the buffered limit into bounded chunks that decode back to the same XML', () => {
+    const xml = renderJunitReport(legalWorstCase(500, '"')).xml;
+    const chunks = junitChunks(xml);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.every(chunk => chunk.byteLength > 0 && chunk.byteLength <= JUNIT_CHUNK_BYTES)).toBe(true);
+    const joined = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0));
+    let offset = 0;
+    for (const chunk of chunks) {
+      joined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    expect(new TextDecoder('utf-8', { fatal: true }).decode(joined)).toBe(xml);
+    expect(readJunitReport(xml).entries).toHaveLength(500);
+  });
+
+  it('keeps a multibyte character whole across a chunk boundary once rejoined', () => {
+    const xml = '試'.repeat(JUNIT_CHUNK_BYTES);
+    const chunks = junitChunks(xml);
+    expect(chunks.length).toBe(3);
+    expect(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))).toBe(xml);
+  });
+
+  it('sends a small file as one chunk', () => {
+    expect(junitChunks('<testsuites/>')).toHaveLength(1);
   });
 });
 

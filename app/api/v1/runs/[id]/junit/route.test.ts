@@ -10,7 +10,6 @@ import {
   isUuid,
   junitResponse,
   RUN_NOT_CLOSED_MESSAGE,
-  RUN_REPORT_TOO_LARGE_MESSAGE,
 } from './response';
 
 const RUN_ID = '1a2b3c4d-2222-4333-8444-555555555555';
@@ -137,21 +136,19 @@ describe('buildJunitDownload', () => {
     expect(error.message).toBe('Run not found.');
   });
 
-  it('refuses a file over the hosted response limit whole, with 413 run_report_too_large', async () => {
-    const note = '&'.repeat(1990);
+  it('answers a legal Run over 4,500,000 bytes whole instead of refusing it', async () => {
+    const note = '"'.repeat(2000);
     const atcs = Array.from({ length: 500 }, (_v, i) => ({
       position: i + 1,
-      atc_title: '&'.repeat(255),
+      atc_title: '"'.repeat(200),
       steps: [{ position: 1, status: 'failed', note }],
     }));
-    const error = await rejection(buildJunitDownload(
+    const download = await buildJunitDownload(
       fakeAdmin({ rpc: { data: expandedRun({ status: 'failed', atcs }), error: null } }),
       { actorUserId: ACTOR, runId: RUN_ID },
-    ));
-    expect(error.status).toBe(413);
-    expect(error.code).toBe('file_too_large');
-    expect(error.message).toBe(RUN_REPORT_TOO_LARGE_MESSAGE);
-    expect(error.details).toMatchObject({ reason: 'run_report_too_large', limit_bytes: 4_500_000 });
+    );
+    expect(new TextEncoder().encode(download.xml).byteLength).toBeGreaterThan(4_500_000);
+    expect(readJunitReport(download.xml).entries).toHaveLength(500);
   });
 
   it('fails with fixed text when the Project cannot be read', async () => {
@@ -172,6 +169,20 @@ describe('junitResponse', () => {
     expect(response.headers.get('content-disposition')).toBe('attachment; filename="checkout-run-1a2b3c4d-junit.xml"');
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(await response.text()).toBe('<testsuites/>');
+  });
+
+  it('streams a file over the buffered response limit in several chunks that rejoin to the same XML', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="${'試'.repeat(1_600_000)}"/>\n`;
+    const response = junitResponse({ xml, filename: 'checkout-run-1a2b3c4d-junit.xml' });
+    expect(response.body).toBeInstanceOf(ReadableStream);
+    expect(response.headers.get('content-length')).toBeNull();
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    const chunks: Uint8Array[] = [];
+    for (let read = await reader.read(); !read.done; read = await reader.read()) {
+      chunks.push(read.value);
+    }
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))).toBe(xml);
   });
 });
 

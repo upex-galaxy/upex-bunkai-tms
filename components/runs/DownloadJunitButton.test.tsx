@@ -94,11 +94,47 @@ describe('DownloadJunitButton', () => {
     const failure = spyOn(toast, 'error').mockImplementation(() => 1);
     await renderAndClick();
     await act(async () => respond(Response.json(
-      { error: { code: 'file_too_large', message: 'This Run is too large to export as one file.' } },
-      { status: 413 },
+      { error: { code: 'conflict', message: 'This run is still running. Finish or abort it to download its report.' } },
+      { status: 409 },
     )));
     expect(saved).toEqual([]);
-    expect(failure).toHaveBeenCalledWith('This Run is too large to export as one file.');
+    expect(failure).toHaveBeenCalledWith('This run is still running. Finish or abort it to download its report.');
+  });
+
+  it('saves a streamed file that arrives in several chunks, under the server name', async () => {
+    const success = spyOn(toast, 'success').mockImplementation(() => 1);
+    const parts = ['<?xml version="1.0" encoding="UTF-8"?>\n', '<testsuites>', '</testsuites>\n'];
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const part of parts) {
+          controller.enqueue(new TextEncoder().encode(part));
+        }
+        controller.close();
+      },
+    });
+    await renderAndClick();
+    await act(async () => respond(new Response(body, {
+      headers: { 'content-type': 'application/xml', 'content-disposition': `attachment; filename="${FILENAME}"` },
+    })));
+    expect(saved).toEqual([FILENAME]);
+    expect(success).toHaveBeenCalledWith('JUnit XML report downloaded', { description: `Saved as ${FILENAME}.` });
+  });
+
+  it('saves nothing and explains the failure when the stream breaks mid-file', async () => {
+    const failure = spyOn(toast, 'error').mockImplementation(() => 1);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('<testsuites>'));
+        controller.error(new TypeError('network error'));
+      },
+    });
+    await renderAndClick();
+    await act(async () => respond(new Response(body, {
+      headers: { 'content-type': 'application/xml', 'content-disposition': `attachment; filename="${FILENAME}"` },
+    })));
+    expect(saved).toEqual([]);
+    expect(failure).toHaveBeenCalledWith(JUNIT_DOWNLOAD_FAILED_MESSAGE);
+    expect(button().disabled).toBe(false);
   });
 });
 
