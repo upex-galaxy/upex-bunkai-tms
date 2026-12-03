@@ -170,6 +170,25 @@ describe('selecting Tests', () => {
     expect(byId(container, 'tests-bulk-clear')).not.toBeNull();
   });
 
+  test('E38, BK-3098: below sm the bar and the table share one scroll region; from sm up only the table pane scrolls', () => {
+    const { container } = mount();
+    select(container, 4);
+    const list = byId(container, 'tests-list') as HTMLElement;
+    const bar = byId(container, 'tests-bulk-bar') as HTMLElement;
+    const pane = (byId(container, 'tests-list-table') as HTMLElement).parentElement as HTMLElement;
+
+    expect(list.contains(bar)).toBe(true);
+    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+    expect(list.classList.contains('sm:overflow-hidden')).toBe(true);
+    expect(list.classList.contains('overflow-hidden')).toBe(false);
+
+    expect(pane.parentElement).toBe(list);
+    expect(pane.classList.contains('sm:overflow-auto')).toBe(true);
+    expect(pane.classList.contains('sm:min-h-0')).toBe(true);
+    expect(pane.classList.contains('overflow-auto')).toBe(false);
+    expect(pane.classList.contains('min-h-0')).toBe(false);
+  });
+
   test('S2: a Viewer gets no checkbox, no select-all, no count and no bar', () => {
     workbench.canCreate = false;
     const { container } = mount();
