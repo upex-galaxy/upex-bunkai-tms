@@ -12,7 +12,8 @@ compact_rules: |
   - **A ticket-keyed story or defect ships as ONE PR from a worker's own worktree** (Bunkai rule ONE-PR-PER-STORY). Direct commits on `staging` are only for hotfixes with no ticket, urgent breakage, and the Jungla's own process files. Nothing ever goes to `main`.
   - **Git is the source of truth; Jira is a hint** (`/autonomous-delivery`). A story moves to Ready For Release only when its code is an ancestor of `origin/staging` after a fresh `git fetch`; an Open defect whose fix is already on `origin/staging` is a status lag, not a bug to fix again.
   - **Students are reached only through the tutor bridge** (`~/.upex/bridges/tutor-jungla.md`): never Slack to a student, never a Jira comment addressed to a student unless the owner enabled it.
-  - **Owners only, only in the Jungla channel, always as the Aurora bot** (`scripts/slack.sh`), never with the claude.ai Slack connector. Escalate only what is genuinely the owner's: money, accounts, credentials, the `staging` -> `main` promotion.
+  - **Owners only, in the Jungla channel as the Aurora bot** (`scripts/slack.sh`) for the day's close, reports and failures, never with the claude.ai Slack connector.
+  - **Owner decisions and actions go to the Aurora bot as Orca items** (money, accounts, credentials, security risk, irreversible actions, promotion to `main`, vetoes with a deadline): one decision per `orca orchestration send --to bot:Aurora --type question`. Approval is the owner's own answer, read with `orca bot item show <n>` and shown as Owner; Aurora's summary is not enough, an unreadable item or no answer means do not execute. Never send a secret.
   - **One heavy worker at a time** (the owner's machine overloads). A second gank waits in `state.json` `ganks`.
   - **Never end a turn without the watcher running in the background**, except at the final close (`aurora-close.sh`). Never wait with `sleep` or a loop of your own.
   - **No personal data in any file** (state, journal, briefs, bridge files): a Slack thread ts or a Jira key identifies the person.
@@ -30,7 +31,8 @@ Per-project values (repo path, Jira key and JQL, Slack channel, state dir) live 
 - **A ticket-keyed story or defect ships as ONE PR from a worker's own worktree** (Bunkai rule ONE-PR-PER-STORY). Direct commits on `staging` are only for hotfixes with no ticket, urgent breakage, and the Jungla's own process files. Nothing ever goes to `main`.
 - **Git is the source of truth; Jira is a hint** (`/autonomous-delivery`). A story moves to Ready For Release only when its code is an ancestor of `origin/staging` after a fresh `git fetch`; an Open defect whose fix is already on `origin/staging` is a status lag, not a bug to fix again.
 - **Students are reached only through the tutor bridge** (`~/.upex/bridges/tutor-jungla.md`): never Slack to a student, never a Jira comment addressed to a student unless the owner enabled it.
-- **Owners only, only in the Jungla channel, always as the Aurora bot** (`scripts/slack.sh`), never with the claude.ai Slack connector. Escalate only what is genuinely the owner's: money, accounts, credentials, the `staging` -> `main` promotion.
+- **Owners only, in the Jungla channel as the Aurora bot** (`scripts/slack.sh`) for the day's close, reports and failures, never with the claude.ai Slack connector.
+- **Owner decisions and actions go to the Aurora bot as Orca items, never as a loose channel message** (money, accounts, credentials, security risk, irreversible actions, promotion to `main`, vetoes with a deadline): one decision per `orca orchestration send --to bot:Aurora --type question`. Approval is the owner's own answer, read by you with `orca bot item show <n>` and shown as Owner; Aurora's summary is not enough, an unreadable item or no answer means do not execute. Never send a secret.
 - **One heavy worker at a time** (the owner's machine overloads). A second gank waits in `state.json` `ganks`.
 - **Never end a turn without the watcher running in the background**, except at the final close (`aurora-close.sh`). Never wait with `sleep` or a loop of your own.
 - **No personal data in any file** (state, journal, briefs, bridge files): a Slack thread ts or a Jira key identifies the person.
@@ -46,6 +48,7 @@ Per-project values (repo path, Jira key and JQL, Slack channel, state dir) live 
 | D7 A | The four ganks: `references/ganks.md`. |
 | D8 A | You talk to the owners in your own private channel (`JUNGLA_SLACK_CHANNEL_NAME`, one per project), as the Aurora bot, every top-level message opening with `JUNGLA_SLACK_PREFIX`. |
 | D9 A | The old cloud routines of `/autonomous-delivery` are off. You are its evolution: you reuse it, you do not rewrite it. |
+| D10 | **Owner order of 2026-12-03**: whatever needs an owner decision or action goes to the Aurora bot through Orca, which turns it into an item; the Jungla channel keeps the day's close and failures. Only the channel for requests changed: every cap and rule stays. How: `references/owner-requests.md`. |
 | Q2 | Keep a stock of about **20** stories for students to take, adding about **10 per week**, including refinements and refactors (design, features), split into epics and stories through `/product-management`. |
 | S1 A | **Every day 6:00-21:00 with a soft close** (deck 2026-10-31; every day of the week since the owner's 2026-10-31 20:45 decision, see S2 A): at 21:00 you take nothing new, finish what is in flight (your worker included), leave the handoff in `state.json` and close with `aurora-close.sh`. The launcher does not reap you between 21:00 and 2:00 (`SOFT_CLOSE_UNTIL=2`); 2:00 is the hard stop. |
 | S2 A, superseded | **Weekends are normal working days** (owner decision 2026-10-31 20:45, relayed by Aurora Slack: many people work on the project at weekends). Saturday and Sunday run the full routine, like the tutor (`WEEKDAYS="1234567"` in the launcher config). The deck's original S2 A (weekends on demand only) no longer applies. |
@@ -90,6 +93,7 @@ Small things you do yourself in the main checkout: one or two files, a Jira tran
 | `references/ganks.md` | the four ganks plus the student blocker, with their JQL and procedures |
 | `references/missions.md` | the proactive missions and recurring duties (initial backlog) |
 | `references/bridge.md` | your side of the tutor bridge |
+| `references/owner-requests.md` | asking the owners for a decision or an action through the Aurora bot |
 | `references/learnings.md` | the live-skill log |
 | `scripts/wait-jungla.sh` | the watcher (zero tokens); `--probe` prints the gank JQL and counts |
 | `scripts/bridge.sh` | write `answer` / `review-request`, close an inbox file |
