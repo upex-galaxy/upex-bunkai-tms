@@ -10,6 +10,12 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let clockSkew = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + clockSkew;
+afterAll(() => { performance.now = realNow; });
+function elapse(ms: number) { clockSkew += ms; }
+
 const pushed: string[] = [];
 const router = { push: (href: string) => { pushed.push(href); }, refresh: () => {} };
 void mock.module('next/navigation', () => ({ useRouter: () => router }));
@@ -386,5 +392,48 @@ describe('focus after the palette closes (BK-2874, E10)', () => {
     expect(document.activeElement?.hasAttribute('cmdk-input')).toBe(true);
     await escape();
     expect(focusedId()).toBe('sidebar-search');
+  });
+});
+
+describe('a click outside the panel (BK-3097)', () => {
+  async function clickOn(target: Element | null, pressedOn: Element | null = target) {
+    await act(async () => {
+      pressedOn!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      pressedOn!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (target as HTMLElement).click();
+    });
+    await settle();
+  }
+
+  test('closes the palette and gives focus back to the control that opened it', async () => {
+    mountFocusHarness();
+    await openWithClick();
+    elapse(1000);
+    await clickOn(el('command-palette'));
+    expect(el('command-palette') === null).toBe(true);
+    expect(focusedId()).toBe('sidebar-search');
+  });
+
+  test('the second click of a double click on the opener keeps it open', async () => {
+    mountFocusHarness();
+    await openWithClick();
+    await clickOn(el('command-palette'));
+    expect(el('command-palette') !== null).toBe(true);
+  });
+
+  test('a drag from inside the panel released on the dimmed area keeps it open', async () => {
+    mountFocusHarness();
+    await openWithClick();
+    elapse(1000);
+    await clickOn(el('command-palette'), document.querySelector('[cmdk-input]'));
+    expect(el('command-palette') !== null).toBe(true);
+  });
+
+  test('a press on the dimmed area does not take focus from the search input', async () => {
+    mountFocusHarness();
+    await openWithClick();
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    await act(async () => { el('command-palette')!.dispatchEvent(press); });
+    expect(press.defaultPrevented).toBe(true);
   });
 });

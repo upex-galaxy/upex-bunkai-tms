@@ -3,6 +3,7 @@
 import type { PaletteAction } from '@lib/command-palette/actions';
 import { Button } from '@components/ui/button';
 import { createActions, moduleBugsActions } from '@lib/command-palette/actions';
+import { useGuardedDismiss } from '@lib/hooks/use-modal-dismiss';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
 import { AlertTriangle, Bug, Folder, FolderTree, Layers, Plus, RefreshCw, Search } from 'lucide-react';
@@ -138,6 +139,10 @@ export function CommandPalette({
       setInternalOpen(next);
     }
   }, [isControlled, onOpenChange]);
+
+  const close = useCallback(() => setOpen(false), [setOpen]);
+  const clickOutside = useGuardedDismiss(open, close);
+  const downOnBackdropRef = useRef(false);
 
   // Cmd/Ctrl+K — OPEN, never toggle. If already open, the chord keeps it
   // open and refocuses/reselects the input text (comment 12407 (f)). A
@@ -342,6 +347,9 @@ export function CommandPalette({
           <Dialog.Content
             data-testid="command-palette"
             className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh]"
+            onPointerDown={(e) => { downOnBackdropRef.current = e.target === e.currentTarget; }}
+            onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); } }}
+            onClick={(e) => { if (downOnBackdropRef.current && e.target === e.currentTarget) { clickOutside(); } }}
             onCloseAutoFocus={handleCloseAutoFocus}
           >
             <Dialog.Title className="sr-only">Command palette</Dialog.Title>
