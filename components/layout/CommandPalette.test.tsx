@@ -396,8 +396,12 @@ describe('focus after the palette closes (BK-2874, E10)', () => {
 });
 
 describe('a click outside the panel (BK-3097)', () => {
-  async function clickOn(target: Element | null) {
-    await act(async () => { (target as HTMLElement).click(); });
+  async function clickOn(target: Element | null, pressedOn: Element | null = target) {
+    await act(async () => {
+      pressedOn!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      pressedOn!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (target as HTMLElement).click();
+    });
     await settle();
   }
 
@@ -406,7 +410,7 @@ describe('a click outside the panel (BK-3097)', () => {
     await openWithClick();
     elapse(1000);
     await clickOn(el('command-palette'));
-    expect(el('command-palette')).toBeNull();
+    expect(el('command-palette') === null).toBe(true);
     expect(focusedId()).toBe('sidebar-search');
   });
 
@@ -414,14 +418,22 @@ describe('a click outside the panel (BK-3097)', () => {
     mountFocusHarness();
     await openWithClick();
     await clickOn(el('command-palette'));
-    expect(el('command-palette')).not.toBeNull();
+    expect(el('command-palette') !== null).toBe(true);
   });
 
-  test('a click inside the panel keeps it open', async () => {
+  test('a drag from inside the panel released on the dimmed area keeps it open', async () => {
     mountFocusHarness();
     await openWithClick();
     elapse(1000);
-    await clickOn(document.querySelector('[cmdk-root]'));
-    expect(el('command-palette')).not.toBeNull();
+    await clickOn(el('command-palette'), document.querySelector('[cmdk-input]'));
+    expect(el('command-palette') !== null).toBe(true);
+  });
+
+  test('a press on the dimmed area does not take focus from the search input', async () => {
+    mountFocusHarness();
+    await openWithClick();
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    await act(async () => { el('command-palette')!.dispatchEvent(press); });
+    expect(press.defaultPrevented).toBe(true);
   });
 });
