@@ -84,4 +84,4 @@ An adversarial security review of the BK-166 implementation surfaced the followi
 
 ## Implementation status (as of 2026-12-03)
 
-- **The PAT hash comparison follow-up at `:63` is CLOSED by BK-2441.** `hashesMatch` in `lib/api/middleware/bearer.ts` decodes both SHA-256 digests to 32-byte buffers and compares them with `timingSafeEqual` from `node:crypto`; a stored value that is not a 64-character hex digest never matches. The header comment's "constant-time hash compare" now describes the code. The log-scrubbing follow-up stays open (BK-2442).
+- **The PAT hash comparison follow-up at `:63` is CLOSED by BK-2441.** `hashesMatch` in `lib/api/middleware/bearer.ts` decodes both SHA-256 digests to 32-byte buffers and compares them with `timingSafeEqual` from `node:crypto`; a stored value that is not a 64-character lower-case hex digest never matches. The header comment's "constant-time hash compare" now describes the code. The log-scrubbing follow-up stays open (BK-2442).
