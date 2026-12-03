@@ -140,4 +140,4 @@ export const POST = withApiHandler(async (request: NextRequest) => {
   }
 
   return jsonResponse({ status: 'ok', result: data }, { status: 200 });
-}, { auth: 'public' });
+}, { auth: 'public', rawBody: true });

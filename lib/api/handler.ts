@@ -1,11 +1,12 @@
 import type { Capability } from '@lib/api/capabilities';
+import type { BodyGuardState } from '@lib/api/json-body-guard';
 import type { Principal } from '@lib/api/principal';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { NextRequest } from 'next/server';
 import type { z } from 'zod';
 import { ApiError, errorResponse } from '@lib/api/error-envelope';
-import { assertStorableJsonBody } from '@lib/api/json-body-guard';
+import { withStorableBodyGuard } from '@lib/api/json-body-guard';
 import { logRequest } from '@lib/api/logging';
 import { requireCapability, resolveIdentity } from '@lib/api/principal';
 import { isProjectReadOnlyFailure, projectReadOnlyError } from '@lib/api/project-read-only';
@@ -49,7 +50,13 @@ type NonEmpty<T> = readonly [T, ...T[]];
 // cannot compile without choosing one of these four — which is the durable part
 // of this contract: forgetting a capability is a red `types:check` locally, not
 // a permissive endpoint in production.
-export type WithApiHandlerOptions
+export type WithApiHandlerOptions = WithApiPosture & {
+  // The route verifies the exact bytes it received (a signed webhook), so it
+  // opts out of the storable-text scan that would refuse them first.
+  rawBody?: true
+};
+
+type WithApiPosture
   // No auth resolution at all. Health, the API index, sign-in/sign-up/magic-link.
   = | { auth: 'public' }
   // Authenticated, and a Bearer PAT is structurally rejected by the gateway.
@@ -83,6 +90,8 @@ export function withApiHandler(
     const path = new URL(request.url).pathname;
     const method = request.method;
 
+    const bodyGuard: BodyGuardState = {};
+
     try {
       const ctx: ApiHandlerContext = { requestId };
       // Secure by default: anything not explicitly marked `auth: 'public'`
@@ -100,8 +109,7 @@ export function withApiHandler(
         ctx.principal = principal;
         ctx.db = principal.db;
       }
-      await assertStorableJsonBody(request);
-      const response = await handler(request, ctx);
+      const response = await handler(options.rawBody === true ? request : withStorableBodyGuard(request, bodyGuard), ctx);
       response.headers.set(REQUEST_ID_HEADER, requestId);
       logRequest('info', {
         request_id: requestId,
@@ -113,7 +121,7 @@ export function withApiHandler(
       return response;
     }
     catch (raw) {
-      const apiError = toApiError(raw);
+      const apiError = bodyGuard.refusal && raw instanceof ApiError && raw.code === 'bad_request' ? bodyGuard.refusal : toApiError(raw);
       const response = errorResponse(apiError, { requestId });
       response.headers.set(REQUEST_ID_HEADER, requestId);
       logRequest(apiError.status >= 500 ? 'error' : 'warn', {
