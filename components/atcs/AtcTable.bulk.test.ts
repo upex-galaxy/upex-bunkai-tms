@@ -174,7 +174,7 @@ describe('selecting ATCs', () => {
     expect(byId(container, 'atc-bulk-bar')).toBeNull();
   });
 
-  test('BK-3098: below sm the bar and the table share one scroll region; from sm up only the table pane scrolls', async () => {
+  test('BK-3098: below sm the bar and the table share one vertical scroll and the table scrolls sideways alone; from sm up only the table pane scrolls', () => {
     const { container } = mount(FOUR);
     click(all(container, 'atc-row-select')[3]);
     const list = container.firstElementChild as HTMLElement;
@@ -187,8 +187,11 @@ describe('selecting ATCs', () => {
     expect(list.classList.contains('overflow-hidden')).toBe(false);
 
     expect(pane.parentElement).toBe(list);
+    expect([...pane.classList].filter(c => c.startsWith('overflow-'))).toEqual(['overflow-x-auto']);
+    expect(pane.classList.contains('flex-none')).toBe(true);
+    expect(pane.classList.contains('sm:flex-1')).toBe(true);
     expect(pane.classList.contains('sm:overflow-auto')).toBe(true);
-    expect(pane.classList.contains('overflow-auto')).toBe(false);
+    expect(pane.querySelector('thead tr')?.classList.contains('sticky')).toBe(true);
   });
 
   test('the header checkbox selects everything shown, and a second click clears it', async () => {

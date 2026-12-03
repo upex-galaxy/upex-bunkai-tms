@@ -360,7 +360,7 @@ export function AtcTable({ atcs, projectSlug }: AtcTableProps) {
           onReview={(change, moduleLabel) => setBulkReview({ change, moduleLabel })}
         />
       )}
-      <div className="flex-1 sm:overflow-auto">
+      <div className="flex-none overflow-x-auto sm:flex-1 sm:overflow-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
             {table.getHeaderGroups().map(hg => (
