@@ -1,7 +1,9 @@
 'use client';
 
 import type { RefObject } from 'react';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+
+const SECOND_ACTIVATION_MS = 500;
 
 // Shared Escape-to-close + return-focus-to-trigger + Tab focus-trap behavior
 // for hand-built modals (BK-88 Technical Decision 7). `RunnerView.tsx`'s
@@ -75,4 +77,17 @@ export function useModalDismiss(open: boolean, onClose: () => void, containerRef
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose, containerRef]);
+}
+
+// The second click of a double click on the opener lands on the backdrop, and a second Enter on the Cancel focused on open (BK-3093).
+export function useGuardedDismiss(open: boolean, onDismiss: () => void): () => void {
+  const openedAtRef = useRef(Number.POSITIVE_INFINITY);
+
+  useEffect(() => {
+    openedAtRef.current = open ? performance.now() : Number.POSITIVE_INFINITY;
+  }, [open]);
+
+  return useCallback(() => {
+    if (performance.now() - openedAtRef.current >= SECOND_ACTIVATION_MS) { onDismiss(); }
+  }, [onDismiss]);
 }

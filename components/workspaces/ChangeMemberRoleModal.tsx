@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@components/ui/button';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { UserCog } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -61,6 +61,7 @@ export function ChangeMemberRoleModal({ workspaceId, workspaceName, change, onCl
   };
 
   useModalDismiss(open, requestClose, containerRef);
+  const dismiss = useGuardedDismiss(open, requestClose);
 
   useEffect(() => {
     if (open) {
@@ -124,7 +125,7 @@ export function ChangeMemberRoleModal({ workspaceId, workspaceName, change, onCl
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={requestClose}
+      onClick={dismiss}
     >
       <div
         ref={containerRef}
@@ -189,7 +190,7 @@ export function ChangeMemberRoleModal({ workspaceId, workspaceName, change, onCl
             variant="ghost"
             size="sm"
             data-testid="change-member-role-cancel"
-            onClick={requestClose}
+            onClick={dismiss}
             disabled={submitting}
           >
             Cancel

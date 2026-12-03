@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@components/ui/button';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
@@ -26,6 +26,7 @@ export function DisconnectJiraDialog({ open, submitting, onConfirm, onCancel }: 
   };
 
   useModalDismiss(open, requestClose, containerRef);
+  const dismiss = useGuardedDismiss(open, requestClose);
 
   useEffect(() => {
     if (open) {
@@ -38,7 +39,7 @@ export function DisconnectJiraDialog({ open, submitting, onConfirm, onCancel }: 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={requestClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={dismiss}>
       <div
         ref={containerRef}
         data-testid="jira-disconnect-dialog"
@@ -76,7 +77,7 @@ export function DisconnectJiraDialog({ open, submitting, onConfirm, onCancel }: 
             variant="ghost"
             size="sm"
             data-testid="jira-disconnect-cancel"
-            onClick={requestClose}
+            onClick={dismiss}
             disabled={submitting}
           >
             Cancel

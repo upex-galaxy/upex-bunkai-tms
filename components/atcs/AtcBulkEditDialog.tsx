@@ -5,7 +5,7 @@ import { revalidateAfterAtcBulkEdit } from '@app/(app)/atcs/actions';
 import { Button } from '@components/ui/button';
 import { describeBulkChange, groupRefusals, pluralAtcs } from '@lib/atcs/bulk-edit';
 import { runBulkEdit } from '@lib/atcs/bulk-edit-client';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { AlertTriangle, Check, Pencil, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -362,6 +362,8 @@ export function AtcBulkEditOverlay(props: Omit<AtcBulkEditDialogProps, 'onSubmit
   }, [onCancel, onFinished]);
 
   useModalDismiss(true, requestClose, panelRef);
+  const clickOutside = useGuardedDismiss(true, requestClose);
+  const cancel = useGuardedDismiss(true, onCancel);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -378,10 +380,10 @@ export function AtcBulkEditOverlay(props: Omit<AtcBulkEditDialogProps, 'onSubmit
     <div
       data-testid="atc-bulk-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={requestClose}
+      onClick={clickOutside}
     >
       <div ref={panelRef} className="w-full max-w-[460px]" onClick={e => e.stopPropagation()}>
-        <AtcBulkEditDialog {...props} onSubmittingChange={onSubmittingChange} onSettled={onSettled} />
+        <AtcBulkEditDialog {...props} onCancel={cancel} onSubmittingChange={onSubmittingChange} onSettled={onSettled} />
       </div>
     </div>
   );

@@ -11,6 +11,12 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let clockSkew = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + clockSkew;
+afterAll(() => { performance.now = realNow; });
+function elapse(ms: number) { clockSkew += ms; }
+
 const { EMPTY_ATC_LIST_FILTERS } = await import('@lib/atcs/list-filters');
 
 let refreshes = 0;
@@ -320,7 +326,9 @@ describe('the bulk bar and the confirmation', () => {
     await flush();
     click(byId(container, 'atc-bulk-apply'));
     await flush();
+    elapse(1000);
     click(byId(container, 'atc-bulk-close'));
+    expect(byId(container, 'atc-bulk-modal')).toBeNull();
     expect(byId(container, 'atc-selection-count')?.textContent).toBe('2 selected');
   });
 });

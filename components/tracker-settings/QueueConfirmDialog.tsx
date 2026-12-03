@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@components/ui/button';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { queueDialogCopy } from '@lib/tracker-settings/form-state';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -32,6 +32,7 @@ export function QueueConfirmDialog({ queueCount, destinationKey, submitting, onC
   };
 
   useModalDismiss(open, requestClose, containerRef);
+  const dismiss = useGuardedDismiss(open, requestClose);
 
   useEffect(() => {
     if (open) {
@@ -48,7 +49,7 @@ export function QueueConfirmDialog({ queueCount, destinationKey, submitting, onC
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={requestClose}
+      onClick={dismiss}
     >
       <div
         ref={containerRef}
@@ -89,7 +90,7 @@ export function QueueConfirmDialog({ queueCount, destinationKey, submitting, onC
             variant="ghost"
             size="sm"
             data-testid="queue-confirm-cancel"
-            onClick={requestClose}
+            onClick={dismiss}
             disabled={submitting}
           >
             Cancel

@@ -10,6 +10,12 @@ GlobalRegistrator.register();
 afterAll(async () => { await GlobalRegistrator.unregister(); });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let clockSkew = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + clockSkew;
+afterAll(() => { performance.now = realNow; });
+function elapse(ms: number) { clockSkew += ms; }
+
 const refreshes: number[] = [];
 const toasts: string[] = [];
 const ROUTER = { push: () => {}, refresh: () => { refreshes.push(1); }, replace: () => {}, back: () => {}, forward: () => {}, prefetch: () => {} };
@@ -211,6 +217,7 @@ describe('DisplayNameForm', () => {
     render('Elena Vargas');
     await click('display-name-remove');
     expect($('display-name-remove-dialog')?.textContent).toContain('Remove your display name?');
+    elapse(1000);
     await click('display-name-remove-cancel');
 
     expect($('display-name-remove-dialog')).toBeNull();

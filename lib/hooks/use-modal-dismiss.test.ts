@@ -6,9 +6,15 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let clockSkew = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + clockSkew;
+afterAll(() => { performance.now = realNow; });
+function elapse(ms: number) { clockSkew += ms; }
+
 const { act, createElement, StrictMode, useEffect, useRef } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { useModalDismiss } = await import('./use-modal-dismiss');
+const { useGuardedDismiss, useModalDismiss } = await import('./use-modal-dismiss');
 
 let closes = 0;
 const onClose = () => { closes += 1; };
@@ -111,5 +117,47 @@ describe('useModalDismiss', () => {
     elsewhere.focus();
     await render(null);
     expect(focusedTestId()).toBe('elsewhere');
+  });
+});
+
+describe('useGuardedDismiss', () => {
+  let dismiss: () => void = () => {};
+
+  function Guarded({ open }: { open: boolean }) {
+    dismiss = useGuardedDismiss(open, onClose);
+    return null;
+  }
+
+  test('ignores a dismissal in the first 500 ms after opening and passes it after', async () => {
+    const { render } = await mount();
+    await render(createElement(Guarded, { open: true }));
+    dismiss();
+    elapse(499);
+    dismiss();
+    expect(closes).toBe(0);
+    elapse(1);
+    dismiss();
+    expect(closes).toBe(1);
+  });
+
+  test('ignores a dismissal before the dialog has opened', async () => {
+    const { render } = await mount();
+    await render(createElement(Guarded, { open: false }));
+    elapse(1000);
+    dismiss();
+    expect(closes).toBe(0);
+  });
+
+  test('reopening starts the window again', async () => {
+    const { render } = await mount();
+    await render(createElement(Guarded, { open: true }));
+    elapse(1000);
+    await render(createElement(Guarded, { open: false }));
+    await render(createElement(Guarded, { open: true }));
+    dismiss();
+    expect(closes).toBe(0);
+    elapse(500);
+    dismiss();
+    expect(closes).toBe(1);
   });
 });

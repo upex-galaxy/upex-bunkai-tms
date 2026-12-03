@@ -4,7 +4,7 @@ import type { BugBulkChange, BugBulkEditReport, BugBulkItem, BugBulkOutcome } fr
 import { Button } from '@components/ui/button';
 import { describeBugBulkChange, groupBugRefusals, isIrreversibleBugBulkChange, pluralBugs } from '@lib/bugs/bulk-edit';
 import { runBugBulkEdit } from '@lib/bugs/bulk-edit-client';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { AlertTriangle, Check, Pencil, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -329,6 +329,8 @@ export function BugBulkEditOverlay(props: Omit<BugBulkEditDialogProps, 'onSubmit
   }, [onClose]);
 
   useModalDismiss(true, requestClose, panelRef);
+  const clickOutside = useGuardedDismiss(true, requestClose);
+  const close = useGuardedDismiss(true, onClose);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -344,10 +346,10 @@ export function BugBulkEditOverlay(props: Omit<BugBulkEditDialogProps, 'onSubmit
     <div
       data-testid="bugs-bulk-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={requestClose}
+      onClick={clickOutside}
     >
       <div ref={panelRef} className="w-full max-w-[460px]" onClick={e => e.stopPropagation()}>
-        <BugBulkEditDialog {...props} onSubmittingChange={onSubmittingChange} />
+        <BugBulkEditDialog {...props} onClose={close} onSubmittingChange={onSubmittingChange} />
       </div>
     </div>
   );
