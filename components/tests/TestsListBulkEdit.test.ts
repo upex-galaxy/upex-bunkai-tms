@@ -10,6 +10,7 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 let clockSkew = 0;
 const realNow = performance.now.bind(performance);
 performance.now = () => realNow() + clockSkew;
+afterAll(() => { performance.now = realNow; });
 function elapse(ms: number) { clockSkew += ms; }
 
 const events: string[] = [];
@@ -273,6 +274,7 @@ describe('the confirmation and the outcome', () => {
     type(container, 'dbl1');
     click(byId(container, 'tests-bulk-review'));
     click(byId(container, 'tests-bulk-modal'));
+    expect((byId(container, 'tests-bulk-apply') as HTMLButtonElement).disabled).toBe(true);
     await flush();
     expect(byId(container, 'tests-bulk-modal')).not.toBeNull();
     expect(bodies).toHaveLength(1);
