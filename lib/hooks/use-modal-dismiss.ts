@@ -84,7 +84,7 @@ export function useGuardedDismiss(open: boolean, onDismiss: () => void): () => v
   const openedAtRef = useRef(Number.POSITIVE_INFINITY);
 
   useEffect(() => {
-    if (open) { openedAtRef.current = performance.now(); }
+    openedAtRef.current = open ? performance.now() : Number.POSITIVE_INFINITY;
   }, [open]);
 
   return useCallback(() => {

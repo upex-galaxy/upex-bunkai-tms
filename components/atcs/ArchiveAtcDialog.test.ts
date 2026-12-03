@@ -11,6 +11,12 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let clockSkew = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + clockSkew;
+afterAll(() => { performance.now = realNow; });
+function elapse(ms: number) { clockSkew += ms; }
+
 const pushes: string[] = [];
 let refreshes = 0;
 // ONE router for the whole file, like Next's own `useRouter`, which is
@@ -270,6 +276,7 @@ describe('archive confirmation: the write', () => {
     });
     expect(cancels).toBe(1);
 
+    elapse(1000);
     await act(async () => {
       (byId(container, 'archive-atc-confirm') as HTMLButtonElement).click();
     });
