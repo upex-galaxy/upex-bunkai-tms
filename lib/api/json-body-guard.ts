@@ -79,12 +79,7 @@ export function storableTextRefusal(text: string): ApiError | null {
   });
 }
 
-// The route decides how to parse (`json()`, or `text()` plus `JSON.parse`),
-// whatever the Content-Type says, so the scan sits on the read. That keeps it
-// behind every gate the route runs first (identity, capability, rate limit) and
-// never buffers a stream the route reads itself (uploads). Routes often turn a
-// failed `json()` into their own 400, so the refusal is also kept in `state`
-// for the handler wrapper to restore as the 422.
+// A route may parse with json() or text() whatever the Content-Type says, so the scan sits on the read, behind identity, capability and rate limits.
 export function withStorableBodyGuard<T extends Request>(request: T, state: BodyGuardState): T {
   const read = async (target: Request): Promise<string> => {
     const text = await target.text();

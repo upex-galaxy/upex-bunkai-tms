@@ -51,8 +51,7 @@ type NonEmpty<T> = readonly [T, ...T[]];
 // of this contract: forgetting a capability is a red `types:check` locally, not
 // a permissive endpoint in production.
 export type WithApiHandlerOptions = WithApiPosture & {
-  // The route verifies the exact bytes it received (a signed webhook), so it
-  // opts out of the storable-text scan that would refuse them first.
+  // A signed webhook verifies the exact bytes it received, so it opts out of the scan.
   rawBody?: true
 };
 
