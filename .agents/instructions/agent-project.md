@@ -65,6 +65,15 @@ Bunkai TMS is an MVP under continuous build. ONE Supabase project serves local, 
 - **Until that release**: applying a reviewed migration (Supabase MCP `apply_migration`, ledger per `supabase/migrations/README.md`) is a normal dev step, not a production deploy. Apply it once its PR review is approved, before merge, so staging code and schema stay in sync. NEVER run DDL through `execute_sql`; migrations stay additive and idempotent, and the repo files remain the schema source of truth (`stack.database.schema_source: migrations`).
 - **From the release on**: migrations become a gated production action (explicit user approval per apply, production database separate from staging). When the new production database exists, update this rule and `.agents/project.yaml`.
 
+## Bunkai rule CLOUD-FIRST-DELEGATION (owner order, 2026-12-03)
+
+A session that orchestrates delivery work here (a conductor, the Jungla) dispatches it to **Claude Code cloud sessions**, not to local workers. No new local worktree for delegated work: they are heavy and the owner's machine runs out of memory.
+
+- Method: the user-level skill `claude-cloud` (environments, launch, wake, traps) plus this repo's `.agents/skills/autonomous-delivery/references/cloud-execution.md` (brief, PR-comment reporting, migration protocol, verification, merge). Where this rule and those files differ on which executor to use, this rule wins.
+- The conductor stays local and light: tracker, migration apply, review, merge, read-backs. Small edits of its own happen in the primary checkout.
+- Secrets the session needs live in the cloud environment, put there by the owner or by the secrets variant of `claude-cloud` after the owner's yes in that session. Never in a brief, a commit or a message.
+- When the cloud cannot run a step (no environment, expired sign-in, a check that needs a secret kept out of the cloud), say so and ask the owner. Falling back to a local worktree needs the owner's yes.
+
 ## Bunkai rule ONE-PR-PER-STORY (narrows the git section and `git-flow-master`)
 
 A user story, bug or tech story is delivered as exactly ONE pull request, whatever its size. Size is handled with atomic commits (one responsibility each, tests with their behaviour, every commit green) and commit-by-commit review, never by splitting the PR. Merge it with a merge commit (`--no-ff`), never squash, so the per-commit history survives on `staging`. NEVER stack or chain PRs unless the user explicitly asks for it in that run. A story that is genuinely too large is split in the backlog through `/product-management` (each resulting story gets its own PR), never by PR. This replaces the boilerplate's chained-PR planning wherever the shared sections mention it.

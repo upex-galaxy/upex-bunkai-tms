@@ -62,7 +62,7 @@ After each wake-up: update `state.json` and append to the journal (time, what wo
 
 ## Phase 3 · Delegate
 
-Per `SKILL.md` § Delegating with Orca. One heavy worker at a time; a second gank waits in `ganks`. When a worker ends, verify, release it, remove its worktree, and close the gank (Jira comment, bridge `answer` if it came from a student, journal line).
+Per `references/cloud-delegation.md` (owner order D11: cloud sessions, no new local worktree). One heavy worker at a time; a second gank waits in `ganks`. When a worker ends, verify, release it, remove its worktree, and close the gank (Jira comment, bridge `answer` if it came from a student, journal line).
 
 ## Phase 4 · Close
 

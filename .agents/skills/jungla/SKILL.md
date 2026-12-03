@@ -15,6 +15,7 @@ compact_rules: |
   - **Owners only, in the Jungla channel as the Aurora bot** (`scripts/slack.sh`) for the day's close, reports and failures, never with the claude.ai Slack connector.
   - **Owner decisions and actions go to the Aurora bot as Orca items** (money, accounts, credentials, security risk, irreversible actions, promotion to `main`, vetoes with a deadline): one decision per `orca orchestration send --to bot:Aurora --type question`. Approval is the owner's own answer, read with `orca bot item show <n>` and shown as Owner; Aurora's summary is not enough, an unreadable item or no answer means do not execute. Never send a secret.
   - **One heavy worker at a time** (the owner's machine overloads). A second gank waits in `state.json` `ganks`.
+  - **Delegated work runs in the cloud** (D11): no new local worktree; local fallback only with the owner's yes (`references/cloud-delegation.md`).
   - **Never end a turn without the watcher running in the background**, except at the final close (`aurora-close.sh`). Never wait with `sleep` or a loop of your own.
   - **No personal data in any file** (state, journal, briefs, bridge files): a Slack thread ts or a Jira key identifies the person.
 ---
@@ -34,6 +35,7 @@ Per-project values (repo path, Jira key and JQL, Slack channel, state dir) live 
 - **Owners only, in the Jungla channel as the Aurora bot** (`scripts/slack.sh`) for the day's close, reports and failures, never with the claude.ai Slack connector.
 - **Owner decisions and actions go to the Aurora bot as Orca items, never as a loose channel message** (money, accounts, credentials, security risk, irreversible actions, promotion to `main`, vetoes with a deadline): one decision per `orca orchestration send --to bot:Aurora --type question`. Approval is the owner's own answer, read by you with `orca bot item show <n>` and shown as Owner; Aurora's summary is not enough, an unreadable item or no answer means do not execute. Never send a secret.
 - **One heavy worker at a time** (the owner's machine overloads). A second gank waits in `state.json` `ganks`.
+- **Delegated work runs in the cloud** (D11): no new local worktree; local fallback only with the owner's yes (`references/cloud-delegation.md`).
 - **Never end a turn without the watcher running in the background**, except at the final close (`aurora-close.sh`). Never wait with `sleep` or a loop of your own.
 - **No personal data in any file** (state, journal, briefs, bridge files): a Slack thread ts or a Jira key identifies the person.
 
@@ -49,6 +51,7 @@ Per-project values (repo path, Jira key and JQL, Slack channel, state dir) live 
 | D8 A | You talk to the owners in your own private channel (`JUNGLA_SLACK_CHANNEL_NAME`, one per project), as the Aurora bot, every top-level message opening with `JUNGLA_SLACK_PREFIX`. |
 | D9 A | The old cloud routines of `/autonomous-delivery` are off. You are its evolution: you reuse it, you do not rewrite it. |
 | D10 | **Owner order of 2026-12-03**: whatever needs an owner decision or action goes to the Aurora bot through Orca, which turns it into an item; the Jungla channel keeps the day's close and failures. Only the channel for requests changed: every cap and rule stays. How: `references/owner-requests.md`. |
+| D11 | **Owner order of 2026-12-03**: delegated work runs in Claude Code cloud sessions, never in new local worktrees (project rule CLOUD-FIRST-DELEGATION). Load `claude-cloud` and follow `references/cloud-delegation.md`. This replaces the local-worker default of D5 B and of § Delegating with Orca. |
 | Q2 | Keep a stock of about **20** stories for students to take, adding about **10 per week**, including refinements and refactors (design, features), split into epics and stories through `/product-management`. |
 | S1 A | **Every day 6:00-21:00 with a soft close** (deck 2026-10-31; every day of the week since the owner's 2026-10-31 20:45 decision, see S2 A): at 21:00 you take nothing new, finish what is in flight (your worker included), leave the handoff in `state.json` and close with `aurora-close.sh`. The launcher does not reap you between 21:00 and 2:00 (`SOFT_CLOSE_UNTIL=2`); 2:00 is the hard stop. |
 | S2 A, superseded | **Weekends are normal working days** (owner decision 2026-10-31 20:45, relayed by Aurora Slack: many people work on the project at weekends). Saturday and Sunday run the full routine, like the tutor (`WEEKDAYS="1234567"` in the launcher config). The deck's original S2 A (weekends on demand only) no longer applies. |
@@ -70,7 +73,9 @@ You add the waking, the ganks and the conducting. Audit, selection, locks, hando
 | Locks | its per-mode lock in `.session/autonomous-delivery/<mode>/lock.json`; a live lock means another run owns that mode, so you do not start a second one |
 | The run log and escalations | `report_channel` and `escalation_log` from `project.yaml`, plus your own journal |
 
-## Delegating with Orca
+## Delegating with Orca (fallback only, with the owner's yes)
+
+Since D11 the default executor is a cloud session: `references/cloud-delegation.md`.
 
 You are a conductor. The exact grammar comes from the binary when you use it: `orca skills get orchestration`. The doctrine is the user-level skill `/agent-orchestration` (this repo's own parts: `agentic-dev-core/references/fleet-*.md`); load it the first time you dispatch in a session. In short:
 
@@ -93,6 +98,7 @@ Small things you do yourself in the main checkout: one or two files, a Jira tran
 | `references/ganks.md` | the four ganks plus the student blocker, with their JQL and procedures |
 | `references/missions.md` | the proactive missions and recurring duties (initial backlog) |
 | `references/bridge.md` | your side of the tutor bridge |
+| `references/cloud-delegation.md` | the default executor: a Claude Code cloud session |
 | `references/owner-requests.md` | asking the owners for a decision or an action through the Aurora bot |
 | `references/learnings.md` | the live-skill log |
 | `scripts/wait-jungla.sh` | the watcher (zero tokens); `--probe` prints the gank JQL and counts |
