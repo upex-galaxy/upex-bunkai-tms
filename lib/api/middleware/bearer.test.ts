@@ -1,7 +1,46 @@
-import { describe, expect, it, mock } from 'bun:test';
+import * as nodeCrypto from 'node:crypto';
+import { describe, expect, it, mock, spyOn } from 'bun:test';
 
 void mock.module('server-only', () => ({}));
-const { bearerCredentials, requireBearerToken } = await import('@lib/api/middleware/bearer');
+const { bearerCredentials, hashesMatch, requireBearerToken } = await import('@lib/api/middleware/bearer');
+
+const DIGEST = nodeCrypto.createHash('sha256').update('bk-2441-secret').digest('hex');
+
+function flipHexAt(hex: string, index: number): string {
+  const flipped = hex[index] === '0' ? '1' : '0';
+  return `${hex.slice(0, index)}${flipped}${hex.slice(index + 1)}`;
+}
+
+describe('BK-2441 hashesMatch', () => {
+  it('matches identical SHA-256 hex digests', () => {
+    expect(hashesMatch(DIGEST, DIGEST)).toBe(true);
+  });
+
+  it('rejects digests that differ only in the first or only in the last character', () => {
+    expect(hashesMatch(flipHexAt(DIGEST, 0), DIGEST)).toBe(false);
+    expect(hashesMatch(flipHexAt(DIGEST, DIGEST.length - 1), DIGEST)).toBe(false);
+  });
+
+  it('reports no match, without throwing, for a stored hash that is absent or malformed', () => {
+    for (const stored of [undefined, null, '', DIGEST.slice(0, 62), `${DIGEST}0`, `${DIGEST}00`, 'z'.repeat(64), `${DIGEST.slice(0, 63)}z`, DIGEST.toUpperCase()]) {
+      expect({ stored, match: hashesMatch(stored, DIGEST) }).toEqual({ stored, match: false });
+    }
+  });
+
+  it('compares the decoded 32-byte digests with crypto.timingSafeEqual', () => {
+    const spy = spyOn(nodeCrypto, 'timingSafeEqual');
+    try {
+      expect(hashesMatch(DIGEST, DIGEST)).toBe(true);
+      expect(spy).toHaveBeenCalledTimes(1);
+      const [stored, expected] = spy.mock.calls[0] as [Buffer, Buffer];
+      expect([stored.length, expected.length]).toEqual([32, 32]);
+      expect(stored.toString('hex')).toBe(DIGEST);
+    }
+    finally {
+      spy.mockRestore();
+    }
+  });
+});
 
 describe('BK-2643 bearerCredentials', () => {
   it('treats the Bearer scheme in any letter case as a Bearer attempt, with or without a token', () => {

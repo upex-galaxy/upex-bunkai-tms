@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { ApiError } from '@lib/api/error-envelope';
 import { createAdminClient } from '@lib/supabase/admin';
 import 'server-only';
@@ -18,6 +19,7 @@ const BEARER_SCHEME = 'bearer';
 const TOKEN_CHAR = /[\w!#$%&'*+.^`|~-]/;
 const TOKEN_FAMILY_PREFIX = 'bk_pat_';
 const TOKEN_PREFIX_LENGTH = 12;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 export interface BearerContext {
   userId: string
@@ -99,7 +101,7 @@ export async function requireBearerToken(request: Request): Promise<BearerContex
   const now = Date.now();
 
   const match = candidates.find((row) => {
-    if (hashByToken.get(row.id) !== expectedHash) { return false; }
+    if (!hashesMatch(hashByToken.get(row.id), expectedHash)) { return false; }
     if (row.revoked_at !== null) { return false; }
     if (row.expires_at !== null && Date.parse(row.expires_at) < now) { return false; }
     return true;
@@ -119,6 +121,13 @@ export async function requireBearerToken(request: Request): Promise<BearerContex
     scopes: match.scopes ?? [],
     tokenId: match.id,
   };
+}
+
+export function hashesMatch(storedHex: string | null | undefined, expectedHex: string): boolean {
+  if (typeof storedHex !== 'string' || !SHA256_HEX.test(storedHex) || !SHA256_HEX.test(expectedHex)) {
+    return false;
+  }
+  return timingSafeEqual(Buffer.from(storedHex, 'hex'), Buffer.from(expectedHex, 'hex'));
 }
 
 export function requireScope(ctx: BearerContext, scope: string): void {
