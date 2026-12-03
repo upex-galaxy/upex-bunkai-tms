@@ -8,9 +8,6 @@ export interface UnstorableFinding {
   reason: 'value' | 'key'
 }
 
-const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-const MAX_SCANNED_BYTES = 8 * 1024 * 1024;
-
 interface Frame {
   value: unknown
   parent: Frame | null
@@ -58,37 +55,59 @@ export function findUnstorableString(root: unknown): UnstorableFinding | null {
   return null;
 }
 
-export async function assertStorableJsonBody(request: Request): Promise<void> {
-  if (!BODY_METHODS.has(request.method)) {
-    return;
-  }
-  const contentType = request.headers.get('content-type') ?? '';
-  if (!/\bjson\b/i.test(contentType)) {
-    return;
-  }
-  const declared = Number(request.headers.get('content-length') ?? 0);
-  if (declared > MAX_SCANNED_BYTES) {
-    return;
-  }
-  const text = await request.clone().text();
-  if (text.length === 0 || text.length > MAX_SCANNED_BYTES) {
-    return;
-  }
+export interface BodyGuardState {
+  refusal?: ApiError
+}
+
+export function storableTextRefusal(text: string): ApiError | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   }
   catch {
-    return;
+    return null;
   }
   const finding = findUnstorableString(parsed);
   if (!finding) {
-    return;
+    return null;
   }
   const message = finding.reason === 'key'
     ? 'An object key contains a NUL character or an unpaired surrogate, which cannot be stored.'
     : 'Text contains a NUL character or an unpaired surrogate, which cannot be stored.';
-  throw new ApiError('validation_failed', 'Request body failed validation.', {
+  return new ApiError('validation_failed', 'Request body failed validation.', {
     details: { issues: [{ code: 'custom', path: finding.path, message }] },
+  });
+}
+
+// The route decides how to parse (`json()`, or `text()` plus `JSON.parse`),
+// whatever the Content-Type says, so the scan sits on the read. That keeps it
+// behind every gate the route runs first (identity, capability, rate limit) and
+// never buffers a stream the route reads itself (uploads). Routes often turn a
+// failed `json()` into their own 400, so the refusal is also kept in `state`
+// for the handler wrapper to restore as the 422.
+export function withStorableBodyGuard<T extends Request>(request: T, state: BodyGuardState): T {
+  const read = async (target: Request): Promise<string> => {
+    const text = await target.text();
+    const refusal = storableTextRefusal(text);
+    if (refusal) {
+      state.refusal = refusal;
+      throw refusal;
+    }
+    return text;
+  };
+  return new Proxy(request, {
+    get(target, property) {
+      if (property === 'json') {
+        return async () => JSON.parse(await read(target)) as unknown;
+      }
+      if (property === 'text') {
+        return async () => read(target);
+      }
+      if (property === 'clone') {
+        return () => withStorableBodyGuard(target.clone(), state);
+      }
+      const value = Reflect.get(target, property, target) as unknown;
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
   });
 }
