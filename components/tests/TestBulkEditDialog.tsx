@@ -41,6 +41,7 @@ export const TEST_BULK_KEPT_COPY = 'The changes that succeeded were kept. Nothin
 export const TEST_BULK_RACE_COPY = 'A teammate’s edit while this runs can still refuse a Test.';
 
 const SHOWN_PER_GROUP = 5;
+const SECOND_ACTIVATION_MS = 500;
 
 function toFailure(result: { kind: 'rejected', message: string } | { kind: 'unknown' }): Failure {
   return result.kind === 'rejected' ? { kind: 'rejected', message: result.message } : { kind: 'unknown' };
@@ -332,6 +333,7 @@ export function TestBulkEditOverlay(props: Omit<TestBulkEditDialogProps, 'onSubm
   const panelRef = useRef<HTMLDivElement>(null);
   const submittingRef = useRef(false);
   const settledRef = useRef<{ report: TestBulkEditReport | null } | null>(null);
+  const openedAtRef = useRef(Number.POSITIVE_INFINITY);
 
   const requestClose = useCallback(() => {
     if (submittingRef.current) { return; }
@@ -341,7 +343,16 @@ export function TestBulkEditOverlay(props: Omit<TestBulkEditDialogProps, 'onSubm
 
   useModalDismiss(true, requestClose, panelRef);
 
+  // The second click of a double click lands on the backdrop and a second Enter on the focused Cancel.
+  const clickOutside = useCallback(() => {
+    if (performance.now() - openedAtRef.current >= SECOND_ACTIVATION_MS) { requestClose(); }
+  }, [requestClose]);
+  const cancel = useCallback(() => {
+    if (performance.now() - openedAtRef.current >= SECOND_ACTIVATION_MS) { onCancel(); }
+  }, [onCancel]);
+
   useEffect(() => {
+    openedAtRef.current = performance.now();
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     panelRef.current?.querySelector<HTMLElement>('[data-testid="tests-bulk-cancel"]')?.focus();
     return () => {
@@ -356,10 +367,10 @@ export function TestBulkEditOverlay(props: Omit<TestBulkEditDialogProps, 'onSubm
     <div
       data-testid="tests-bulk-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={requestClose}
+      onClick={clickOutside}
     >
       <div ref={panelRef} className="w-full max-w-[460px]" onClick={e => e.stopPropagation()}>
-        <TestBulkEditDialog {...props} onSubmittingChange={onSubmittingChange} onSettled={onSettled} />
+        <TestBulkEditDialog {...props} onCancel={cancel} onSubmittingChange={onSubmittingChange} onSettled={onSettled} />
       </div>
     </div>
   );

@@ -7,6 +7,11 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let clockSkew = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + clockSkew;
+function elapse(ms: number) { clockSkew += ms; }
+
 const events: string[] = [];
 const router = { push: () => {}, refresh: () => { events.push('refresh'); } };
 const searchParams = new URLSearchParams();
@@ -120,6 +125,7 @@ async function review(c: HTMLElement, tags: string) {
   type(c, tags);
   click(byId(c, 'tests-bulk-review'));
   await flush();
+  elapse(1000);
 }
 
 beforeEach(() => {
@@ -252,11 +258,49 @@ describe('the confirmation and the outcome', () => {
     (byId(container, 'tests-bulk-review') as HTMLElement).focus();
     click(byId(container, 'tests-bulk-review'));
     await flush();
+    elapse(1000);
     click(byId(container, 'tests-bulk-cancel'));
     expect(byId(container, 'tests-bulk-modal')).toBeNull();
     expect(bodies).toHaveLength(1);
     expect(byId(container, 'tests-selection-count')?.textContent).toBe('1 selected');
     expect(document.activeElement).toBe(byId(container, 'tests-bulk-review'));
+  });
+
+  test('E23: a double click on Review change opens one confirmation and sends one preview', async () => {
+    respond = () => json(report([['t1', 'changed', null]], true));
+    const { container } = mount();
+    select(container, 1);
+    type(container, 'dbl1');
+    click(byId(container, 'tests-bulk-review'));
+    click(byId(container, 'tests-bulk-modal'));
+    await flush();
+    expect(byId(container, 'tests-bulk-modal')).not.toBeNull();
+    expect(bodies).toHaveLength(1);
+    expect((byId(container, 'tests-bulk-apply') as HTMLButtonElement).textContent).toBe('Apply to 1 Test');
+
+    elapse(1000);
+    click(byId(container, 'tests-bulk-modal'));
+    expect(byId(container, 'tests-bulk-modal')).toBeNull();
+    expect(byId(container, 'tests-selection-count')?.textContent).toBe('1 selected');
+  });
+
+  test('E23: Enter twice on Review change keeps the confirmation open; the second Enter lands on Cancel', async () => {
+    respond = () => json(report([['t1', 'changed', null]], true));
+    const { container } = mount();
+    select(container, 1);
+    type(container, 'dbl1');
+    (byId(container, 'tests-bulk-review') as HTMLElement).focus();
+    click(byId(container, 'tests-bulk-review'));
+    expect(document.activeElement).toBe(byId(container, 'tests-bulk-cancel'));
+    click(document.activeElement);
+    await flush();
+    expect(byId(container, 'tests-bulk-modal')).not.toBeNull();
+    expect(bodies).toHaveLength(1);
+
+    elapse(1000);
+    click(byId(container, 'tests-bulk-cancel'));
+    expect(byId(container, 'tests-bulk-modal')).toBeNull();
+    expect(bodies).toHaveLength(1);
   });
 
   test('S14: a change that modifies nothing cannot be applied', async () => {
