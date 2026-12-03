@@ -22,7 +22,7 @@ describe('BK-2441 hashesMatch', () => {
   });
 
   it('reports no match, without throwing, for a stored hash that is absent or malformed', () => {
-    for (const stored of [undefined, null, '', DIGEST.slice(0, 62), `${DIGEST}0`, `${DIGEST}00`, 'z'.repeat(64), `${DIGEST.slice(0, 63)}z`]) {
+    for (const stored of [undefined, null, '', DIGEST.slice(0, 62), `${DIGEST}0`, `${DIGEST}00`, 'z'.repeat(64), `${DIGEST.slice(0, 63)}z`, DIGEST.toUpperCase()]) {
       expect({ stored, match: hashesMatch(stored, DIGEST) }).toEqual({ stored, match: false });
     }
   });

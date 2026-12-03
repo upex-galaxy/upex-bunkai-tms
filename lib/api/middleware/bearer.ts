@@ -19,8 +19,7 @@ const BEARER_SCHEME = 'bearer';
 const TOKEN_CHAR = /[\w!#$%&'*+.^`|~-]/;
 const TOKEN_FAMILY_PREFIX = 'bk_pat_';
 const TOKEN_PREFIX_LENGTH = 12;
-const SHA256_HEX_LENGTH = 64;
-const SHA256_BYTE_LENGTH = 32;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 export interface BearerContext {
   userId: string
@@ -125,15 +124,10 @@ export async function requireBearerToken(request: Request): Promise<BearerContex
 }
 
 export function hashesMatch(storedHex: string | null | undefined, expectedHex: string): boolean {
-  if (typeof storedHex !== 'string' || storedHex.length !== SHA256_HEX_LENGTH) {
+  if (typeof storedHex !== 'string' || !SHA256_HEX.test(storedHex) || !SHA256_HEX.test(expectedHex)) {
     return false;
   }
-  const stored = Buffer.from(storedHex, 'hex');
-  const expected = Buffer.from(expectedHex, 'hex');
-  if (stored.length !== SHA256_BYTE_LENGTH || expected.length !== SHA256_BYTE_LENGTH) {
-    return false;
-  }
-  return timingSafeEqual(stored, expected);
+  return timingSafeEqual(Buffer.from(storedHex, 'hex'), Buffer.from(expectedHex, 'hex'));
 }
 
 export function requireScope(ctx: BearerContext, scope: string): void {
