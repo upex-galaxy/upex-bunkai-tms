@@ -353,3 +353,7 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - A worker asking whether a time box still holds after an outage is answered by the soft close: a running worker finishes until the 02:00 hard stop. Say so in the reply, with a latest partial-report time.
 - A re-ask after a review changed a migration file is normal: the sha256 of the PR-branch file and a diff against the earlier version (here only a 0..5000 clamp) took one call.
 - Day shape: two workers one at a time (BK-2842 about 40 minutes, BK-2717 most of the day), PRs #467 and #468, migration 0153, a defect (BK-2913) left queued.
+
+## 2026-12-02 · Wednesday run (seven PRs from four workers, two stale-state traps)
+- A merged gank stayed in `state.json` `ganks` as pending (BK-2913, merged at 09:17, still listed at the evening restart). Mark the entry `done` in the same turn the worker is released.
+- Verify-first follow-up workers paid again: the BK-2913 sibling sweep gave four Defects and four PRs, the BK-3032 follow-up found the same buffered 4.5 MB guard in the JUnit export (BK-3034).
