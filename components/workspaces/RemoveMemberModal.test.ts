@@ -12,6 +12,12 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let clockSkew = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + clockSkew;
+afterAll(() => { performance.now = realNow; });
+function elapse(ms: number) { clockSkew += ms; }
+
 const refreshes: number[] = [];
 void mock.module('next/navigation', () => ({
   useRouter: () => ({ refresh: () => { refreshes.push(Date.now()); } }),
@@ -179,6 +185,7 @@ describe('the removal confirmation (AC-04, AC-05, AC-14, AC-20)', () => {
   test('Cancel closes it and sends nothing (AC-05)', () => {
     const container = render({ callerRole: 'admin' });
     click(container.querySelector(`[data-testid="member-remove-${MEMBER}"]`));
+    elapse(1000);
     click(document.querySelector('[data-testid="remove-member-cancel"]'));
     expect(document.querySelector('[data-testid="remove-member-modal"]')).toBeNull();
     expect(fetchCalls).toEqual([]);

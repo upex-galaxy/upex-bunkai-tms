@@ -9,7 +9,7 @@ import {
   archiveUsageHeadline,
   boundUsageTitles,
 } from '@lib/atcs/archive-usage';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { AlertTriangle, Archive, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -243,6 +243,8 @@ export function ArchiveAtcOverlay({ atc, onArchived, onCancel, hasUnsavedEdits }
   }, [onCancel]);
 
   useModalDismiss(true, requestClose, panelRef);
+  const clickOutside = useGuardedDismiss(true, requestClose);
+  const cancel = useGuardedDismiss(true, onCancel);
 
   // The trap only wraps focus already inside, so move it in, and hand it back to
   // the opener when the dialog closes (if the opener's row is still there).
@@ -258,13 +260,13 @@ export function ArchiveAtcOverlay({ atc, onArchived, onCancel, hasUnsavedEdits }
     <div
       data-testid="archive-atc-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={requestClose}
+      onClick={clickOutside}
     >
       <div ref={panelRef} className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
         <ArchiveAtcDialog
           atc={atc}
           onArchived={onArchived}
-          onCancel={onCancel}
+          onCancel={cancel}
           hasUnsavedEdits={hasUnsavedEdits}
           onSubmittingChange={(submitting) => { submittingRef.current = submitting; }}
         />
