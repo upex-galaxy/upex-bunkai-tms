@@ -8,6 +8,10 @@ Every heavy worker is a Claude Code cloud session (project rule CLOUD-FIRST-DELE
 2. Web login of the profile: `autonomous-delivery/scripts/cloud/wake-session.sh --check` (exit 0). A browser already open on that profile is somebody else's: wait, never close it.
 3. The `claude` sign-in is valid. An expired sign-in or profile is an owner request (`references/owner-requests.md`).
 
+`CLAUDE_CLOUD_PLAYWRIGHT_PROFILE` lives in the `env` block of the user `settings.json`; read it with `printenv` and trust the value printed.
+
+A one-off session that only reports names and exit codes through a PR comment is enough to prove the environment after a change to it.
+
 ## Dispatch
 
 - Brief from `cloud-brief-template.md`, kept under `$JUNGLA_STATE_DIR/runs/<date>-<slug>/`; the brief is the prompt.
