@@ -224,7 +224,8 @@ export function AtcTable({ atcs, projectSlug }: AtcTableProps) {
   });
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    // BK-3098: below sm the strip, the bulk bar and the table scroll as one, so the bar never squeezes the table pane.
+    <div className="flex flex-1 flex-col overflow-y-auto sm:overflow-hidden">
       <div className="flex items-center justify-between border-b border-stroke-1 bg-surface-1 px-4 py-2">
         <div className="flex items-center gap-2 text-sm">
           <span className="font-mono text-fg-3" data-testid="atc-list-count">{visibleAtcs.length}</span>
@@ -359,7 +360,7 @@ export function AtcTable({ atcs, projectSlug }: AtcTableProps) {
           onReview={(change, moduleLabel) => setBulkReview({ change, moduleLabel })}
         />
       )}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 sm:overflow-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
             {table.getHeaderGroups().map(hg => (

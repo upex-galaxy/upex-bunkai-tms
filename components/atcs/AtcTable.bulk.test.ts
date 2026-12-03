@@ -174,6 +174,23 @@ describe('selecting ATCs', () => {
     expect(byId(container, 'atc-bulk-bar')).toBeNull();
   });
 
+  test('BK-3098: below sm the bar and the table share one scroll region; from sm up only the table pane scrolls', async () => {
+    const { container } = mount(FOUR);
+    click(all(container, 'atc-row-select')[3]);
+    const list = container.firstElementChild as HTMLElement;
+    const bar = byId(container, 'atc-bulk-bar') as HTMLElement;
+    const pane = (container.querySelector('table') as HTMLElement).parentElement as HTMLElement;
+
+    expect(list.contains(bar)).toBe(true);
+    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+    expect(list.classList.contains('sm:overflow-hidden')).toBe(true);
+    expect(list.classList.contains('overflow-hidden')).toBe(false);
+
+    expect(pane.parentElement).toBe(list);
+    expect(pane.classList.contains('sm:overflow-auto')).toBe(true);
+    expect(pane.classList.contains('overflow-auto')).toBe(false);
+  });
+
   test('the header checkbox selects everything shown, and a second click clears it', async () => {
     const { container } = mount(FOUR);
     click(byId(container, 'atc-select-all'));
