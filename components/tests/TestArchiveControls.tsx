@@ -2,7 +2,7 @@
 
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { archiveTest, renameTest, restoreTest } from '@lib/tests/archive-client';
 import {
   boundPlanNames,
@@ -278,6 +278,8 @@ function ArchiveTestOverlay({ test, onClose }: { test: TestArchiveSubject, onClo
   }, [onClose]);
 
   useModalDismiss(true, requestClose, panelRef);
+  const clickOutside = useGuardedDismiss(true, requestClose);
+  const cancel = useGuardedDismiss(true, onClose);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -291,13 +293,13 @@ function ArchiveTestOverlay({ test, onClose }: { test: TestArchiveSubject, onClo
     <div
       data-testid="archive-test-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={requestClose}
+      onClick={clickOutside}
     >
       <div ref={panelRef} className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
         <ArchiveTestDialog
           test={test}
           onArchived={onClose}
-          onCancel={onClose}
+          onCancel={cancel}
           onSubmittingChange={(submitting) => { submittingRef.current = submitting; }}
         />
       </div>

@@ -1,7 +1,6 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, afterEach, describe, expect, mock, test } from 'bun:test';
 
-// BK-3096: a double activation of the opener must not dismiss the confirmation it opened. happy-dom only, not live-UI evidence.
 GlobalRegistrator.register();
 afterAll(async () => { await GlobalRegistrator.unregister(); });
 
@@ -31,6 +30,7 @@ const { DisplayNameForm } = await import('@components/settings/DisplayNameForm')
 const { QueueConfirmDialog } = await import('@components/tracker-settings/QueueConfirmDialog');
 const { ChangeMemberRoleModal } = await import('@components/workspaces/ChangeMemberRoleModal');
 const { RemoveMemberModal } = await import('@components/workspaces/RemoveMemberModal');
+const { TestArchiveButton } = await import('@components/tests/TestArchiveControls');
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async () => new Promise<Response>(() => {})) as unknown as typeof fetch;
@@ -120,6 +120,16 @@ const CASES: Case[] = [
     cancel: 'remove-member-cancel',
     open: openByCallback(() => createElement(RemoveMemberModal, { workspaceId: 'w1', workspaceName: 'Acme', member: { userId: 'u1', email: 'mia@acme.test', role: 'member' }, onClose: dismiss, onRemoved: noop, onRefused: noop })),
     dismissed: called,
+  },
+  {
+    name: 'Archive Test',
+    dialog: 'archive-test-modal',
+    cancel: 'archive-test-cancel',
+    open: async () => {
+      mount(createElement(TestArchiveButton, { test: { id: 't1', title: 'Login', version: 1, runCount: 0, plans: [] } }));
+      await act(async () => { byId('test-detail-archive')!.click(); });
+    },
+    dismissed: () => byId('archive-test-modal') === null,
   },
   {
     name: 'Remove display name',
