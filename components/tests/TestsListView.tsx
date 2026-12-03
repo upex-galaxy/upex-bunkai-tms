@@ -200,7 +200,8 @@ export function TestsListView({
     && (viewState === 'rows' || viewState === 'empty-no-status-match');
 
   return (
-    <div data-testid="tests-list" className="flex flex-1 flex-col overflow-hidden">
+    // BK-3098: below sm the strip, the bulk bar and the table scroll as one, so the bar never squeezes the table pane.
+    <div data-testid="tests-list" className="flex flex-1 flex-col overflow-y-auto sm:overflow-hidden">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-stroke-1 bg-surface-1 px-4 py-2">
         <div className="flex items-center gap-3">
           <h1 className="m-0 flex items-center gap-2 text-sm font-medium text-fg-1">
@@ -230,7 +231,7 @@ export function TestsListView({
 
       {bulkBar}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="flex-1 sm:min-h-0 sm:overflow-auto">
         {viewState === 'pending' && <TestsListSkeleton />}
 
         {viewState === 'failed' && (
