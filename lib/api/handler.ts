@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { NextRequest } from 'next/server';
 import type { z } from 'zod';
 import { ApiError, errorResponse } from '@lib/api/error-envelope';
+import { assertStorableJsonBody } from '@lib/api/json-body-guard';
 import { logRequest } from '@lib/api/logging';
 import { requireCapability, resolveIdentity } from '@lib/api/principal';
 import { isProjectReadOnlyFailure, projectReadOnlyError } from '@lib/api/project-read-only';
@@ -99,6 +100,7 @@ export function withApiHandler(
         ctx.principal = principal;
         ctx.db = principal.db;
       }
+      await assertStorableJsonBody(request);
       const response = await handler(request, ctx);
       response.headers.set(REQUEST_ID_HEADER, requestId);
       logRequest('info', {
