@@ -185,8 +185,8 @@ describe('selecting Tests', () => {
     expect(pane.parentElement).toBe(list);
     expect(pane.classList.contains('sm:overflow-auto')).toBe(true);
     expect(pane.classList.contains('sm:min-h-0')).toBe(true);
-    expect(pane.classList.contains('overflow-auto')).toBe(false);
-    expect(pane.classList.contains('min-h-0')).toBe(false);
+    expect([...pane.classList].filter(c => c.startsWith('overflow-') || c === 'min-h-0')).toEqual([]);
+    expect(pane.querySelector('thead')?.classList.contains('sticky')).toBe(true);
   });
 
   test('S2: a Viewer gets no checkbox, no select-all, no count and no bar', () => {
