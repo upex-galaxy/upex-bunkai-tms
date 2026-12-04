@@ -131,6 +131,18 @@ Covers the remaining write sites not already documented above: two `test.*` even
 
 `payload`: `{ "title": "...", "from_status": "candidate", "to_status": "automated" }` (`bunkai_set_test_automation_status`, `0151_test_automation_status_activity.sql`). One entry per real change; selecting the current status writes none. Shown in the Activity Stream (BK-2239).
 
+### Billing events (`workspace.*`)
+
+| Field | Value |
+|---|---|
+| `entity_type` | `workspace` |
+| `entity_id` | the workspace id |
+| `action` | `workspace.plan_upgraded`, `workspace.plan_downgraded`, `workspace.subscription_cancel_scheduled`, `workspace.subscription_resumed`, `workspace.payment_failed`, `workspace.payment_recovered`, `workspace.payment_method_updated` |
+| `actor_user_id` | null (written by the Stripe webhook and checkout RPCs) |
+| `workspace_id` | the workspace |
+
+Written by `0077`, `0113` and `0140`. Shown in the Activity Stream (BK-3100, `0154_billing_activity_feed.sql`) to an active workspace owner only; the feed renders the missing actor as "Billing". Projected payload: `plan` and `seat_quantity` (upgrade), `plan` and `read_only_projects` (downgrade), `ends_at` (cancel scheduled), `grace_ends_at` (payment failed), empty for the other three.
+
 ### `run.started`
 
 | Field | Value |

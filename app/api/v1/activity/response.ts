@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ACTIVITY_ALLOWED_ACTIONS } from '@lib/activity/constants';
 import { encodeActivityCursor } from '@lib/activity/history-validation';
 import { resolveActionLabel } from '@lib/activity/labels';
+import { formatActivityTime } from '@lib/activity/view';
 import { ApiError } from '@lib/api/error-envelope';
 import { listActivity, resolveActivityActors } from '@lib/supabase/rpc';
 import { resolveActiveWorkspaceId } from '@lib/workspaces/active';
@@ -164,6 +165,23 @@ export function deriveItemLabel(row: Pick<ActivityRpcRow, 'action' | 'entity_typ
     case 'jira_connection.changed':
     case 'jira_connection.disconnected':
       return nonEmptyString(row.payload.site_host) ?? 'the Jira connection';
+    case 'workspace.plan_upgraded':
+    case 'workspace.plan_downgraded': {
+      const plan = nonEmptyString(row.payload.plan);
+      return plan ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan` : 'the workspace';
+    }
+    case 'workspace.subscription_cancel_scheduled': {
+      const endsAt = nonEmptyString(row.payload.ends_at);
+      return endsAt ? `ends ${formatActivityTime(endsAt)} UTC` : 'the workspace';
+    }
+    case 'workspace.payment_failed': {
+      const graceEndsAt = nonEmptyString(row.payload.grace_ends_at);
+      return graceEndsAt ? `grace period ends ${formatActivityTime(graceEndsAt)} UTC` : 'the workspace';
+    }
+    case 'workspace.subscription_resumed':
+    case 'workspace.payment_recovered':
+    case 'workspace.payment_method_updated':
+      return 'the workspace';
     case 'module.description_updated':
     case 'run.finished':
     case 'run.aborted':

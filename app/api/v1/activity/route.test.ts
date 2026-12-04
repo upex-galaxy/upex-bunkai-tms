@@ -487,6 +487,38 @@ describe('fetchActivityPage (API design steps 4-6)', () => {
     expect(page.items[0].payload).toEqual({ user_id: USER_B, previous_role: 'viewer', role: 'member' });
   });
 
+  it('BK-3100: a billing row has no actor, triggers no actor lookup and labels the item with its payload date', async () => {
+    const calls: RpcCall[] = [];
+    const row = {
+      id: ROW_1,
+      entity_type: 'workspace',
+      entity_id: WS,
+      action: 'workspace.subscription_cancel_scheduled',
+      actor_user_id: null,
+      created_at: '2026-12-04T14:04:52+00:00',
+      payload: { ends_at: '2027-01-04T14:04:52+00:00' },
+    };
+    const db = fakeRpcDb({ list: { data: { items: [row], next_cursor: null }, error: null } }, calls);
+
+    const page = await fetchActivityPage(db, { workspaceId: WS, limit: 30, cursorCreatedAt: null, cursorId: null });
+
+    expect(calls.filter(c => c.fn === 'bunkai_resolve_activity_actors')).toHaveLength(0);
+    expect(page.items[0].actor).toEqual({ user_id: null, email: null });
+    expect(page.items[0].action_label).toBe('scheduled the subscription cancellation');
+    expect(page.items[0].item).toEqual({ label: 'ends 2027-01-04 14:04 UTC', entity_id: WS });
+  });
+
+  it('BK-3100: the billing allowlist reaches the RPC and each billing item label falls back safely', () => {
+    expect(ACTIVITY_ALLOWED_ACTIONS).toContain('workspace.payment_failed');
+    const base = { entity_type: 'workspace' };
+    expect(deriveItemLabel({ ...base, action: 'workspace.plan_upgraded', payload: { plan: 'cloud', seat_quantity: 5 } })).toBe('Cloud plan');
+    expect(deriveItemLabel({ ...base, action: 'workspace.plan_downgraded', payload: { plan: 'community' } })).toBe('Community plan');
+    expect(deriveItemLabel({ ...base, action: 'workspace.payment_failed', payload: { grace_ends_at: '2026-12-11T10:00:00+00:00' } })).toBe('grace period ends 2026-12-11 10:00 UTC');
+    expect(deriveItemLabel({ ...base, action: 'workspace.payment_failed', payload: {} })).toBe('the workspace');
+    expect(deriveItemLabel({ ...base, action: 'workspace.subscription_cancel_scheduled', payload: {} })).toBe('the workspace');
+    expect(deriveItemLabel({ ...base, action: 'workspace.subscription_resumed', payload: {} })).toBe('the workspace');
+  });
+
   it('BK-572: an unresolved removed teammate falls back to "a former member", never a raw id', async () => {
     const db = fakeRpcDb({
       list: {
