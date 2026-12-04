@@ -96,6 +96,25 @@ describe('redactSecrets: shapes in strings', () => {
     }
   });
 
+  it('does not treat eyJ inside a word as a JWT', () => {
+    for (const text of ['monkeyJar.config.json', 'open monkeyJar.config.json now', 'xeyJa.b.c', 'a-eyJa.b.c']) {
+      expect(redactSecrets(text)).toBe(text);
+    }
+  });
+
+  it('still redacts a JWT after punctuation or a space', () => {
+    expect(redactSecrets(`(${FAKE_JWT})`)).toBe('([REDACTED])');
+    expect(redactSecrets(`token=${FAKE_JWT}`)).toBe('token=[REDACTED]');
+    expect(redactSecrets(`/${FAKE_JWT}`)).toBe('/[REDACTED]');
+  });
+
+  it.each(['eyJ', 'eyJ-', 'eyJa.', 'eyJa.b'])('stays linear on a long run of repeated %s', (unit) => {
+    const text = unit.repeat(Math.floor(400_000 / unit.length));
+    const startedAt = performance.now();
+    redactSecrets(text);
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+
   it('applies shape redaction to string values under non-sensitive keys', () => {
     expect(redactSecrets({ message: `failed for ${FAKE_PAT}` })).toEqual({ message: 'failed for bk_pat_AbCdEfGhIjKl.[REDACTED]' });
   });
