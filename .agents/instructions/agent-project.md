@@ -62,6 +62,7 @@ Bunkai specifics on top of §5.1:
 Bunkai TMS is an MVP under continuous build. ONE Supabase project serves local, staging and "production" (`.agents/project.yaml` → `environments.*.db_project_ref`), and it holds no real customer data. At the official product release a brand-new clean Supabase project becomes the real production database.
 
 <!-- binds-in-section: migration work routes here through the apply_migration trigger and the supabase/migrations/ path -->
+- **Bunkai is not in real production** (owner, 2026-12-04). `main` and the production Vercel environment are a pre-release deploy over the staging database, with no real users: only the owners and the collaborators who build and test the app. Never describe a failure there as hitting real users; its urgency is whatever testing it blocks.
 - **Until that release**: applying a reviewed migration (Supabase MCP `apply_migration`, ledger per `supabase/migrations/README.md`) is a normal dev step, not a production deploy. Apply it once its PR review is approved, before merge, so staging code and schema stay in sync. NEVER run DDL through `execute_sql`; migrations stay additive and idempotent, and the repo files remain the schema source of truth (`stack.database.schema_source: migrations`).
 - **From the release on**: migrations become a gated production action (explicit user approval per apply, production database separate from staging). When the new production database exists, update this rule and `.agents/project.yaml`.
 
