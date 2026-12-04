@@ -365,7 +365,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     critical: false,
     pulledFromInfra: true,
     obtainHint: 'Auto-provisioned by Supabase↔Vercel — pull with `vercel env pull` via `bun setup --variables`. Defaults to http://localhost:3000 locally.',
-    note: 'Base URL for auth redirects, OAuth callbacks, email links. Referenced in code; previously untracked by installer AND doctor.',
+    note: 'Base URL of the return links of Stripe Checkout and the card-change page. Set it per deployed environment that has Stripe configured.',
     schema: { type: 'url', example: 'http://localhost:3000' },
   },
   // --- Automation identity (live-UI validation + authenticated HTTP probes) ---
