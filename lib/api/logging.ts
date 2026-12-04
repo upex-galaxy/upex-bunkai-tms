@@ -2,6 +2,8 @@
 // the structured fields. Keep this dependency-free so it stays cheap to call
 // from every handler.
 
+import { redactSecrets } from './redact';
+
 type LogLevel = 'info' | 'warn' | 'error';
 
 interface RequestLogFields {
@@ -16,12 +18,12 @@ interface RequestLogFields {
 }
 
 export function logRequest(level: LogLevel, fields: RequestLogFields): void {
-  const line = JSON.stringify({
+  const line = JSON.stringify(redactSecrets({
     level,
     ts: new Date().toISOString(),
     component: 'api',
     ...fields,
-  });
+  }));
   if (level === 'error') {
     console.error(line);
   }
