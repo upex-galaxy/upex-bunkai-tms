@@ -357,3 +357,12 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 ## 2026-12-02 · Wednesday run (seven PRs from four workers, two stale-state traps)
 - A merged gank stayed in `state.json` `ganks` as pending (BK-2913, merged at 09:17, still listed at the evening restart). Mark the entry `done` in the same turn the worker is released.
 - Verify-first follow-up workers paid again: the BK-2913 sibling sweep gave four Defects and four PRs, the BK-3032 follow-up found the same buffered 4.5 MB guard in the JUnit export (BK-3034).
+
+## 2026-12-03 · First cloud delivery, first promotion, and why sessions relaunch
+- Cloud delivery: first pass in about 8 minutes, but an independent review found a Content-Type bypass in it. Always review, then rebuild the commits with `git commit-tree -S` (same trees, no worktree) before merge. Vercel PR previews answered plain HTTP from the Mac.
+- I reported `CLAUDE_CLOUD_PLAYWRIGHT_PROFILE` as unset after misreading a multi-line output where its value was printed. Print one labelled value per line before calling something missing.
+- `wake-session.sh --check` run from the checkout leaves snapshots of the signed-in page under `.playwright/`, which breaks `format:check` on push. Run it from the state dir.
+- Relaunches match kernel panics from exhausted swap; an Orca bulk close-and-resume also kills the watcher and keepalive, and a resumed session no longer matches the launcher's process patterns.
+- An owner answer relayed by Aurora is acted on only after reading it as Owner in `orca bot item show`. Items 42 to 57 worked that way the same day.
+- `main` had no `vercel.json`: a promotion can switch crons on. Preflight what starts running, not only variables.
+- The watcher printed an `OWNER` verdict with an empty payload after jq errors, under heavy swap. Read the channel yourself before acting on an empty one. Seen once.
