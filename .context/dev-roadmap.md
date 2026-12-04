@@ -428,6 +428,16 @@ BK-254 Home Dashboard:
 
 ---
 
+### 3.3 Auth hardening follow-ups (ADR-0007)
+
+```
+BK-2442 Redact secrets before logging   (no blocking Story; no Jira links)
+  Follow-up of ADR-0007 (security review BK-166). Sibling BK-2441 is closed.
+  Backend only: lib/api/redact.ts, lib/api/logging.ts, invite route log line. No migration, no UI.
+```
+
+---
+
 ## 4. Execution sprints
 
 An **Execution Sprint (ES)** is a gate-released batch: a set of stories safely workable in parallel once the prior ES's gates are dev-done. ES are dependency-driven batches, **not** calendar sprints and **not** the strategy-layer Master Sprints in `master-implementation-plan.md`.

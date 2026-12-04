@@ -1,6 +1,7 @@
 // Single-line JSON logger for API routes. Vercel captures stdout and indexes
-// the structured fields. Keep this dependency-free so it stays cheap to call
-// from every handler.
+// the structured fields.
+
+import { redactSecrets } from './redact';
 
 type LogLevel = 'info' | 'warn' | 'error';
 
@@ -16,12 +17,12 @@ interface RequestLogFields {
 }
 
 export function logRequest(level: LogLevel, fields: RequestLogFields): void {
-  const line = JSON.stringify({
+  const line = JSON.stringify(redactSecrets({
     level,
     ts: new Date().toISOString(),
     component: 'api',
     ...fields,
-  });
+  }));
   if (level === 'error') {
     console.error(line);
   }

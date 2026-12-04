@@ -85,3 +85,9 @@ An adversarial security review of the BK-166 implementation surfaced the followi
 ## Implementation status (as of 2026-12-03)
 
 - **The PAT hash comparison follow-up at `:63` is CLOSED by BK-2441.** `hashesMatch` in `lib/api/middleware/bearer.ts` decodes both SHA-256 digests to 32-byte buffers and compares them with `timingSafeEqual` from `node:crypto`; a stored value that is not a 64-character lower-case hex digest never matches. The header comment's "constant-time hash compare" now describes the code. The log-scrubbing follow-up stays open (BK-2442).
+
+## Implementation status (as of 2026-12-04)
+
+- **The log-scrubbing follow-up at `:62` is CLOSED by BK-2442.** `redactSecrets` in `lib/api/redact.ts` replaces the values of known sensitive keys (`refresh_token`, `access_token`, `token`, `password`, `secret`, `client_secret`, `api_token`, `authorization`, `cookie`, `set-cookie`, `accept_url`, and a string-valued `pat`) and recognises token shapes inside strings (`bk_pat_`, `bk_inv_`, JWT, token query parameters). `logRequest` in `lib/api/logging.ts` applies it to every record it writes. API responses and error envelopes are unchanged: `signin` and `confirm` still echo their tokens by design.
+- **Direct `console.*` calls are not covered by the utility.** An error reporter or any new logging path must call `redactSecrets` on a payload before sending it.
+- The workspace invite route no longer writes a log line on issuance; the response still carries the token and the accept link.
