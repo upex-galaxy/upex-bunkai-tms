@@ -21,7 +21,7 @@ const SENSITIVE_KEYS: ReadonlySet<string> = new Set([
 const PAT_SHAPE = /(bk_pat_[\w-]{12}\.)[\w-]+/g;
 const INVITE_SHAPE = /bk_inv_[\w-]+/g;
 const JWT_SHAPE = /(?<![\w-])eyJ[\w-]+\.[\w-]+\.[\w-]+/g;
-const QUERY_SECRET_SHAPE = /([?&](?:token|access_token|refresh_token)=)[^&\s#"']+/gi;
+const QUERY_SECRET_SHAPE = /([?&#](?:token|access_token|refresh_token)=)[^&\s#"']+/gi;
 
 function normalizeKey(key: string): string {
   return key.toLowerCase().replace(/[_-]/g, '');
