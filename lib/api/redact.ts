@@ -36,7 +36,8 @@ function redactString(text: string): string {
 }
 
 function walkRecord(record: object, ancestors: Set<object>, depth: number): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(record).map(([key, entry]): [string, unknown] => {
+  const entries = Object.entries(record).filter(([key, entry]) => !(key === 'toJSON' && typeof entry === 'function'));
+  return Object.fromEntries(entries.map(([key, entry]): [string, unknown] => {
     const normalized = normalizeKey(key);
     if (SENSITIVE_KEYS.has(normalized)) {
       return [key, entry === null || entry === undefined ? entry : REDACTED];
@@ -67,7 +68,7 @@ function walk(value: unknown, ancestors: Set<object>, depth: number): unknown {
   if (typeof value === 'string') {
     return redactString(value);
   }
-  if (value === null || typeof value !== 'object' || value instanceof Date) {
+  if (value === null || typeof value !== 'object') {
     return value;
   }
   if (ancestors.has(value)) {
@@ -78,6 +79,13 @@ function walk(value: unknown, ancestors: Set<object>, depth: number): unknown {
   }
   ancestors.add(value);
   try {
+    const toJSON = (value as { toJSON?: unknown }).toJSON;
+    if (typeof toJSON === 'function') {
+      const replaced: unknown = toJSON.call(value, '');
+      if (replaced !== value) {
+        return walk(replaced, ancestors, depth + 1);
+      }
+    }
     if (Array.isArray(value)) {
       return value.map(item => walk(item, ancestors, depth + 1));
     }

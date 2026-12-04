@@ -165,6 +165,33 @@ describe('redactSecrets: robustness', () => {
     expect(JSON.stringify(redactSecrets({ at: date }))).toBe('{"at":"2026-12-04T00:00:00.000Z"}');
   });
 
+  it('applies an own toJSON before redacting and walks its result', () => {
+    const input = { toJSON: () => ({ refresh_token: 'rt-fake-9f3k', ok: 1, message: `x ${FAKE_PAT}` }) };
+    const out = JSON.stringify(redactSecrets({ session: input }));
+    expect(JSON.parse(out)).toEqual({ session: { refresh_token: '[REDACTED]', ok: 1, message: 'x bk_pat_AbCdEfGhIjKl.[REDACTED]' } });
+    expect(out).not.toContain('rt-fake-9f3k');
+    expect(out).not.toContain('fakeRemainder000');
+  });
+
+  it('applies a prototype toJSON before redacting and walks its result', () => {
+    class Session {
+      toJSON(): Record<string, unknown> {
+        return { password: 'fake-pw', nested: [{ access_token: 'at-fake-1' }], keep: 'visible' };
+      }
+    }
+    const out = JSON.stringify(redactSecrets([new Session()]));
+    expect(JSON.parse(out)).toEqual([{ password: '[REDACTED]', nested: [{ access_token: '[REDACTED]' }], keep: 'visible' }]);
+    expect(out).not.toContain('fake-pw');
+    expect(out).not.toContain('at-fake-1');
+  });
+
+  it('walks a toJSON that returns a primitive and one that returns itself', () => {
+    expect(redactSecrets({ a: { toJSON: () => `leak ${FAKE_INVITE}` } })).toEqual({ a: 'leak bk_inv_[REDACTED]' });
+    const self = { password: 'fake-pw', toJSON() { return this; } };
+    const out = JSON.stringify(redactSecrets(self));
+    expect(out).toBe('{"password":"[REDACTED]"}');
+  });
+
   it('truncates a structure deeper than the cap instead of overflowing', () => {
     const root: Record<string, unknown> = {};
     let cursor = root;
