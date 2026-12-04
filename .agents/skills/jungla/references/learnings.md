@@ -366,3 +366,8 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - An owner answer relayed by Aurora is acted on only after reading it as Owner in `orca bot item show`. Items 42 to 57 worked that way the same day.
 - `main` had no `vercel.json`: a promotion can switch crons on. Preflight what starts running, not only variables.
 - The watcher printed an `OWNER` verdict with an empty payload after jq errors, under heavy swap. Read the channel yourself before acting on an empty one. Seen once.
+
+## 2026-12-04 · The empty `OWNER` wake-up was a watcher bug (second time, fixed)
+- Under heavy swap a `conversations.replies` call returned nothing: `jq` blanked the owner list, the function still succeeded and the watcher printed `OWNER ` with no payload. A Jira delta read in the same pass would be lost, since `jira-seen.json` is already written.
+- Fixed in `scripts/wait-jungla.sh`: an empty or garbled reply is now a failed Slack poll, retried. Checked with a stubbed `slack_api` against the old and new function.
+- After any verdict without a payload, run `--probe`, compare the full gank JQL with the last known set, and run the watcher against a scratch `JUNGLA_STATE_DIR` to read the channel without touching the real seen file.

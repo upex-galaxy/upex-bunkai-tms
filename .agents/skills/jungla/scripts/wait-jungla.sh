@@ -116,6 +116,8 @@ slack_owner_msgs() { # $1 channel id
     more=$(echo "$rep" | jq -c --argjson owners "$JUNGLA_OWNERS" --arg since "$since" --arg parent "$parent" '
       if .ok then [.messages[] | select(.ts != $parent and ((.subtype // "") == "" or .subtype == "thread_broadcast") and (.user as $u | $owners | index($u)) and ((.ts|tonumber) > ($since|tonumber)))
         | {ts, thread_ts: (.thread_ts // null), user, text, files: ([.files[]?.name])}] else [] end')
+    # an empty or garbled reply must count as a failed poll: it would blank the list and fire an empty OWNER
+    [ -n "$more" ] || { echo "ERR conversations.replies: empty or invalid response"; return 1; }
     found=$(jq -c -n --argjson a "$found" --argjson b "$more" '$a + $b')
   done
   echo "$found" | jq -c 'unique_by(.ts) | sort_by(.ts|tonumber)'
