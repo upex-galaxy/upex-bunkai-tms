@@ -1,3 +1,5 @@
+import { isBillingActivityAction } from '@lib/activity/constants';
+
 // BK-49 — Activity feed view-state logic: framework-agnostic, pure functions
 // only. All I/O stays in `activity/page.tsx` (server) and `ActivityView`
 // (client); this file is what makes branch selection, the actor fallback, and
@@ -28,7 +30,10 @@ export function resolveActivityViewState({ error, rowCount }: ResolveActivityVie
 // AC1 1.4's safe fallback: an unresolvable actor (departed member, or no
 // actor on a system-originated row) renders as neutral copy, never a raw
 // uuid, blank cell, or crash.
-export function resolveActorLabel(actor: { email: string | null }): string {
+export function resolveActorLabel(actor: { email: string | null }, action?: string): string {
+  if (actor.email === null && action !== undefined && isBillingActivityAction(action)) {
+    return 'Billing';
+  }
   return actor.email ?? 'a workspace member';
 }
 

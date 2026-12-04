@@ -34,6 +34,16 @@ describe('resolveActorLabel', () => {
   test('an unresolvable actor falls back to neutral copy, never a raw id or blank cell', () => {
     expect(resolveActorLabel({ email: null })).toBe('a workspace member');
   });
+
+  test('a billing row has no actor and renders as "Billing", never as a workspace member', () => {
+    expect(resolveActorLabel({ email: null }, 'workspace.subscription_cancel_scheduled')).toBe('Billing');
+    expect(resolveActorLabel({ email: null }, 'workspace.payment_failed')).toBe('Billing');
+  });
+
+  test('a non-billing row keeps the neutral fallback when the action is passed', () => {
+    expect(resolveActorLabel({ email: null }, 'run.finished')).toBe('a workspace member');
+    expect(resolveActorLabel({ email: 'qa-lead@example.com' }, 'workspace.plan_upgraded')).toBe('qa-lead@example.com');
+  });
 });
 
 describe('extractRunVerdict', () => {

@@ -182,6 +182,27 @@ const ActivityItemSchema = z
       from_status: z.enum(['manual-only', 'candidate', 'automated']).nullable(),
       to_status: z.enum(['manual-only', 'candidate', 'automated']).nullable(),
     }),
+    // BK-3100 — the seven billing events (migration 0154). `entity_type` is
+    // `workspace`, `actor.user_id` is null (a system-originated event) and only
+    // an active workspace owner receives them. `item.label` is derived from the
+    // payload; the Stripe checkout session id is never projected.
+    activityItemVariant('WorkspacePlanUpgraded', 'workspace.plan_upgraded', 'workspace', {
+      plan: z.string().nullable(),
+      seat_quantity: z.number().int().nullable(),
+    }),
+    activityItemVariant('WorkspacePlanDowngraded', 'workspace.plan_downgraded', 'workspace', {
+      plan: z.string().nullable(),
+      read_only_projects: z.number().int().nullable(),
+    }),
+    activityItemVariant('WorkspaceSubscriptionCancelScheduled', 'workspace.subscription_cancel_scheduled', 'workspace', {
+      ends_at: z.string().nullable(),
+    }),
+    activityItemVariant('WorkspaceSubscriptionResumed', 'workspace.subscription_resumed', 'workspace', {}),
+    activityItemVariant('WorkspacePaymentFailed', 'workspace.payment_failed', 'workspace', {
+      grace_ends_at: z.string().nullable(),
+    }),
+    activityItemVariant('WorkspacePaymentRecovered', 'workspace.payment_recovered', 'workspace', {}),
+    activityItemVariant('WorkspacePaymentMethodUpdated', 'workspace.payment_method_updated', 'workspace', {}),
   ])
   .openapi('ActivityItem');
 

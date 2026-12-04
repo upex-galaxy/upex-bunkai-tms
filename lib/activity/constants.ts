@@ -72,6 +72,31 @@ export const ACTIVITY_ALLOWED_ACTIONS = [
   // previous_role, role.
   'member.role_changed',
   'test.automation_status_changed',
+  // BK-3100 — the seven billing events the Stripe webhook and checkout RPCs have
+  // always written (migrations 0077, 0113, 0140; entity_type workspace, no
+  // actor). The feed shows them to the workspace owner only: the SQL gates
+  // them (migration 0154), the client never sees them for anyone else.
+  'workspace.plan_upgraded',
+  'workspace.plan_downgraded',
+  'workspace.subscription_cancel_scheduled',
+  'workspace.subscription_resumed',
+  'workspace.payment_failed',
+  'workspace.payment_recovered',
+  'workspace.payment_method_updated',
 ] as const;
+
+export const BILLING_ACTIVITY_ACTIONS = [
+  'workspace.plan_upgraded',
+  'workspace.plan_downgraded',
+  'workspace.subscription_cancel_scheduled',
+  'workspace.subscription_resumed',
+  'workspace.payment_failed',
+  'workspace.payment_recovered',
+  'workspace.payment_method_updated',
+] as const satisfies readonly (typeof ACTIVITY_ALLOWED_ACTIONS)[number][];
+
+export function isBillingActivityAction(action: string): boolean {
+  return (BILLING_ACTIVITY_ACTIONS as readonly string[]).includes(action);
+}
 
 export type ActivityAction = (typeof ACTIVITY_ALLOWED_ACTIONS)[number];
