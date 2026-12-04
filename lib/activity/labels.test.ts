@@ -52,6 +52,13 @@ describe('aCTION_LABELS coverage (Risk R1)', () => {
       'test.restored': 'restored a Test',
       'member.role_changed': 'changed a teammate\'s role',
       'test.automation_status_changed': 'changed a Test\'s automation status',
+      'workspace.plan_upgraded': 'upgraded the workspace plan',
+      'workspace.plan_downgraded': 'downgraded the workspace plan',
+      'workspace.subscription_cancel_scheduled': 'scheduled the subscription cancellation',
+      'workspace.subscription_resumed': 'resumed the subscription',
+      'workspace.payment_failed': 'could not collect a payment',
+      'workspace.payment_recovered': 'recovered the failed payment',
+      'workspace.payment_method_updated': 'updated the payment method',
     });
   });
 });

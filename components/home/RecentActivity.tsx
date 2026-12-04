@@ -106,7 +106,7 @@ export function RecentActivityCard({ items, now }: RecentActivityCardProps) {
                     */}
                     <span className="flex min-w-0 items-center gap-1 text-xs text-fg-2">
                       <span className="min-w-0 truncate">
-                        <span className="font-mono text-fg-1">{resolveActorLabel(item.actor)}</span>
+                        <span className="font-mono text-fg-1">{resolveActorLabel(item.actor, item.action)}</span>
                         {' '}
                         {item.action_label}
                       </span>

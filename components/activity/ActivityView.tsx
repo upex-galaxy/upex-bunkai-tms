@@ -278,7 +278,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
       className="transition-colors duration-token ease-token hover:bg-surface-3"
     >
       <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5">
-        <span className="text-xs text-fg-2">{resolveActorLabel(item.actor)}</span>
+        <span className="text-xs text-fg-2">{resolveActorLabel(item.actor, item.action)}</span>
       </td>
       <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5">
         <span className="inline-flex items-center gap-1.5 text-sm text-fg-1">
