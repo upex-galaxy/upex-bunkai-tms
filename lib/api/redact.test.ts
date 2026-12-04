@@ -81,6 +81,9 @@ describe('redactSecrets: shapes in strings', () => {
     ['GET https://x.test/invites/accept?token=fake123&a=1', 'GET https://x.test/invites/accept?token=[REDACTED]&a=1'],
     ['https://x.test/cb?a=1&access_token=fake123', 'https://x.test/cb?a=1&access_token=[REDACTED]'],
     ['https://x.test/cb?refresh_token=fake123#frag', 'https://x.test/cb?refresh_token=[REDACTED]#frag'],
+    ['https://x.test/cb#access_token=fake123&token_type=bearer', 'https://x.test/cb#access_token=[REDACTED]&token_type=bearer'],
+    ['https://x.test/cb#token=fake123', 'https://x.test/cb#token=[REDACTED]'],
+    ['https://x.test/cb#refresh_token=fake123', 'https://x.test/cb#refresh_token=[REDACTED]'],
   ])('redacts %s', (input, expected) => {
     expect(redactSecrets(input)).toBe(expected);
   });
