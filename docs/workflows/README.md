@@ -11,6 +11,7 @@
 | ------------------------------------------------ | ------------------------------------------------------------- |
 | [environments.md](./environments.md)             | Ambientes de desarrollo (local, staging, producción)          |
 | [git-flow.md](./git-flow.md)                     | Flujo de trabajo Git para desarrollo AI-driven                |
+| [staging-mail.md](./staging-mail.md)             | Correo desde `staging` con Resend y filtro de destinatarios   |
 | [sync-openapi-guide.md](./sync-openapi-guide.md) | `bun run api:sync`: sincronizar el spec OpenAPI y sus tipos   |
 
 ---
