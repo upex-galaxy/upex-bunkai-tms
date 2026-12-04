@@ -11,7 +11,7 @@ import { seatLimitReached } from './response';
 // POST /api/v1/workspaces/{id}/invites — admin/owner issues an invite for an
 // (email, role) pair. The handler generates a raw token, stores its SHA-256,
 // and returns the raw token + accept_url EXACTLY ONCE so the inviter can
-// share the link. MVP does not send an email — we log + return the link.
+// share the link. MVP does not send an email; the link is only returned.
 //
 // GET /api/v1/workspaces/{id}/invites — admin/owner lists pending invites
 // (status derived: pending if not accepted, not revoked, and not expired).
@@ -141,11 +141,6 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const acceptUrl = `${webUrl('/invites/accept')}?token=${encodeURIComponent(rawToken)}`;
-
-  // Log the issuance so the inviter can find the link in server logs even if
-  // the response is lost (MVP has no transactional email yet).
-
-  console.log(`[invite] issued for ${email} on workspace ${workspaceId} → ${acceptUrl}`);
 
   return jsonResponse(
     {
