@@ -1,3 +1,4 @@
+import { isRecipientAllowed } from '@lib/mail/recipient-gate';
 import { Resend } from 'resend';
 import 'server-only';
 
@@ -37,6 +38,10 @@ export type SendDigestEmailResult
 export async function sendDigestEmail(input: SendDigestEmailInput, config: ResendConfig): Promise<SendDigestEmailResult> {
   if (!config.apiKey) {
     return { ok: false, error: 'resend_not_configured' };
+  }
+
+  if (!isRecipientAllowed(input.to, process.env)) {
+    return { ok: false, error: 'recipient_not_allowed: blocked by the preview recipient allowlist' };
   }
 
   const resend = new Resend(config.apiKey);
