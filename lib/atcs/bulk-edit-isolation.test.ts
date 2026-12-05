@@ -2,12 +2,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 
-// BK-507, BK-2448: bulk-edit tags, Module, layer, technique and priority on selected ATCs, against
-// the real database (migration 0124). A mocked rpc proves nothing about a
+// BK-507, BK-2448: the ATC bulk edit against
+// the real database (migrations 0124, 0156). A mocked rpc proves nothing about a
 // DEFINER function (ADR-0012), so this suite runs the real `bunkai_bulk_edit_atcs`.
 //
 // What it proves:
-//   * the four fields, with per-ATC outcomes and partial success;
+//   * every field, with per-ATC outcomes and partial success;
 //   * no-op is a success checked BEFORE the stale check (double confirm, E4, E8, E9);
 //   * refusals: stale (E3), archived (E11), tags cap (E2), Module outside the
 //     ATC's own story subtree (E1), foreign project id (no existence signal);
@@ -305,6 +305,11 @@ describeOrSkip('BK-507: bulk-edit ATCs', () => {
       expect(after.version).toBe(before.version + 1);
       expect([after.tags, after.layer, after.priority, after.module_id, after.slug]).toEqual([before.tags, before.layer, before.priority, before.module_id, before.slug]);
       expect(await eventCount(a.atcId)).toBe(1);
+      const events = must(await service().from('activity_log').select('payload').eq('entity_id', a.atcId).eq('action', 'atc.updated'), 'event read');
+      const payload = events[0].payload as { changed_fields: string[], bulk: boolean, version: number };
+      expect(payload.changed_fields).toEqual(['technique']);
+      expect(payload.bulk).toBe(true);
+      expect(payload.version).toBe(before.version + 1);
 
       const replaced = await ok([{ id: a.atcId }, { id: b.atcId }], 'technique', { technique: 'Decision Table' });
       expect(replaced.changed).toBe(2);
@@ -360,9 +365,12 @@ describeOrSkip('BK-507: bulk-edit ATCs', () => {
     });
 
     it('does not touch the technique when another field is bulk-edited', async () => {
-      const mod = await seedModule(need().projectId, `${PREFIX}-technique-keep`);
-      const a = await seedBranch(need().projectId, mod);
+      const root = await seedModule(need().projectId, `${PREFIX}-technique-keep`);
+      const dest = await seedModule(need().projectId, `${PREFIX}-technique-keep/dest`);
+      const a = await seedBranch(need().projectId, root);
       await ok([{ id: a.atcId }], 'technique', { technique: 'State Transition' });
+      expect((await ok([{ id: a.atcId }], 'module', { module_id: dest })).changed).toBe(1);
+      expect((await atcRow(a.atcId)).module_id).toBe(dest);
       await ok([{ id: a.atcId }], 'tags', { op: 'add', tags: ['keep'] });
       await ok([{ id: a.atcId }], 'layer', { layer: 'API' });
       await ok([{ id: a.atcId }], 'priority', { priority: 'Low' });
