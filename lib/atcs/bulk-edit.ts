@@ -8,7 +8,7 @@ import { MAX_ATC_TAGS } from '@lib/atcs/validation';
 // bundle does not pull it in; the request schema lives in `bulk-edit-validation`.
 
 // One request may touch at most this many ATCs. The same figure is enforced by
-// `bunkai_bulk_edit_atcs` (migration 0124) before it takes any lock.
+// `bunkai_bulk_edit_atcs` (migrations 0124, 0156) before it takes any lock.
 export const BULK_EDIT_CEILING = 200;
 export const BULK_TAG_MAX_LENGTH = 50;
 
