@@ -4,7 +4,7 @@ import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
 import { isDeleteConfirmEnabled } from '@lib/account/delete-workspace';
-import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -60,6 +60,7 @@ export function DeleteWorkspaceModal({ workspace, onClose }: DeleteWorkspaceModa
   };
 
   useModalDismiss(open, requestClose, containerRef);
+  const dismiss = useGuardedDismiss(open, requestClose);
 
   useEffect(() => {
     if (open) {
@@ -123,7 +124,7 @@ export function DeleteWorkspaceModal({ workspace, onClose }: DeleteWorkspaceModa
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      {...backdropDismissProps(requestClose)}
+      {...backdropDismissProps(dismiss)}
     >
       <div
         ref={containerRef}

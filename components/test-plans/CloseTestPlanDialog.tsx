@@ -2,7 +2,7 @@
 
 import type { PlanVerdict } from '@lib/test-plans/close-validation';
 import { Button } from '@components/ui/button';
-import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { normalizePlanSummary, PLAN_SUMMARY_MAX, PLAN_VERDICTS, planSummaryLength } from '@lib/test-plans/close-validation';
 import { notRunWarning, verdictChipToken, verdictLabel } from '@lib/test-plans/close-view';
 import { cn } from '@lib/utils';
@@ -50,14 +50,6 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
     if (open) { panelRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus(); }
   }, [open]);
 
-  if (!open) { return null; }
-
-  const warning = notRunCount === null ? null : notRunWarning(notRunCount);
-  // The bound applies AFTER trimming (same rule as the server), so a trailing newline
-  // never counts against the 4000 characters.
-  const summaryLength = planSummaryLength(normalizePlanSummary(summary) ?? '');
-  const summaryTooLong = summaryLength > PLAN_SUMMARY_MAX;
-
   const dismiss = () => {
     if (submitting) { return; }
     // Cancel leaves nothing behind: the next open starts clean (AC 2.2).
@@ -69,10 +61,18 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
 
   // A stray click outside must not wipe a typed outcome summary or a chosen verdict;
   // Cancel stays the explicit way to discard.
-  const backdropDismiss = () => {
+  const backdropDismiss = useGuardedDismiss(open, () => {
     if (summary !== '' || verdict !== null) { return; }
     dismiss();
-  };
+  });
+
+  if (!open) { return null; }
+
+  const warning = notRunCount === null ? null : notRunWarning(notRunCount);
+  // The bound applies AFTER trimming (same rule as the server), so a trailing newline
+  // never counts against the 4000 characters.
+  const summaryLength = planSummaryLength(normalizePlanSummary(summary) ?? '');
+  const summaryTooLong = summaryLength > PLAN_SUMMARY_MAX;
 
   const confirm = async () => {
     if (submitting) { return; }

@@ -1,7 +1,7 @@
 'use client';
 
 import type { StepAttachment } from '@lib/runs/evidence-view';
-import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { attachmentContentPath, formatByteSize } from '@lib/runs/evidence-view';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -26,6 +26,7 @@ export function EvidenceLightbox({ attachments, openId, onSelect, onClose }: Evi
 
   const panelRef = useRef<HTMLDivElement>(null);
   useModalDismiss(true, onClose, panelRef);
+  const dismiss = useGuardedDismiss(true, onClose);
 
   useEffect(() => {
     panelRef.current?.querySelector<HTMLElement>('[data-testid="runner-evidence-lightbox-close"]')?.focus();
@@ -45,7 +46,7 @@ export function EvidenceLightbox({ attachments, openId, onSelect, onClose }: Evi
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-      {...backdropDismissProps(onClose)}
+      {...backdropDismissProps(dismiss)}
     >
       <div
         ref={panelRef}
@@ -68,7 +69,7 @@ export function EvidenceLightbox({ attachments, openId, onSelect, onClose }: Evi
             type="button"
             aria-label="Close"
             data-testid="runner-evidence-lightbox-close"
-            onClick={onClose}
+            onClick={dismiss}
             className="inline-flex items-center rounded-1 border border-stroke-2 p-1 text-fg-2 hover:border-stroke-3 hover:text-fg-1"
           >
             <X size={12} />
