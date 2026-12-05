@@ -3023,7 +3023,7 @@
           },
           "field": {
             "type": "string",
-            "enum": ["tags", "module", "layer", "priority"]
+            "enum": ["tags", "module", "layer", "technique", "priority"]
           },
           "requested": {
             "type": "integer",
@@ -3240,6 +3240,61 @@
                   }
                 },
                 "required": ["layer"]
+              }
+            },
+            "required": ["project_id", "items", "field", "change"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "version": {
+                      "type": ["integer", "null"],
+                      "minimum": 1,
+                      "default": null
+                    }
+                  },
+                  "required": ["id"]
+                },
+                "minItems": 1,
+                "maxItems": 200
+              },
+              "dry_run": {
+                "type": "boolean",
+                "default": false
+              },
+              "field": {
+                "type": "string",
+                "enum": ["technique"]
+              },
+              "change": {
+                "type": "object",
+                "properties": {
+                  "technique": {
+                    "type": ["string", "null"],
+                    "enum": [
+                      "Equivalence Partitioning",
+                      "Boundary Value Analysis",
+                      "State Transition",
+                      "Decision Table",
+                      "Pairwise",
+                      null
+                    ]
+                  }
+                },
+                "required": ["technique"]
               }
             },
             "required": ["project_id", "items", "field", "change"]
@@ -12285,8 +12340,8 @@
     "/api/v1/atcs/bulk-edit": {
       "post": {
         "tags": ["ATCs"],
-        "summary": "Bulk-edit tags, Module, layer or priority on up to 200 ATCs",
-        "description": "Bearer `atc:write` (or cookie session). Changes ONE field on up to 200 ATCs of one Project: `tags` (`op` `add` or `remove`, tags normalised like the editor), `module` (validated per ATC against its own User Story's Module subtree, inclusive; the slug's module segment is regenerated and its suffix kept), `layer` or `priority` (`null` clears it). `status` is an Execution Status set by Runs and is not editable. Each ATC is processed on its own: partial success is the normal shape, a refused ATC never rolls back the others, and the report lists one outcome per ATC. An ATC already holding the target value is `unchanged` (no version bump, no event), checked before the stale check, so repeating a request is safe. `version` per item refuses an ATC edited since the caller loaded it (`stale_version`) instead of overwriting it. Each changed ATC emits its own `atc.updated` event with the distinct chaining Test ids. `dry_run: true` runs the same evaluation with no write and no event.",
+        "summary": "Bulk-edit tags, Module, layer, technique or priority on up to 200 ATCs",
+        "description": "Bearer `atc:write` (or cookie session). Changes ONE field on up to 200 ATCs of one Project: `tags` (`op` `add` or `remove`, tags normalised like the editor), `module` (validated per ATC against its own User Story's Module subtree, inclusive; the slug's module segment is regenerated and its suffix kept), `layer`, `technique` (one of the five published labels, exact and case-sensitive) or `priority` (`null` clears technique and priority; the key is required). `status` is an Execution Status set by Runs and is not editable. Each ATC is processed on its own: partial success is the normal shape, a refused ATC never rolls back the others, and the report lists one outcome per ATC. An ATC already holding the target value is `unchanged` (no version bump, no event), checked before the stale check, so repeating a request is safe. `version` per item refuses an ATC edited since the caller loaded it (`stale_version`) instead of overwriting it. Each changed ATC emits its own `atc.updated` event with the distinct chaining Test ids. `dry_run: true` runs the same evaluation with no write and no event.",
         "security": [
           {
             "cookieAuth": []

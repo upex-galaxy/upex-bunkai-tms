@@ -192,6 +192,9 @@ describeOrSkip('BK-507: POST /api/v1/atcs/bulk-edit', () => {
     expect(status.status).toBe(422);
     const empty = await POST(call(s.writeToken, { project_id: s.projectId, field: 'layer', change: { layer: 'UI' }, items: [] }));
     expect(empty.status).toBe(422);
+    const badTechnique = await POST(call(s.writeToken, { project_id: s.projectId, field: 'technique', change: { technique: 'Exploratory' }, items: [{ id: s.atcIds[0] }] }));
+    expect(badTechnique.status).toBe(422);
+    expect(JSON.stringify(await badTechnique.json())).toContain('technique');
     expect(await layerOf(s.atcIds[0])).toBe('API');
   });
 });
