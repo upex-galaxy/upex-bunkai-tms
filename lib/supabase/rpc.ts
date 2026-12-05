@@ -236,13 +236,13 @@ export async function restoreAtc(supabase: Client, args: { actorUserId: string, 
   });
 }
 
-// BK-507 — bulk-edit tags (add | remove), Module, layer or priority on up to 200
+// BK-507, BK-2448 — bulk-edit one field on up to 200
 // ATCs of one Project (ADR-0027). ONE field per call. Partial success is normal:
 // the result lists one outcome per ATC (changed | unchanged | refused + reason),
 // and a request-level failure (bad shape, bad destination, no write access)
 // raises with nothing written. `dryRun` runs the same evaluation without a lock,
 // a write or an event, so the confirmation can pre-report refusals. Execute is
-// granted to service_role only (migration 0124), so this runs through the API
+// granted to service_role only (migrations 0124, 0156), so this runs through the API
 // route's admin client with the actor named explicitly.
 export interface BulkEditAtcsArgs {
   actorUserId: string
