@@ -1,5 +1,6 @@
 import { BULK_EDIT_CEILING } from '@lib/atcs/bulk-edit';
 import { AtcBulkEditBodySchema } from '@lib/atcs/bulk-edit-validation';
+import { ATC_TECHNIQUES } from '@lib/atcs/validation';
 import { describe, expect, test } from 'bun:test';
 
 // BK-507 — the request gate. One field per request, `status` is not a field.
@@ -13,12 +14,31 @@ function parse(body: Record<string, unknown>) {
 }
 
 describe('bulk-edit body', () => {
-  test('accepts each of the four fields', () => {
+  test('accepts each of the five fields', () => {
     expect(parse({ field: 'tags', change: { op: 'add', tags: ['a'] } }).success).toBe(true);
     expect(parse({ field: 'tags', change: { op: 'remove', tags: ['a'] } }).success).toBe(true);
     expect(parse({ field: 'module', change: { module_id: project } }).success).toBe(true);
     expect(parse({ field: 'layer', change: { layer: 'API' } }).success).toBe(true);
     expect(parse({ field: 'priority', change: { priority: 'High' } }).success).toBe(true);
+    for (const technique of ATC_TECHNIQUES) {
+      expect(parse({ field: 'technique', change: { technique } }).success).toBe(true);
+    }
+  });
+
+  test('null clears the technique, but the key is required (BK-2448)', () => {
+    expect(parse({ field: 'technique', change: { technique: null } }).success).toBe(true);
+    expect(parse({ field: 'technique', change: {} }).success).toBe(false);
+  });
+
+  test('rejects a technique that is unknown, differently cased, padded or empty, naming the allowed values (BK-2448)', () => {
+    for (const technique of ['Exploratory', 'pairwise', ' Pairwise ', '']) {
+      const result = parse({ field: 'technique', change: { technique } });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].path).toEqual(['change', 'technique']);
+        expect(JSON.stringify(result.error.issues)).toContain('Boundary Value Analysis');
+      }
+    }
   });
 
   test('null clears the priority, but the key is required', () => {
@@ -28,7 +48,7 @@ describe('bulk-edit body', () => {
 
   test('rejects status, a tags replace, and any field outside the vocabulary', () => {
     expect(parse({ field: 'status', change: { status: 'passed' } }).success).toBe(false);
-    expect(parse({ field: 'technique', change: { technique: 'Pairwise' } }).success).toBe(false);
+    expect(parse({ field: 'complexity', change: { complexity: 'High' } }).success).toBe(false);
     expect(parse({ field: 'tags', change: { op: 'replace', tags: ['a'] } }).success).toBe(false);
   });
 

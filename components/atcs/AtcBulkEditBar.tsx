@@ -1,7 +1,7 @@
 'use client';
 
 import type { BulkEditChange, BulkEditField, BulkModuleOption, BulkTagOp } from '@lib/atcs/bulk-edit';
-import type { AtcLayer, AtcPriority } from '@lib/types';
+import type { AtcLayer, AtcPriority, AtcTechnique } from '@lib/types';
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { Select } from '@components/ui/select';
@@ -11,7 +11,7 @@ import {
   parseBulkTagInput,
   pluralAtcs,
 } from '@lib/atcs/bulk-edit';
-import { ATC_LAYERS, ATC_PRIORITIES } from '@lib/atcs/validation';
+import { ATC_LAYERS, ATC_PRIORITIES, ATC_TECHNIQUES } from '@lib/atcs/validation';
 import { Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 
@@ -34,12 +34,13 @@ const FIELD_LABEL: Record<BulkEditField, string> = {
   tags: 'Tags',
   module: 'Module',
   layer: 'Layer',
+  technique: 'Technique',
   priority: 'Priority',
 };
 
-const FIELD_ORDER: BulkEditField[] = ['tags', 'module', 'layer', 'priority'];
+const FIELD_ORDER: BulkEditField[] = ['tags', 'module', 'layer', 'technique', 'priority'];
 
-// The `<select>` value for "set the priority back to not specified".
+// The `<select>` value for "set the priority or technique back to not specified".
 const CLEAR_PRIORITY = '__clear__';
 
 export function AtcBulkEditBar({ count, hiddenCount, modules, onClear, onReview }: AtcBulkEditBarProps) {
@@ -48,6 +49,7 @@ export function AtcBulkEditBar({ count, hiddenCount, modules, onClear, onReview 
   const [tagText, setTagText] = useState('');
   const [moduleId, setModuleId] = useState('');
   const [layer, setLayer] = useState<AtcLayer | ''>('');
+  const [technique, setTechnique] = useState<AtcTechnique | typeof CLEAR_PRIORITY | ''>('');
   const [priority, setPriority] = useState<AtcPriority | typeof CLEAR_PRIORITY | ''>('');
 
   const tags = parseBulkTagInput(tagText);
@@ -64,6 +66,9 @@ export function AtcBulkEditBar({ count, hiddenCount, modules, onClear, onReview 
   }
   else if (field === 'layer' && layer !== '') {
     change = { field: 'layer', layer };
+  }
+  else if (field === 'technique' && technique !== '') {
+    change = { field: 'technique', technique: technique === CLEAR_PRIORITY ? null : technique };
   }
   else if (field === 'priority' && priority !== '') {
     change = { field: 'priority', priority: priority === CLEAR_PRIORITY ? null : priority };
@@ -160,6 +165,24 @@ export function AtcBulkEditBar({ count, hiddenCount, modules, onClear, onReview 
               {ATC_LAYERS.map(l => (
                 <option key={l} value={l}>{l}</option>
               ))}
+            </Select>
+          </label>
+        )}
+
+        {field === 'technique' && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-2xs font-semibold uppercase tracking-[0.04em] text-fg-2">Set technique to</span>
+            <Select
+              data-testid="atc-bulk-technique"
+              value={technique}
+              onChange={e => setTechnique(e.target.value as AtcTechnique | typeof CLEAR_PRIORITY | '')}
+              className="min-w-[200px]"
+            >
+              <option value="">Choose a technique…</option>
+              {ATC_TECHNIQUES.map(t => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+              <option value={CLEAR_PRIORITY}>Not specified (clear)</option>
             </Select>
           </label>
         )}

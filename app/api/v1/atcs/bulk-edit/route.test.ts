@@ -192,6 +192,12 @@ describeOrSkip('BK-507: POST /api/v1/atcs/bulk-edit', () => {
     expect(status.status).toBe(422);
     const empty = await POST(call(s.writeToken, { project_id: s.projectId, field: 'layer', change: { layer: 'UI' }, items: [] }));
     expect(empty.status).toBe(422);
+    const badTechnique = await POST(call(s.writeToken, { project_id: s.projectId, field: 'technique', change: { technique: 'Exploratory' }, items: [{ id: s.atcIds[0] }] }));
+    expect(badTechnique.status).toBe(422);
+    const envelope = await badTechnique.json() as { error: { code: string, details: Array<{ path: Array<string | number>, values?: string[] }> } };
+    expect(envelope.error.code).toBe('validation_failed');
+    expect(envelope.error.details[0].path).toEqual(['change', 'technique']);
+    expect(envelope.error.details[0].values).toEqual(['Equivalence Partitioning', 'Boundary Value Analysis', 'State Transition', 'Decision Table', 'Pairwise']);
     expect(await layerOf(s.atcIds[0])).toBe('API');
   });
 });

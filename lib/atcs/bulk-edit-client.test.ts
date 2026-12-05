@@ -67,6 +67,15 @@ describe('runBulkEdit', () => {
     expect(await runBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });
   });
 
+  test('reads a technique report as a report, not as an unknown field (BK-2448)', async () => {
+    const technique: BulkEditReport = { ...REPORT, field: 'technique' };
+    stub(() => Response.json(technique));
+    const result = await runBulkEdit({ ...REQUEST, change: { field: 'technique', technique: null } }, { dryRun: false });
+    expect(sent[0].body.field).toBe('technique');
+    expect(sent[0].body.change).toEqual({ technique: null });
+    expect(result).toEqual({ ok: true, report: technique });
+  });
+
   test('a 2xx that is not a report is unknown', async () => {
     stub(() => Response.json({ hello: 'world' }));
     expect(await runBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });

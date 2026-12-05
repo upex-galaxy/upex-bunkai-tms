@@ -1,4 +1,4 @@
-import type { AtcLayer, AtcPriority, ModuleTreeNode } from '@lib/types';
+import type { AtcLayer, AtcPriority, AtcTechnique, ModuleTreeNode } from '@lib/types';
 import { MAX_ATC_TAGS } from '@lib/atcs/validation';
 
 // BK-507 — the shared vocabulary of the ATC bulk edit (ADR-0027): the change a
@@ -8,11 +8,11 @@ import { MAX_ATC_TAGS } from '@lib/atcs/validation';
 // bundle does not pull it in; the request schema lives in `bulk-edit-validation`.
 
 // One request may touch at most this many ATCs. The same figure is enforced by
-// `bunkai_bulk_edit_atcs` (migration 0124) before it takes any lock.
+// `bunkai_bulk_edit_atcs` (migrations 0124, 0156) before it takes any lock.
 export const BULK_EDIT_CEILING = 200;
 export const BULK_TAG_MAX_LENGTH = 50;
 
-export const BULK_EDIT_FIELDS = ['tags', 'module', 'layer', 'priority'] as const;
+export const BULK_EDIT_FIELDS = ['tags', 'module', 'layer', 'technique', 'priority'] as const;
 export type BulkEditField = (typeof BULK_EDIT_FIELDS)[number];
 
 export const BULK_TAG_OPS = ['add', 'remove'] as const;
@@ -22,6 +22,7 @@ export type BulkEditChange
   = | { field: 'tags', op: BulkTagOp, tags: string[] }
     | { field: 'module', moduleId: string }
     | { field: 'layer', layer: AtcLayer }
+    | { field: 'technique', technique: AtcTechnique | null }
     | { field: 'priority', priority: AtcPriority | null };
 
 export interface BulkEditItem {
@@ -127,6 +128,8 @@ export function describeBulkChange(change: BulkEditChange, moduleLabel?: string)
       return `Move to Module ${moduleLabel ?? change.moduleId}`;
     case 'layer':
       return `Set layer to ${change.layer}`;
+    case 'technique':
+      return change.technique === null ? 'Clear the technique' : `Set technique to ${change.technique}`;
     case 'priority':
       return change.priority === null ? 'Clear the priority' : `Set priority to ${change.priority}`;
   }
@@ -176,6 +179,7 @@ export function toWireChange(change: BulkEditChange): Record<string, unknown> {
     case 'tags': return { op: change.op, tags: change.tags };
     case 'module': return { module_id: change.moduleId };
     case 'layer': return { layer: change.layer };
+    case 'technique': return { technique: change.technique };
     case 'priority': return { priority: change.priority };
   }
 }

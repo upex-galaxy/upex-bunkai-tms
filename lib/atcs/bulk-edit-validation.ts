@@ -1,5 +1,5 @@
 import { BULK_EDIT_CEILING, BULK_TAG_MAX_LENGTH, BULK_TAG_OPS } from '@lib/atcs/bulk-edit';
-import { ATC_LAYERS, ATC_PRIORITIES, MAX_ATC_TAGS } from '@lib/atcs/validation';
+import { ATC_LAYERS, ATC_PRIORITIES, ATC_TECHNIQUES, MAX_ATC_TAGS } from '@lib/atcs/validation';
 import { z } from 'zod';
 
 // BK-507 — POST /api/v1/atcs/bulk-edit. One field per request, never mixed
@@ -40,6 +40,12 @@ export const AtcBulkEditBodySchema = z.discriminatedUnion('field', [
     ...base,
     field: z.literal('layer'),
     change: z.object({ layer: z.enum(ATC_LAYERS) }),
+  }),
+  z.object({
+    ...base,
+    field: z.literal('technique'),
+    // null clears the technique ("not specified"); the key itself is required.
+    change: z.object({ technique: z.enum(ATC_TECHNIQUES).nullable() }),
   }),
   z.object({
     ...base,

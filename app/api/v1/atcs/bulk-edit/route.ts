@@ -7,8 +7,8 @@ import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { createAdminClient } from '@lib/supabase/admin';
 import { bulkEditAtcs } from '@lib/supabase/rpc';
 
-// POST /api/v1/atcs/bulk-edit — change tags (add | remove), Module, layer or
-// priority on up to 200 ATCs of one Project in one request (BK-507, ADR-0027).
+// POST /api/v1/atcs/bulk-edit — change one field on up to 200 ATCs of one
+// Project in one request (BK-507, BK-2448, ADR-0027).
 //
 // ONE field per request. Partial success is the normal shape: the 200 body lists
 // one outcome per ATC (`changed`, `unchanged` or `refused` with a reason from a

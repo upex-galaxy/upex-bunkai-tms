@@ -258,6 +258,42 @@ describe('the bulk bar and the confirmation', () => {
     expect(bodies[0].items).toEqual([{ id: 'atc-1', version: 1 }, { id: 'atc-2', version: 2 }]);
   });
 
+  test('BK-2448: Technique is offered fifth-of-five with the canonical options, and Review needs a chosen option', async () => {
+    const { container } = mount(FOUR);
+    click(all(container, 'atc-row-select')[0]);
+    const field = byId(container, 'atc-bulk-field') as HTMLSelectElement;
+    expect([...field.options].map(o => o.textContent)).toEqual(['Tags', 'Module', 'Layer', 'Technique', 'Priority']);
+    choose(field, 'technique');
+    const technique = byId(container, 'atc-bulk-technique') as HTMLSelectElement;
+    expect([...technique.options].map(o => o.textContent)).toEqual([
+      'Choose a technique…',
+      'Equivalence Partitioning',
+      'Boundary Value Analysis',
+      'State Transition',
+      'Decision Table',
+      'Pairwise',
+      'Not specified (clear)',
+    ]);
+    expect((byId(container, 'atc-bulk-review') as HTMLButtonElement).disabled).toBe(true);
+    choose(technique, 'Pairwise');
+    expect((byId(container, 'atc-bulk-review') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test.each([
+    ['Decision Table', 'Decision Table', 'Set technique to Decision Table'],
+    ['__clear__', null, 'Clear the technique'],
+  ])('BK-2448: choosing %s sends technique %p and the confirmation reads "%s"', async (option, sent, words) => {
+    respond = body => json({ ...report([['atc-1', 'changed', null]], body.dry_run === true), field: 'technique' });
+    const { container } = mount(FOUR);
+    click(all(container, 'atc-row-select')[0]);
+    choose(byId(container, 'atc-bulk-field'), 'technique');
+    choose(byId(container, 'atc-bulk-technique'), option);
+    click(byId(container, 'atc-bulk-review'));
+    await flush();
+    expect(byId(container, 'atc-bulk-change')?.textContent).toBe(words);
+    expect(bodies[0]).toMatchObject({ field: 'technique', dry_run: true, change: { technique: sent } });
+  });
+
   test('after a partial failure the selection narrows to the refused ATCs and the list refreshes', async () => {
     respond = body => json(body.dry_run === true
       ? report([['atc-1', 'changed', null], ['atc-2', 'refused', 'stale_version']], true)
