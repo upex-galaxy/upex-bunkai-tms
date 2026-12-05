@@ -22,6 +22,8 @@ A one-off session that only reports names and exit codes through a PR comment is
 
 Jira, migration apply, independent review, merge, read-backs, Slack and owner requests. A UI change still gets a look at the Vercel preview before the merge.
 
+Merge order for a cloud PR: independent review (findings go back to the same session), rebuild the same trees with `git commit-tree -S` on a `-signed` branch, re-run the touched test files on the primary checkout, open the superseding PR, merge it, close the first one.
+
 ## Known gaps (measured, not yet closed)
 
 - Commits made in the cloud under the automation noreply identity land `verified: false` and `staging` requires signatures; under the environment identity they verify but are authored as the assistant, against Critical Rule #3. The 2026-11-29 way out is to rebuild the trees locally with `git commit-tree -S` on a new branch and open a superseding PR.

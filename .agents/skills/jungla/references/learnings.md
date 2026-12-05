@@ -371,3 +371,15 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - Under heavy swap a `conversations.replies` call returned nothing: `jq` blanked the owner list, the function still succeeded and the watcher printed `OWNER ` with no payload. A Jira delta read in the same pass would be lost, since `jira-seen.json` is already written.
 - Fixed in `scripts/wait-jungla.sh`: an empty or garbled reply is now a failed Slack poll, retried. Checked with a stubbed `slack_api` against the old and new function.
 - After any verdict without a payload, run `--probe`, compare the full gank JQL with the last known set, and run the watcher against a scratch `JUNGLA_STATE_DIR` to read the channel without touching the real seen file.
+
+## 2026-12-04 · Cloud day: three deliveries, one at a time
+- BK-2442, BK-3100 and BK-3103 went to cloud sessions: first DONE in 7 to 11 minutes, merged within about an hour each, two migrations through the `MIGRATION-READY` gate. Independent review, signed rebuild with `git commit-tree -S`, superseding PR, tests re-run on the primary checkout, merge: confirmed again, **promoted** into `cloud-delegation.md`.
+- `wake-session.sh --check` left a snapshot under the checkout's `.playwright/` even when run from the state dir, and the next push failed `format:check`. Remove the files that run created before pushing.
+- A QA report of "no activity entry" was the feed's action allowlist hiding rows that existed. Count the rows in the table before believing a write path is broken.
+- "No email arrived" on staging: the runtime log line of the send names the refusal. Read it before dispatching anything.
+
+## 2026-12-04 · Smaller traps
+- `[ISSUE_TRACKER_TOOL]` assign with an account id answered "unassigned". Read the assignee back; the Atlassian MCP edit restores it.
+- A fixed Defect that QA cannot close: self-assign, `In Progress`, `In Review`, `Ready For QA`, hand it back to the reporter. Their retest closes it.
+- Before relaunching a watcher at the end of a long step, count the running ones: I armed a second one and had to kill the older.
+- An approval already given on an Aurora item can be waiting at 06:00 (the 166 remote branches). Read the open items at Phase 0, as the routine says.
