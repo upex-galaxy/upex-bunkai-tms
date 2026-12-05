@@ -7,7 +7,7 @@ import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
 import { Select } from '@components/ui/select';
 import { ALLOWED_PAT_SCOPES } from '@lib/api/pat';
-import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { copySecret } from '@lib/tokens/copy-to-clipboard';
 import { formatExpiryChoiceDate } from '@lib/tokens/format';
 import { canSubmitIssueForm, scopesError } from '@lib/tokens/issue-form';
@@ -111,6 +111,7 @@ export function IssueTokenModal({ open, onClose, workspaces }: IssueTokenModalPr
   };
 
   useModalDismiss(open, requestClose, containerRef);
+  const dismiss = useGuardedDismiss(open, requestClose);
 
   if (!open) {
     return null;
@@ -200,7 +201,7 @@ export function IssueTokenModal({ open, onClose, workspaces }: IssueTokenModalPr
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      {...backdropDismissProps(requestClose)}
+      {...backdropDismissProps(dismiss)}
     >
       <div
         ref={containerRef}
