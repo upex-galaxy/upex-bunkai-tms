@@ -22,7 +22,7 @@ BK-507 lets a writer select several ATCs in a Project's ATC list and change thei
 
 We will add ONE new SECURITY DEFINER function, `bunkai_bulk_edit_atcs`, behind `POST /api/v1/atcs/bulk-edit`, with these rules.
 
-1. **One field per action, closed vocabulary.** `tags`, `module`, `layer`, `priority`. Never mixed. `status` is an Execution Status set by Runs and is not editable. `technique` is not in this story.
+1. **One field per action, closed vocabulary.** `tags`, `module`, `layer`, `priority`. Never mixed. `status` is an Execution Status set by Runs and is not editable. `technique` is not in this story (added by BK-2448, see the amendment below).
 2. **Tags are add or remove, never replace.** Both are naturally idempotent and make the cap of 10 meaningful (an add that would exceed it refuses that ATC). A wholesale replace across many ATCs is destructive and has no sensible single value. Tags are normalised the way the editor does (trim, collapse inner whitespace, case-insensitive duplicate detection that keeps the spelling already stored).
 3. **Per-ATC subtransaction.** Each ATC is processed in its own `BEGIN ... EXCEPTION` block. One ATC failing rolls back that ATC's write and its Activity row, never the others. Partial failure is the normal shape and is never presented as rolled back. The function returns one outcome per requested ATC: `changed`, `unchanged` or `refused`, with a reason from a fixed vocabulary.
 4. **Fixed refusal vocabulary:** `not_found` (also covers an id outside the project, so the result discloses nothing), `archived`, `stale_version`, `tags_limit_exceeded`, `module_outside_story_subtree`, `slug_conflict`, `write_failed`. Raw database text never reaches the caller.
@@ -40,7 +40,11 @@ We will add ONE new SECURITY DEFINER function, `bunkai_bulk_edit_atcs`, behind `
 
 - **Positive:** a refactor reorganisation is one action with an honest report. The existing edit path is untouched, so the shared database stays safe to migrate. The selection component and the batch semantics do not mention the Project list, so the workspace ATC Library can adopt them.
 - **Negative / trade-offs:** a second function writes `atcs` rows, so a future change to ATC write rules touches two places. The confirmation's preview is advisory (a concurrent edit can still refuse a row at write time), and the UI says so. A network failure that loses the response leaves the outcome unknown; the UI says that instead of "nothing changed".
-- **Neutral / follow-ups:** `technique` and a workspace-wide bulk edit are follow-up stories on the same function and component. The 22 unbound DEFINER functions of ADR-0012 stay out of scope.
+- **Neutral / follow-ups:** `technique` (delivered by BK-2448, see the amendment below) and a workspace-wide bulk edit are follow-up stories on the same function and component. The 22 unbound DEFINER functions of ADR-0012 stay out of scope.
+
+## Amendment 2026-12-05 (BK-2448): `technique` joins the vocabulary
+
+Decision 1's closed vocabulary becomes `tags`, `module`, `layer`, `technique`, `priority`. Migration 0156 re-states `bunkai_bulk_edit_atcs` with one added branch and the same signature and grants. The change is `{"technique": <label> | null}`: the key is required, JSON `null` clears the value, and any other string must be one of the five labels of `atcs_technique_allowed`, exact and case-sensitive (a request-level `45027`, a 422 at the route). The no-op test, the stale check, the per-ATC refusals and the `atc.updated` event (`changed_fields: ["technique"]`) are those of the other fields. The workspace-wide bulk edit stays a follow-up.
 
 ## Alternatives considered
 
