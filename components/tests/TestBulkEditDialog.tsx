@@ -4,7 +4,7 @@ import type { TestBulkEditReport, TestBulkOutcome } from '@lib/tests/bulk-edit';
 import type { TestBulkEditRequest } from '@lib/tests/bulk-edit-client';
 import { revalidateAfterTestBulkEdit } from '@app/(app)/atcs/actions';
 import { Button } from '@components/ui/button';
-import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { runTestBulkEdit } from '@lib/tests/bulk-edit-client';
 import { describeTestBulkChange, groupTestRefusals, pluralTests, testBulkSuccessMessage } from '@lib/tests/bulk-edit-input';
 import { AlertTriangle, Check, Pencil, RefreshCw } from 'lucide-react';
@@ -359,7 +359,7 @@ export function TestBulkEditOverlay(props: Omit<TestBulkEditDialogProps, 'onSubm
     <div
       data-testid="tests-bulk-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={clickOutside}
+      {...backdropDismissProps(clickOutside)}
     >
       <div ref={panelRef} className="w-full max-w-[460px]" onClick={e => e.stopPropagation()}>
         <TestBulkEditDialog {...props} onCancel={cancel} onSubmittingChange={onSubmittingChange} onSettled={onSettled} />

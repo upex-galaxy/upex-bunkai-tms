@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@components/ui/button';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { Check, Layers, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -110,7 +110,7 @@ export function AttachPlansDialog({ open, onClose, projectId, milestoneId, miles
     : `Attach ${selected.size} ${selected.size === 1 ? 'plan' : 'plans'}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={close}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(close)}>
       <div
         ref={panelRef}
         data-testid="attach-plans-dialog"

@@ -250,4 +250,40 @@ describe('DisplayNameForm', () => {
     expect($('display-name-form-error')?.textContent).toBe('Your session has expired. Sign in again to remove your name.');
     expect(input().value).toBe('Elena V.');
   });
+
+  describe('the backdrop of the remove dialog (BK-3104)', () => {
+    async function drag(downId: string, upId: string | null) {
+      const backdrop = $('display-name-remove-dialog')!.parentElement!;
+      const pick = (id: string | null) => (id === null ? backdrop : $(id)!);
+      await act(async () => {
+        pick(downId === 'backdrop' ? null : downId).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        pick(upId === 'backdrop' ? null : upId).dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        backdrop.click();
+      });
+    }
+
+    async function openDialog() {
+      render('Elena V.');
+      await click('display-name-remove');
+      elapse(1000);
+    }
+
+    it('stays open when the press starts in the panel and the release lands on the backdrop', async () => {
+      await openDialog();
+      await drag('display-name-remove-dialog', 'backdrop');
+      expect($('display-name-remove-dialog')).not.toBeNull();
+    });
+
+    it('stays open when the press starts on the backdrop and the release lands in the panel', async () => {
+      await openDialog();
+      await drag('backdrop', 'display-name-remove-dialog');
+      expect($('display-name-remove-dialog')).not.toBeNull();
+    });
+
+    it('closes when the press and the release both land on the backdrop', async () => {
+      await openDialog();
+      await drag('backdrop', 'backdrop');
+      expect($('display-name-remove-dialog')).toBeNull();
+    });
+  });
 });

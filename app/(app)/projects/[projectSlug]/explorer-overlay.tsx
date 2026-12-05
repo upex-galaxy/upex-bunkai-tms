@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { cn } from '@lib/utils';
 import { useEffect, useRef } from 'react';
 
@@ -50,7 +50,7 @@ export function ExplorerOverlay({ testId, label, panelClassName, initialFocus, r
     <div
       data-testid={testId}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={onClose}
+      {...backdropDismissProps(onClose)}
     >
       <div
         ref={panelRef}

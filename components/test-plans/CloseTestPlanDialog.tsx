@@ -2,7 +2,7 @@
 
 import type { PlanVerdict } from '@lib/test-plans/close-validation';
 import { Button } from '@components/ui/button';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { normalizePlanSummary, PLAN_SUMMARY_MAX, PLAN_VERDICTS, planSummaryLength } from '@lib/test-plans/close-validation';
 import { notRunWarning, verdictChipToken, verdictLabel } from '@lib/test-plans/close-view';
 import { cn } from '@lib/utils';
@@ -109,7 +109,7 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={backdropDismiss}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(backdropDismiss)}>
       <div
         ref={panelRef}
         data-testid="close-plan-dialog"

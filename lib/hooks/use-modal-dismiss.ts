@@ -1,6 +1,6 @@
 'use client';
 
-import type { RefObject } from 'react';
+import type { MouseEvent, PointerEvent, RefObject } from 'react';
 import { useCallback, useEffect, useRef } from 'react';
 
 const SECOND_ACTIVATION_MS = 500;
@@ -90,4 +90,31 @@ export function useGuardedDismiss(open: boolean, onDismiss: () => void): () => v
   return useCallback(() => {
     if (performance.now() - openedAtRef.current >= SECOND_ACTIVATION_MS) { onDismiss(); }
   }, [onDismiss]);
+}
+
+type Press = 'backdrop' | 'panel';
+
+const presses = new WeakMap<EventTarget, { down?: Press, up?: Press }>();
+
+function pressOf(event: PointerEvent<HTMLElement>): Press {
+  return event.target === event.currentTarget ? 'backdrop' : 'panel';
+}
+
+// A backdrop closes its dialog only when the press and the release both land on the backdrop itself (BK-3104). A drag that starts in the panel and ends on the backdrop, or the other way round, makes the browser fire the click on their common ancestor, which is the backdrop. Spread the result on the backdrop element; it holds no hook state, so it is safe after an early return.
+export function backdropDismissProps(onDismiss: () => void) {
+  return {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      presses.set(event.currentTarget, { down: pressOf(event) });
+    },
+    onPointerUp(event: PointerEvent<HTMLElement>) {
+      const press = presses.get(event.currentTarget) ?? {};
+      press.up = pressOf(event);
+      presses.set(event.currentTarget, press);
+    },
+    onClick(event: MouseEvent<HTMLElement>) {
+      const press = presses.get(event.currentTarget);
+      presses.delete(event.currentTarget);
+      if (event.target === event.currentTarget && press?.down !== 'panel' && press?.up !== 'panel') { onDismiss(); }
+    },
+  };
 }
