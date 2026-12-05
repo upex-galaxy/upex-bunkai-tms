@@ -69,7 +69,7 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
 
   // A stray click outside must not wipe a typed outcome summary or a chosen verdict;
   // Cancel stays the explicit way to discard.
-  const backdropDismiss = () => {
+  const backdropDismissProps = () => {
     if (summary !== '' || verdict !== null) { return; }
     dismiss();
   };
@@ -109,7 +109,7 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={backdropDismiss}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={backdropDismissProps}>
       <div
         ref={panelRef}
         data-testid="close-plan-dialog"

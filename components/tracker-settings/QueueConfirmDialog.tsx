@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@components/ui/button';
-import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { queueDialogCopy } from '@lib/tracker-settings/form-state';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -49,7 +49,7 @@ export function QueueConfirmDialog({ queueCount, destinationKey, submitting, onC
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={dismiss}
+      {...backdropDismissProps(dismiss)}
     >
       <div
         ref={containerRef}

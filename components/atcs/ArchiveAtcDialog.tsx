@@ -9,7 +9,7 @@ import {
   archiveUsageHeadline,
   boundUsageTitles,
 } from '@lib/atcs/archive-usage';
-import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { AlertTriangle, Archive, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -260,7 +260,7 @@ export function ArchiveAtcOverlay({ atc, onArchived, onCancel, hasUnsavedEdits }
     <div
       data-testid="archive-atc-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={clickOutside}
+      {...backdropDismissProps(clickOutside)}
     >
       <div ref={panelRef} className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
         <ArchiveAtcDialog

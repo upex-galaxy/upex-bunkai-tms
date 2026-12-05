@@ -13,7 +13,7 @@ import { RunModeBadge } from '@components/runs/RunModeBadge';
 import { RunSubmissionProvenance } from '@components/runs/RunSubmissionProvenance';
 import { StepEvidence } from '@components/runs/StepEvidence';
 import { Button, buttonVariants } from '@components/ui/button';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { compareHref, shouldShowCompareControl } from '@lib/runs/compare-view';
 import { groupAttachmentsByStep } from '@lib/runs/evidence-view';
 import {
@@ -1322,7 +1322,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
       {modalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={closeModal}
+          {...backdropDismissProps(closeModal)}
         >
           <div
             ref={abortPanelRef}
@@ -1408,7 +1408,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
       {finishModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={closeFinishModal}
+          {...backdropDismissProps(closeFinishModal)}
         >
           <div
             ref={finishPanelRef}

@@ -4,7 +4,7 @@ import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
 import { isLeaveConfirmEnabled } from '@lib/account/leave-workspace';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -118,7 +118,7 @@ export function LeaveWorkspaceModal({ workspace, onClose, onLeft }: LeaveWorkspa
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={requestClose}
+      {...backdropDismissProps(requestClose)}
     >
       <div
         ref={containerRef}
