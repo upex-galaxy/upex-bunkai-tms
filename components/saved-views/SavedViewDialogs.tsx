@@ -2,7 +2,7 @@
 
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { SAVED_VIEW_NAME_MAX } from '@lib/saved-views/constants';
 import { createSubmitGuard, nameFieldReducer, savedViewNameLength } from '@lib/saved-views/menu-state';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -58,7 +58,7 @@ export function SavedViewNameDialog({ open, title, submitLabel, initialName, onS
   const length = savedViewNameLength(name);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={requestClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(requestClose)}>
       <div
         ref={containerRef}
         data-testid={testId}
@@ -144,7 +144,7 @@ export function SavedViewDeleteDialog({ name, onConfirm, onClose, testId }: Dele
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={requestClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(requestClose)}>
       <div
         ref={containerRef}
         data-testid={testId}

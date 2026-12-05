@@ -1,7 +1,7 @@
 'use client';
 
 import type { StepAttachment } from '@lib/runs/evidence-view';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { attachmentContentPath, formatByteSize } from '@lib/runs/evidence-view';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -45,7 +45,7 @@ export function EvidenceLightbox({ attachments, openId, onSelect, onClose }: Evi
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-      onClick={onClose}
+      {...backdropDismissProps(onClose)}
     >
       <div
         ref={panelRef}

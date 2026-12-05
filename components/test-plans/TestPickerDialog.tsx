@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@components/ui/button';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { Check, FlaskConical, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -165,7 +165,7 @@ export function TestPickerDialog({ open, onClose, planId, projectId, existingTes
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={close}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(close)}>
       <div
         ref={panelRef}
         data-testid="test-picker-dialog"

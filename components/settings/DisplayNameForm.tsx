@@ -5,7 +5,7 @@ import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
 import { DISPLAY_NAME_COPY, parseDisplayName } from '@lib/account/display-name';
 import { removeDisplayName, saveDisplayName } from '@lib/account/display-name-client';
-import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -222,7 +222,7 @@ function RemoveDisplayNameDialog({ open, submitting, onConfirm, onCancel }: Remo
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={dismiss}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(dismiss)}>
       <div
         ref={containerRef}
         data-testid="display-name-remove-dialog"

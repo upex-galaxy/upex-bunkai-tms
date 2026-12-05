@@ -9,7 +9,7 @@ import {
   parseCorrectionFailure,
   titleError,
 } from '@lib/bugs/correction-view';
-import { useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -157,7 +157,7 @@ function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) 
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={close}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(close)}>
       <div
         data-testid="bug-correction-modal"
         ref={panelRef}

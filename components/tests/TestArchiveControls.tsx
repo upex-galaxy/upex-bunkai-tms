@@ -2,7 +2,7 @@
 
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
-import { useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { archiveTest, renameTest, restoreTest } from '@lib/tests/archive-client';
 import {
   boundPlanNames,
@@ -293,7 +293,7 @@ function ArchiveTestOverlay({ test, onClose }: { test: TestArchiveSubject, onClo
     <div
       data-testid="archive-test-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6"
-      onClick={clickOutside}
+      {...backdropDismissProps(clickOutside)}
     >
       <div ref={panelRef} className="w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
         <ArchiveTestDialog
