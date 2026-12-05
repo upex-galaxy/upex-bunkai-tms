@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@components/ui/button';
-import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -34,6 +34,7 @@ export function RevokeTokenModal({ token, onClose }: RevokeTokenModalProps) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inFlightRef = useRef(false);
   const open = token !== null;
 
   const requestClose = () => {
@@ -43,12 +44,17 @@ export function RevokeTokenModal({ token, onClose }: RevokeTokenModalProps) {
   };
 
   useModalDismiss(open, requestClose, containerRef);
+  const dismiss = useGuardedDismiss(open, requestClose);
 
   if (!token) {
     return null;
   }
 
   const handleConfirm = async () => {
+    if (inFlightRef.current) {
+      return;
+    }
+    inFlightRef.current = true;
     setSubmitting(true);
     try {
       const response = await fetch(`/api/v1/tokens/${token.id}`, { method: 'DELETE' });
@@ -73,6 +79,7 @@ export function RevokeTokenModal({ token, onClose }: RevokeTokenModalProps) {
       onClose();
     }
     finally {
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -80,7 +87,7 @@ export function RevokeTokenModal({ token, onClose }: RevokeTokenModalProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      {...backdropDismissProps(requestClose)}
+      {...backdropDismissProps(dismiss)}
     >
       <div
         ref={containerRef}

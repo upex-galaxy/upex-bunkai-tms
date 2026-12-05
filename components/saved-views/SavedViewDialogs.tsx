@@ -2,7 +2,7 @@
 
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
-import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
+import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { SAVED_VIEW_NAME_MAX } from '@lib/saved-views/constants';
 import { createSubmitGuard, nameFieldReducer, savedViewNameLength } from '@lib/saved-views/menu-state';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -39,6 +39,7 @@ export function SavedViewNameDialog({ open, title, submitLabel, initialName, onS
     if (!submitting) { onClose(); }
   };
   useModalDismiss(open, requestClose, containerRef);
+  const dismiss = useGuardedDismiss(open, requestClose);
 
   if (!open) { return null; }
 
@@ -58,7 +59,7 @@ export function SavedViewNameDialog({ open, title, submitLabel, initialName, onS
   const length = savedViewNameLength(name);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(requestClose)}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(dismiss)}>
       <div
         ref={containerRef}
         data-testid={testId}
@@ -120,6 +121,7 @@ export function SavedViewDeleteDialog({ name, onConfirm, onClose, testId }: Dele
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const open = name !== null;
+  const guard = useMemo(() => createSubmitGuard(), []);
 
   useEffect(() => {
     if (open) { setError(null); }
@@ -129,22 +131,25 @@ export function SavedViewDeleteDialog({ name, onConfirm, onClose, testId }: Dele
     if (!submitting) { onClose(); }
   };
   useModalDismiss(open, requestClose, containerRef);
+  const dismiss = useGuardedDismiss(open, requestClose);
 
   if (!open) { return null; }
 
   const confirm = async () => {
+    if (!guard.tryEnter()) { return; }
     setSubmitting(true);
     try {
       const message = await onConfirm();
       if (message !== null) { setError(message); }
     }
     finally {
+      guard.leave();
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(requestClose)}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...backdropDismissProps(dismiss)}>
       <div
         ref={containerRef}
         data-testid={testId}
