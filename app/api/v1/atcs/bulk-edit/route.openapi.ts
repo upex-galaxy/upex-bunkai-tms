@@ -20,7 +20,7 @@ const OutcomeSchema = z
 const ReportSchema = z
   .object({
     dry_run: z.boolean(),
-    field: z.enum(['tags', 'module', 'layer', 'priority']),
+    field: z.enum(['tags', 'module', 'layer', 'technique', 'priority']),
     requested: z.number().int().describe('Distinct ATCs processed (a repeated id counts once).'),
     changed: z.number().int().describe('With `dry_run`, how many WOULD change.'),
     unchanged: z.number().int().describe('Already held the target value: a success, no version bump, no event.'),
@@ -33,8 +33,8 @@ registry.registerPath({
   method: 'post',
   path: '/api/v1/atcs/bulk-edit',
   tags: ['ATCs'],
-  summary: 'Bulk-edit tags, Module, layer or priority on up to 200 ATCs',
-  description: `Bearer \`atc:write\` (or cookie session). Changes ONE field on up to ${BULK_EDIT_CEILING} ATCs of one Project: \`tags\` (\`op\` \`add\` or \`remove\`, tags normalised like the editor), \`module\` (validated per ATC against its own User Story's Module subtree, inclusive; the slug's module segment is regenerated and its suffix kept), \`layer\` or \`priority\` (\`null\` clears it). \`status\` is an Execution Status set by Runs and is not editable. Each ATC is processed on its own: partial success is the normal shape, a refused ATC never rolls back the others, and the report lists one outcome per ATC. An ATC already holding the target value is \`unchanged\` (no version bump, no event), checked before the stale check, so repeating a request is safe. \`version\` per item refuses an ATC edited since the caller loaded it (\`stale_version\`) instead of overwriting it. Each changed ATC emits its own \`atc.updated\` event with the distinct chaining Test ids. \`dry_run: true\` runs the same evaluation with no write and no event.`,
+  summary: 'Bulk-edit tags, Module, layer, technique or priority on up to 200 ATCs',
+  description: `Bearer \`atc:write\` (or cookie session). Changes ONE field on up to ${BULK_EDIT_CEILING} ATCs of one Project: \`tags\` (\`op\` \`add\` or \`remove\`, tags normalised like the editor), \`module\` (validated per ATC against its own User Story's Module subtree, inclusive; the slug's module segment is regenerated and its suffix kept), \`layer\`, \`technique\` (one of the five published labels, exact and case-sensitive) or \`priority\` (\`null\` clears technique and priority; the key is required). \`status\` is an Execution Status set by Runs and is not editable. Each ATC is processed on its own: partial success is the normal shape, a refused ATC never rolls back the others, and the report lists one outcome per ATC. An ATC already holding the target value is \`unchanged\` (no version bump, no event), checked before the stale check, so repeating a request is safe. \`version\` per item refuses an ATC edited since the caller loaded it (\`stale_version\`) instead of overwriting it. Each changed ATC emits its own \`atc.updated\` event with the distinct chaining Test ids. \`dry_run: true\` runs the same evaluation with no write and no event.`,
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
   request: { body: { required: true, content: { 'application/json': { schema: RequestSchema } } } },
   responses: {

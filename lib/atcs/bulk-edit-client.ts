@@ -26,7 +26,7 @@ export type BulkEditCallResult
     | { ok: false, kind: 'rejected', status: number, forbidden: boolean, message: string }
     | { ok: false, kind: 'unknown' };
 
-const FIELDS: readonly BulkEditField[] = ['tags', 'module', 'layer', 'priority'];
+const FIELDS: readonly BulkEditField[] = ['tags', 'module', 'layer', 'technique', 'priority'];
 
 function isReport(value: unknown): value is BulkEditReport {
   if (value === null || typeof value !== 'object') { return false; }

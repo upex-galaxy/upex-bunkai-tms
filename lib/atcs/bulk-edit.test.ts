@@ -65,6 +65,8 @@ describe('describing the change', () => {
     expect(describeBulkChange({ field: 'tags', op: 'remove', tags: ['a'] })).toBe('Remove tag “a”');
     expect(describeBulkChange({ field: 'module', moduleId: 'm1' }, 'root/auth')).toBe('Move to Module root/auth');
     expect(describeBulkChange({ field: 'layer', layer: 'API' })).toBe('Set layer to API');
+    expect(describeBulkChange({ field: 'technique', technique: 'Decision Table' })).toBe('Set technique to Decision Table');
+    expect(describeBulkChange({ field: 'technique', technique: null })).toBe('Clear the technique');
     expect(describeBulkChange({ field: 'priority', priority: 'High' })).toBe('Set priority to High');
     expect(describeBulkChange({ field: 'priority', priority: null })).toBe('Clear the priority');
   });
@@ -78,6 +80,8 @@ describe('describing the change', () => {
     expect(toWireChange({ field: 'tags', op: 'add', tags: ['a'] })).toEqual({ op: 'add', tags: ['a'] });
     expect(toWireChange({ field: 'module', moduleId: 'm1' })).toEqual({ module_id: 'm1' });
     expect(toWireChange({ field: 'layer', layer: 'UI' })).toEqual({ layer: 'UI' });
+    expect(toWireChange({ field: 'technique', technique: 'Pairwise' })).toEqual({ technique: 'Pairwise' });
+    expect(toWireChange({ field: 'technique', technique: null })).toEqual({ technique: null });
     expect(toWireChange({ field: 'priority', priority: null })).toEqual({ priority: null });
   });
 });

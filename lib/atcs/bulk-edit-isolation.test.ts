@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 
-// BK-507: bulk-edit tags, Module, layer and priority on selected ATCs, against
+// BK-507, BK-2448: bulk-edit tags, Module, layer, technique and priority on selected ATCs, against
 // the real database (migration 0124). A mocked rpc proves nothing about a
 // DEFINER function (ADR-0012), so this suite runs the real `bunkai_bulk_edit_atcs`.
 //
@@ -123,7 +123,7 @@ function outcomeOf(result: BulkResult, atcId: string): Outcome {
 }
 
 async function atcRow(atcId: string) {
-  return must(await service().from('atcs').select('tags, layer, priority, module_id, slug, version, archived_at').eq('id', atcId).single(), 'atc read');
+  return must(await service().from('atcs').select('tags, layer, priority, technique, module_id, slug, version, archived_at').eq('id', atcId).single(), 'atc read');
 }
 
 async function eventCount(atcId: string): Promise<number> {
@@ -288,6 +288,97 @@ describeOrSkip('BK-507: bulk-edit ATCs', () => {
       expect((await atcRow(a.atcId)).priority).toBe('High');
       expect((await ok([{ id: a.atcId }], 'priority', { priority: null })).changed).toBe(1);
       expect((await atcRow(a.atcId)).priority).toBeNull();
+    });
+  });
+
+  describe('technique (BK-2448, migration 0156)', () => {
+    it('sets, replaces and clears the technique, one event per changed ATC, nothing else touched', async () => {
+      const mod = await seedModule(need().projectId, `${PREFIX}-technique`);
+      const a = await seedBranch(need().projectId, mod);
+      const b = await seedBranch(need().projectId, mod);
+      const before = await atcRow(a.atcId);
+      const set = await ok([{ id: a.atcId }, { id: b.atcId }], 'technique', { technique: 'Pairwise' });
+      expect(set.field).toBe('technique');
+      expect(set.changed).toBe(2);
+      const after = await atcRow(a.atcId);
+      expect(after.technique).toBe('Pairwise');
+      expect(after.version).toBe(before.version + 1);
+      expect([after.tags, after.layer, after.priority, after.module_id, after.slug]).toEqual([before.tags, before.layer, before.priority, before.module_id, before.slug]);
+      expect(await eventCount(a.atcId)).toBe(1);
+
+      const replaced = await ok([{ id: a.atcId }, { id: b.atcId }], 'technique', { technique: 'Decision Table' });
+      expect(replaced.changed).toBe(2);
+      expect((await atcRow(b.atcId)).technique).toBe('Decision Table');
+
+      const cleared = await ok([{ id: a.atcId }], 'technique', { technique: null });
+      expect(cleared.changed).toBe(1);
+      expect((await atcRow(a.atcId)).technique).toBeNull();
+    });
+
+    it('treats an ATC already at the target as unchanged, before the stale check, with no version bump or event', async () => {
+      const mod = await seedModule(need().projectId, `${PREFIX}-technique-noop`);
+      const a = await seedBranch(need().projectId, mod);
+      const b = await seedBranch(need().projectId, mod);
+      await ok([{ id: a.atcId }], 'technique', { technique: 'Pairwise' });
+      const held = await atcRow(a.atcId);
+      const result = await ok([{ id: a.atcId, version: 1 }, { id: b.atcId }], 'technique', { technique: 'Pairwise' });
+      expect(outcomeOf(result, a.atcId).outcome).toBe('unchanged');
+      expect(outcomeOf(result, b.atcId).outcome).toBe('changed');
+      expect((await atcRow(a.atcId)).version).toBe(held.version);
+      expect(await eventCount(a.atcId)).toBe(1);
+      const clearEmpty = await ok([{ id: a.atcId }], 'technique', { technique: null });
+      expect(clearEmpty.changed).toBe(1);
+      expect((await ok([{ id: a.atcId }], 'technique', { technique: null })).unchanged).toBe(1);
+    });
+
+    it('preview writes nothing; a stale, archived and foreign ATC are refused per ATC while the others change', async () => {
+      const mod = await seedModule(need().projectId, `${PREFIX}-technique-refuse`);
+      const live = await seedBranch(need().projectId, mod);
+      const stale = await seedBranch(need().projectId, mod);
+      const archived = await seedBranch(need().projectId, mod, { archived: true });
+      const foreignMod = await seedModule(need().foreignProjectId, `${PREFIX}-technique-foreign`);
+      const foreign = await seedBranch(need().foreignProjectId, foreignMod);
+      const preview = await ok([{ id: live.atcId }], 'technique', { technique: 'State Transition' }, { dryRun: true });
+      expect(preview.changed).toBe(1);
+      expect((await atcRow(live.atcId)).technique).toBeNull();
+      expect(await eventCount(live.atcId)).toBe(0);
+
+      const staleVersion = (await atcRow(stale.atcId)).version;
+      await service().from('atcs').update({ version: staleVersion + 1 }).eq('id', stale.atcId);
+      const result = await ok(
+        [{ id: live.atcId }, { id: stale.atcId, version: staleVersion }, { id: archived.atcId }, { id: foreign.atcId }],
+        'technique',
+        { technique: 'State Transition' },
+      );
+      expect(outcomeOf(result, live.atcId).outcome).toBe('changed');
+      expect(outcomeOf(result, stale.atcId).reason).toBe('stale_version');
+      expect(outcomeOf(result, archived.atcId).reason).toBe('archived');
+      const foreignOutcome = outcomeOf(result, foreign.atcId);
+      expect(foreignOutcome.reason).toBe('not_found');
+      expect(foreignOutcome.title).toBeNull();
+      expect((await atcRow(stale.atcId)).technique).toBeNull();
+    });
+
+    it('does not touch the technique when another field is bulk-edited', async () => {
+      const mod = await seedModule(need().projectId, `${PREFIX}-technique-keep`);
+      const a = await seedBranch(need().projectId, mod);
+      await ok([{ id: a.atcId }], 'technique', { technique: 'State Transition' });
+      await ok([{ id: a.atcId }], 'tags', { op: 'add', tags: ['keep'] });
+      await ok([{ id: a.atcId }], 'layer', { layer: 'API' });
+      await ok([{ id: a.atcId }], 'priority', { priority: 'Low' });
+      expect((await atcRow(a.atcId)).technique).toBe('State Transition');
+    });
+
+    it('refuses a viewer and rejects a bad or missing technique for the whole request', async () => {
+      const mod = await seedModule(need().projectId, `${PREFIX}-technique-bad`);
+      const a = await seedBranch(need().projectId, mod);
+      for (const change of [{ technique: 'Exploratory' }, { technique: 'pairwise' }, { technique: ' Pairwise ' }, { technique: '' }, {}]) {
+        expect((await bulk([{ id: a.atcId }], 'technique', change)).error?.code).toBe('45027');
+      }
+      expect((await atcRow(a.atcId)).technique).toBeNull();
+      expect(await eventCount(a.atcId)).toBe(0);
+      const viewer = await bulk([{ id: a.atcId }], 'technique', { technique: 'Pairwise' }, { projectId: need().viewerProjectId });
+      expect(viewer.error?.code).toBe('42501');
     });
   });
 

@@ -248,7 +248,7 @@ export interface BulkEditAtcsArgs {
   actorUserId: string
   projectId: string
   items: Array<{ id: string, version: number | null }>
-  field: 'tags' | 'module' | 'layer' | 'priority'
+  field: 'tags' | 'module' | 'layer' | 'technique' | 'priority'
   change: Record<string, unknown>
   dryRun?: boolean
 }
