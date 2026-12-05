@@ -100,7 +100,7 @@ function pressOf(event: PointerEvent<HTMLElement>): Press {
   return event.target === event.currentTarget ? 'backdrop' : 'panel';
 }
 
-// A backdrop closes its dialog only when the press and the release both land on the backdrop itself (BK-3104). A drag that starts in the panel and ends on the backdrop, or the other way round, makes the browser fire the click on their common ancestor, which is the backdrop. Spread the result on the backdrop element; it holds no hook state, so it is safe after an early return.
+// A backdrop closes its dialog only when the press and the release both land on the backdrop itself (BK-3104).
 export function backdropDismissProps(onDismiss: () => void) {
   return {
     onPointerDown(event: PointerEvent<HTMLElement>) {
