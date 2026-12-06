@@ -383,3 +383,14 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - A fixed Defect that QA cannot close: self-assign, `In Progress`, `In Review`, `Ready For QA`, hand it back to the reporter. Their retest closes it.
 - Before relaunching a watcher at the end of a long step, count the running ones: I armed a second one and had to kill the older.
 - An approval already given on an Aurora item can be waiting at 06:00 (the 166 remote branches). Read the open items at Phase 0, as the routine says.
+
+## 2026-12-05 · Saturday: three cloud deliveries, one at a time
+- BK-3104, BK-2448 (shift-left, story and migration the same afternoon) and BK-3110 went to cloud sessions and merged. Chain that paid off: a queued "verify first" note became BK-3104, and that worker's audit became BK-3110.
+- A cloud worker can finish and stay silent: its permission classifier refused the report comments until a conductor message arrived (BK-3110, 60 minutes, `STUCK`). On `STUCK`, send a session message asking for status before waking it from the web.
+- `lib/atcs/bulk-edit-isolation.test.ts` run from the Mac times out in `beforeAll` at the 5 s default and then skips its teardown, leaving fixture workspaces in the shared database. Run database isolation files with `--timeout=90000` through the guard and count leftover fixtures afterwards. First sighting.
+- Browser checks and the password: second time a `playwright-cli fill` snapshot kept it on disk. **Promoted** into `cloud-delegation.md`.
+
+## 2026-12-05 · Smaller traps
+- A kernel panic killed the first start of the day; the watchdog relaunch followed the Phase 0 guard cleanly.
+- The keepalive ends after six hours, so a normal day needs it relaunched twice.
+- `$` readers show a condensed list for `find` and long `rev-parse` output: use `rtk bypass` for anything the script parses.

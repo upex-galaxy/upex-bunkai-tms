@@ -20,7 +20,7 @@ A one-off session that only reports names and exit codes through a PR comment is
 
 ## What stays with the Jungla
 
-Jira, migration apply, independent review, merge, read-backs, Slack and owner requests. A UI change still gets a look at the Vercel preview before the merge.
+Jira, migration apply, independent review, merge, read-backs, Slack and owner requests. A UI change still gets a look at the Vercel preview before the merge. The brief of that browser check says: never `playwright-cli fill` the password (its snapshot keeps it in plain text), sign in from a script that reads the variables in-process and keeps the session in memory, and when a cleanup is denied, report it instead of working around it.
 
 Merge order for a cloud PR: independent review (findings go back to the same session), rebuild the same trees with `git commit-tree -S` on a `-signed` branch, re-run the touched test files on the primary checkout, open the superseding PR, merge it, close the first one.
 
