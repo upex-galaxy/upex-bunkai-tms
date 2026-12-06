@@ -4,6 +4,8 @@
 > You are the continuation of that session: same owner, same repo, same authority, new context window.
 > Read this file top to bottom before doing anything. Everything cited is on disk. Paths are absolute.
 > Repo: `<absolute worktree path>` (branch `<branch>`, <clean|dirty>, at `<sha>`). Primary checkout: `<absolute <<PRIMARY_ROOT>> path>`.
+> Predecessor: `<predecessor-name>` (session `<predecessor-session-id>`, terminal `<predecessor-terminal-handle or none>`).
+> Coordinator to notify: `<coordinator handle / orca_session_id or none>`.
 > Language: <the owner's language for replies>; repo artifacts in English (AGENTS.md Critical Rule #12).
 
 ---
