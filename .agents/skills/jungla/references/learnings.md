@@ -394,3 +394,10 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - A kernel panic killed the first start of the day; the watchdog relaunch followed the Phase 0 guard cleanly.
 - The keepalive ends after six hours, so a normal day needs it relaunched twice.
 - `$` readers show a condensed list for `find` and long `rev-parse` output: use `rtk bypass` for anything the script parses.
+
+## 2026-12-06 · Sunday: quiet day, one G3 held
+- A story can sit in `QA Approved` while the QA's own last report says "not approved, story stays in testing" (BK-1558: about 55% of the plan unexecuted, nothing after 2026-11-13). Read the last QA report, not only the status, before signing off. Held, with a decision comment and a review-request.
+- `scripts/bridge.sh write` takes the body as a **file path**, not text: passing the text printed "no body file" and wrote nothing.
+- Event timestamps in the harness are UTC, the watcher and the day are ART (UTC-3). Use `date +%H:%M` before reading a proactive or end-of-day verdict against the clock.
+- Heartbeats arrive about every 1h50 and the keepalive ends after six hours: a normal day needs it relaunched twice. Count watchers with `pgrep -f 'scripts/wait-jungla.sh 1795'` before relaunching (the count includes the shell wrappers, 3 is one watcher).
+- Open from m6: the ledger holds `0068_story_traceability_report_v2` with no file in `supabase/migrations`.
