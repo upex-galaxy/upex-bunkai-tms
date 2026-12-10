@@ -1,4 +1,4 @@
-import type { ModuleTreeNode, UserStoryWithChildren } from '@lib/types';
+import type { Atc, ModuleTreeNode, UserStoryWithChildren } from '@lib/types';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, afterEach, describe, expect, mock, test } from 'bun:test';
 
@@ -37,6 +37,24 @@ const STORY: UserStoryWithChildren = {
   atcs: [],
 };
 
+const ATC: Atc = {
+  id: 'a1',
+  project_id: 'p',
+  module_id: 'checkout',
+  user_story_id: 'orphan',
+  slug: 'checkout-pay',
+  title: 'Pay',
+  layer: 'UI',
+  version: 1,
+  status: 'unrun',
+  tags: [],
+  technique: null,
+  priority: null,
+  created_at: AT,
+  updated_at: AT,
+  archived_at: null,
+};
+
 const TREE: ModuleTreeNode[] = [{
   id: 'checkout',
   project_id: 'p',
@@ -49,7 +67,7 @@ const TREE: ModuleTreeNode[] = [{
   archived_at: null,
   children: [],
   user_stories: [STORY],
-  atcs: [],
+  atcs: [ATC],
 }];
 
 const calls: string[] = [];
@@ -61,7 +79,7 @@ Object.defineProperty(navigator, 'clipboard', {
 
 let mounted: Array<{ container: HTMLElement, root: { unmount: () => void } }> = [];
 
-async function render() {
+async function render(canCreate = true) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -70,7 +88,8 @@ async function render() {
       projectSlug: 'storefront',
       projectName: 'Storefront',
       tree: TREE,
-      canCreate: true,
+      canCreate,
+      onDuplicateAtc: () => { calls.push('duplicate'); },
       onRenameModule: () => { calls.push('rename'); },
       onEditUserStory: () => { calls.push('edit'); },
       onDeleteUserStory: () => { calls.push('remove'); },
@@ -90,6 +109,10 @@ async function openMenu(container: HTMLElement, rowTestId: string) {
   await act(async () => {
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 0, clientY: 0 }));
   });
+}
+
+function atcLink(container: HTMLElement): HTMLElement {
+  return container.querySelector('a[href$="/atcs/a1"]')!;
 }
 
 async function press(init: KeyboardEventInit) {
@@ -146,5 +169,62 @@ describe('Explorer context menu: the shortcuts it prints do what they say', () =
     await press({ key: 'x' });
     expect(calls).toEqual([]);
     expect(byTestId(container, 'explorer-context-menu')).not.toBeNull();
+  });
+
+  test('a Viewer pressing Backspace or E triggers nothing', async () => {
+    const container = await render(false);
+    await openMenu(container, 'story-row-live');
+    const down = new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true });
+    await act(async () => { document.activeElement!.dispatchEvent(down); });
+    await press({ key: 'e' });
+    expect(calls).toEqual([]);
+    expect(down.defaultPrevented).toBe(true);
+  });
+
+  test('Cmd+D duplicates the ATC once', async () => {
+    const container = await render();
+    await act(async () => {
+      atcLink(container).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 0, clientY: 0 }));
+    });
+    const down = new KeyboardEvent('keydown', { key: 'd', metaKey: true, bubbles: true, cancelable: true });
+    await act(async () => { document.activeElement!.dispatchEvent(down); });
+    expect(calls).toEqual(['duplicate']);
+    expect(down.defaultPrevented).toBe(true);
+  });
+
+  test('Cmd+D with no enabled entry still blocks the browser default', async () => {
+    const container = await render();
+    await openMenu(container, 'module-row-checkout');
+    const down = new KeyboardEvent('keydown', { key: 'd', metaKey: true, bubbles: true, cancelable: true });
+    await act(async () => { document.activeElement!.dispatchEvent(down); });
+    expect(down.defaultPrevented).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  test('Cmd+Enter opens the ATC in a new tab and does not run the focused entry', async () => {
+    const opened: string[] = [];
+    const original = window.open;
+    window.open = ((url: string) => { opened.push(url); return null; }) as typeof window.open;
+    try {
+      const container = await render();
+      await act(async () => {
+        atcLink(container).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 0, clientY: 0 }));
+      });
+      await press({ key: 'Enter', metaKey: true });
+      expect(opened).toEqual(['/projects/storefront/atcs/a1']);
+    }
+    finally {
+      window.open = original;
+    }
+  });
+
+  test('entries that print a shortcut announce it with aria-keyshortcuts', async () => {
+    const container = await render();
+    await openMenu(container, 'story-row-live');
+    const attr = (id: string) => byTestId(container, id)!.getAttribute('aria-keyshortcuts');
+    expect(attr('ctx-edit')).toBe('E');
+    expect(attr('ctx-copy-id')).toBe('Meta+C');
+    expect(attr('ctx-remove')).toBe('Backspace');
+    expect(attr('ctx-view-evidence-chain')).toBeNull();
   });
 });
