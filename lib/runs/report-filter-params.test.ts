@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { EMPTY_REPORT_FILTERS } from './report-view';
 import {
   isInvertedDateRange,
   mergeReportFiltersIntoParams,
@@ -8,6 +7,7 @@ import {
   reportFiltersToParams,
   searchParamsToRecord,
 } from './report-filter-params';
+import { EMPTY_REPORT_FILTERS } from './report-view';
 
 const MODULE_ID = '3f2b8c1e-9d4a-4b7e-8a61-2c5d9e0f7a13';
 const KNOWN = new Set([MODULE_ID]);
