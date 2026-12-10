@@ -14,8 +14,6 @@ import { z } from 'zod';
 //   limit         1..50, default ACTIVITY_PAGE_SIZE (30); out of range is
 //                 rejected (422) — the RPC additionally clamps for direct
 //                 callers.
-//   kind          optional single feed kind (BK-3101), lower case; an unknown,
-//                 mixed-case or repeated value is rejected (422).
 //   cursor        optional opaque page token from a previous response's
 //                 `next_cursor`. Decoded + validated server-side; a
 //                 malformed cursor is a 400, never a silent full list.
