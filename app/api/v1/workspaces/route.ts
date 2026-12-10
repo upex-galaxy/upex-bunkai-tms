@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { runIdempotentCreate } from '@lib/api/idempotent-create';
+import { WorkspaceNameSchema } from '@lib/workspaces/name';
 import { z } from 'zod';
 import { mergeWorkspaceRoles } from './response';
 
@@ -38,7 +39,7 @@ const RESERVED_SLUGS = new Set([
 ]);
 
 const CreateBodySchema = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: WorkspaceNameSchema,
   slug: z
     .string()
     .min(3)
