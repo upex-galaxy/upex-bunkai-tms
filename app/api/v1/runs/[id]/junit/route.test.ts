@@ -161,6 +161,23 @@ describe('buildJunitDownload', () => {
   });
 });
 
+describe('import warning', () => {
+  it('buildJunitDownload warns when the Run has more testcases than an upload accepts', async () => {
+    const atcs = Array.from({ length: 1001 }, (_, i) => ({ position: i + 1, atc_title: `Case ${i + 1}`, steps: [{ position: 1, status: 'passed', note: null }] }));
+    const download = await buildJunitDownload(fakeAdmin({ rpc: { data: expandedRun({ atcs }), error: null } }), { actorUserId: ACTOR, runId: RUN_ID });
+    expect(download.importWarning).toBe('This report cannot be uploaded back to Bunkai: it has 1001 testcases and an upload accepts at most 1000.');
+    const response = junitResponse(download);
+    expect(response.headers.get('x-bunkai-import-warning')).toBe(download.importWarning ?? '');
+    expect((await response.text()).match(/<testcase /g)).toHaveLength(1001);
+  });
+
+  it('a Run inside the caps carries no warning and no header', async () => {
+    const download = await buildJunitDownload(fakeAdmin({ rpc: { data: expandedRun(), error: null } }), { actorUserId: ACTOR, runId: RUN_ID });
+    expect(download.importWarning).toBeNull();
+    expect(junitResponse(download).headers.has('x-bunkai-import-warning')).toBe(false);
+  });
+});
+
 describe('junitResponse', () => {
   it('answers application/xml as a private, uncached attachment', async () => {
     const response = junitResponse({ xml: '<testsuites/>', filename: 'checkout-run-1a2b3c4d-junit.xml' });

@@ -7,13 +7,14 @@ import {
   cutCodePoints,
   JUNIT_CHUNK_BYTES,
   junitChunks,
+  junitImportWarning,
   junitReportFilename,
   renderJunitReport,
   stripNonXml,
   testcaseResult,
   toJunitExportRun,
 } from './junit-export';
-import { readJunitReport } from './junit-report';
+import { JUNIT_MAX_BYTES, JUNIT_MAX_ENTRIES, readJunitReport } from './junit-report';
 import { RUN_STEP_NOTE_MAX } from './validation';
 
 const RUN_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
@@ -355,5 +356,24 @@ describe('junitReportFilename', () => {
   it('keeps only slug characters, so a stored slug can never break the attachment header', () => {
     expect(junitReportFilename('Check"out\r\nX-Evil: 1', RUN_ID)).toBe('checkoutx-evil1-run-1a2b3c4d-junit.xml');
     expect(junitReportFilename('"', RUN_ID)).toBe('project-run-1a2b3c4d-junit.xml');
+  });
+});
+
+describe('junitImportWarning: a file the upload would refuse', () => {
+  it('stays silent at the caps themselves', () => {
+    expect(junitImportWarning(JUNIT_MAX_ENTRIES, JUNIT_MAX_BYTES)).toBeNull();
+    expect(junitImportWarning(1, 1)).toBeNull();
+  });
+
+  it('names the testcase cap when the file has more testcases than an upload accepts', () => {
+    expect(junitImportWarning(1100, 132_563)).toBe('This report cannot be uploaded back to Bunkai: it has 1100 testcases and an upload accepts at most 1000.');
+  });
+
+  it('names the size cap when the file is larger than an upload accepts', () => {
+    expect(junitImportWarning(10, JUNIT_MAX_BYTES + 1)).toBe('This report cannot be uploaded back to Bunkai: it is larger than the 10 MB an upload accepts.');
+  });
+
+  it('names both caps when both are exceeded', () => {
+    expect(junitImportWarning(1001, JUNIT_MAX_BYTES + 1)).toContain('1001 testcases and an upload accepts at most 1000 and it is larger than the 10 MB');
   });
 });
