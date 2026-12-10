@@ -22,7 +22,9 @@ import {
   RUN_HISTORY_EMPTY_NEVER_RUN,
   runHistoryNoMatchMessage,
 } from '@lib/runs/history-view';
+import { runHref, runLinkName } from '@lib/runs/run-link';
 import { ArrowDown, Ban, Bot, Check, History, ListX, RefreshCw, Server, User, X } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -72,6 +74,8 @@ export interface RunHistoryPage {
 
 interface RunHistoryViewProps {
   testId: string
+  testTitle: string
+  projectSlug: string
   repositoryUrl?: string | null
   initialPage: RunHistoryPage
   initialOutcome: RunHistoryOutcome | null
@@ -139,7 +143,7 @@ async function fetchRunHistory(
   return { ok: true, page: (await response.json()) as RunHistoryPage };
 }
 
-export function RunHistoryView({ testId, repositoryUrl = null, initialPage, initialOutcome, initialError = null }: RunHistoryViewProps) {
+export function RunHistoryView({ testId, testTitle, projectSlug, repositoryUrl = null, initialPage, initialOutcome, initialError = null }: RunHistoryViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   // The Test detail route renders inside the project shell, which owns the
@@ -543,7 +547,7 @@ export function RunHistoryView({ testId, repositoryUrl = null, initialPage, init
                       className={`transition-opacity duration-token ease-token ${loading ? 'opacity-40' : ''}`}
                     >
                       {items.map(run => (
-                        <RunRow key={run.id} run={run} repositoryUrl={repositoryUrl} />
+                        <RunRow key={run.id} run={run} repositoryUrl={repositoryUrl} testTitle={testTitle} projectSlug={projectSlug} />
                       ))}
                     </tbody>
                   </table>
@@ -600,9 +604,9 @@ export function RunHistoryView({ testId, repositoryUrl = null, initialPage, init
   );
 }
 
-// One history row. NOT clickable — a Run drill-through from history is not in
-// this story's scope.
-function RunRow({ run, repositoryUrl }: { run: RunHistoryItem, repositoryUrl: string | null }) {
+// The commit reference stays its own anchor, so only the Run identifier is the link.
+function RunRow({ run, repositoryUrl, testTitle, projectSlug }: { run: RunHistoryItem, repositoryUrl: string | null, testTitle: string, projectSlug: string }) {
+  const href = runHref(projectSlug, run.id);
   const ExecutorIcon = EXECUTOR_ICON[run.executor_mode] ?? User;
   const duration = formatRunDuration(run.started_at, run.finished_at);
 
@@ -615,9 +619,19 @@ function RunRow({ run, repositoryUrl }: { run: RunHistoryItem, repositoryUrl: st
           generation), so the row is identified by the head of its uuid, with the
           full value one hover away. */}
       <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5">
-        <span className="font-mono text-xs font-medium text-fg-0" title={run.id}>
-          {run.id.slice(0, 8)}
-        </span>
+        {href === null
+          ? <span className="font-mono text-xs font-medium text-fg-0" title={run.id}>{run.id.slice(0, 8)}</span>
+          : (
+              <Link
+                href={href}
+                data-testid={`run-history-open-${run.id}`}
+                title={run.id}
+                aria-label={runLinkName({ testTitle, outcomeLabel: capitalizeOutcome(run.status), startedAt: run.started_at, runLabel: run.id.slice(0, 8) })}
+                className="-my-[5px] inline-block rounded-1 py-[5px] font-mono text-xs font-medium text-fg-0 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent"
+              >
+                {run.id.slice(0, 8)}
+              </Link>
+            )}
       </td>
       <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5">
         <span className="inline-flex items-center gap-1.5">

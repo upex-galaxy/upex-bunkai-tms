@@ -32,6 +32,7 @@ describe('BK-2711 ProjectRunsReportView load older keeps the reading position', 
   itFocusesTheFootWithoutScrolling({
     render: () => createElement(ProjectRunsReportView, {
       projectId: 'project-1',
+      projectSlug: 'storefront',
       modules: [],
       initialPage: { items: [run(1), run(2)], totals, next_cursor: 'cursor-1' },
     }),

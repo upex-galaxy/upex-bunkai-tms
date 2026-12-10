@@ -31,7 +31,7 @@ interface PageProps {
 export default async function TestRunHistoryPage({ params, searchParams }: PageProps) {
   const { projectSlug, testId } = await params;
   const { outcome: rawOutcome } = await searchParams;
-  const { projectId } = await loadTestDetail(projectSlug, testId);
+  const { projectId, test } = await loadTestDetail(projectSlug, testId);
 
   // A junk or repeated `?outcome=` is treated as "no filter" rather than an
   // error: this is a URL a human can type, and the honest answer to an
@@ -42,7 +42,7 @@ export default async function TestRunHistoryPage({ params, searchParams }: PageP
 
   return (
     <Suspense fallback={<RunHistorySkeleton />}>
-      <RunHistorySection testId={testId} projectId={projectId} outcome={outcome} />
+      <RunHistorySection testId={testId} testTitle={test.title} projectSlug={projectSlug} projectId={projectId} outcome={outcome} />
     </Suspense>
   );
 }
@@ -60,7 +60,7 @@ const EMPTY_TOTALS: RunHistoryTotals = { passed: 0, failed: 0, aborted: 0 };
 // the `<Suspense>` boundary above (the `WorkspacesSection` precedent). A failure
 // is caught here and handed to the view as its error state — it must never
 // throw up to the route's error boundary and take the whole Test detail with it.
-async function RunHistorySection({ testId, projectId, outcome }: { testId: string, projectId: string, outcome: RunHistoryOutcome | null }) {
+async function RunHistorySection({ testId, testTitle, projectSlug, projectId, outcome }: { testId: string, testTitle: string, projectSlug: string, projectId: string, outcome: RunHistoryOutcome | null }) {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -84,6 +84,8 @@ async function RunHistorySection({ testId, projectId, outcome }: { testId: strin
     return (
       <RunHistoryView
         testId={testId}
+        testTitle={testTitle}
+        projectSlug={projectSlug}
         repositoryUrl={repositoryUrl}
         initialOutcome={outcome}
         initialPage={{
@@ -103,6 +105,8 @@ async function RunHistorySection({ testId, projectId, outcome }: { testId: strin
     return (
       <RunHistoryView
         testId={testId}
+        testTitle={testTitle}
+        projectSlug={projectSlug}
         initialOutcome={outcome}
         initialPage={{ items: [], totals: EMPTY_TOTALS, flakiness: EMPTY_FLAKINESS, next_cursor: null }}
         initialError="Could not load this Test's run history."

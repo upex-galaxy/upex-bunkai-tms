@@ -34,6 +34,8 @@ describe('BK-2711 RunHistoryView load older keeps the reading position', () => {
   itFocusesTheFootWithoutScrolling({
     render: () => createElement(RunHistoryView, {
       testId: 'test-1',
+      testTitle: 'Checkout regression',
+      projectSlug: 'storefront',
       initialOutcome: null,
       initialPage: { items: [run(1), run(2)], totals, flakiness, next_cursor: 'cursor-1' },
     }),
