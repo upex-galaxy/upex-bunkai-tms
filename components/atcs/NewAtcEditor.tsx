@@ -328,6 +328,7 @@ export function NewAtcEditor({
             size="sm"
             variant="primary"
             data-testid="new-atc-submit"
+            aria-keyshortcuts={isMac ? 'Meta+S' : 'Control+S'}
             onClick={() => { void handleSubmit(); }}
             disabled={!canSave}
             title={
@@ -339,8 +340,8 @@ export function NewAtcEditor({
           >
             <Plus size={11} />
             {submitting ? 'Creating…' : 'Create ATC'}
-            <span className="kbd">{saveKeyMod}</span>
-            <span className="kbd">{saveKeyLetter}</span>
+            <span className="kbd" aria-hidden="true">{saveKeyMod}</span>
+            <span className="kbd" aria-hidden="true">{saveKeyLetter}</span>
           </Button>
         </div>
       </div>
