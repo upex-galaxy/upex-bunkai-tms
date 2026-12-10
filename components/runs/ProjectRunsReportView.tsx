@@ -16,6 +16,7 @@ import { Select } from '@components/ui/select';
 // it would drag Zod and the whole query-schema graph into this client bundle
 // (same reasoning as `RunHistoryView`'s own import of `history-constants`).
 import { REPORT_EXECUTOR_VALUES, REPORT_PAGE_SIZE, REPORT_STATUS_VALUES } from '@lib/runs/report-constants';
+import { mergeReportFiltersIntoParams, reportFiltersDiffer, reportFiltersFromSearchParams, searchParamsToRecord } from '@lib/runs/report-filter-params';
 import {
   EMPTY_REPORT_FILTERS,
   hasActiveReportFilters,
@@ -110,6 +111,8 @@ interface ProjectRunsReportViewProps {
   modules: ProjectRunsReportModule[]
   branchSuggestions?: string[]
   initialPage: RunReportPage
+  initialFilters?: ReportFilterState
+  refetchOnMount?: boolean
   // Set when the SERVER-side first-page read failed; the client renders the
   // error block with a Retry that re-queries through the API route.
   initialError?: string | null
@@ -189,10 +192,10 @@ async function fetchReport(
   return { ok: true, page: (await response.json()) as RunReportPage };
 }
 
-export function ProjectRunsReportView({ projectId, projectSlug, modules, branchSuggestions = [], initialPage, initialError = null, canUpload = false }: ProjectRunsReportViewProps) {
+export function ProjectRunsReportView({ projectId, projectSlug, modules, branchSuggestions = [], initialPage, initialFilters = EMPTY_REPORT_FILTERS, refetchOnMount = false, initialError = null, canUpload = false }: ProjectRunsReportViewProps) {
   const [highlightId, setHighlightId] = useState<string | null>(null);
-  const [filters, setFilters] = useState<ReportFilterState>(EMPTY_REPORT_FILTERS);
-  const [branchDraft, setBranchDraft] = useState('');
+  const [filters, setFilters] = useState<ReportFilterState>(initialFilters);
+  const [branchDraft, setBranchDraft] = useState(initialFilters.branch ?? '');
   const [items, setItems] = useState<RunReportItem[]>(initialPage.items);
   const [totals, setTotals] = useState<RunReportTotals>(initialPage.totals);
   const [scope, setScope] = useState<ReportScope | null>(initialPage.scope ?? null);
@@ -252,7 +255,7 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
   }, [projectId]);
 
   // Re-query page 1 whenever ANY filter axis changes. The FIRST run is
-  // skipped: the server already delivered the unfiltered page 1, and
+  // skipped: the server already delivered page 1 for `initialFilters`, and
   // re-fetching it on mount would be a pointless round-trip. `filters` is
   // replaced wholesale (never mutated) by every handler below, so a plain
   // reference-identity dependency fires exactly once per user action.
@@ -260,12 +263,36 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
   useEffect(() => {
     if (!hydrated.current) {
       hydrated.current = true;
-      return;
+      if (!refetchOnMount) { return; }
     }
     const controller = startRequest();
     void loadFirstPage(filters, controller);
     return () => controller.abort();
   }, [filters, loadFirstPage, startRequest]);
+
+  // replaceState, not router.replace: the list refetches through the API, so no server re-render and no history entry.
+  const addressMirrored = useRef(false);
+  useEffect(() => {
+    if (!addressMirrored.current) {
+      addressMirrored.current = true;
+      return;
+    }
+    const params = mergeReportFiltersIntoParams(new URLSearchParams(window.location.search), filters);
+    const query = params.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  }, [filters]);
+
+  // Back re-mounts from props rendered before replaceState changed the address, so adopt the address once on mount.
+  useEffect(() => {
+    const fromAddress = reportFiltersFromSearchParams(
+      searchParamsToRecord(new URLSearchParams(window.location.search)),
+      new Set(modules.map(m => m.id)),
+    );
+    if (reportFiltersDiffer(fromAddress, initialFilters)) {
+      setBranchDraft(fromAddress.branch ?? '');
+      setFilters(fromAddress);
+    }
+  }, []);
 
   // Move focus off the load-older button when the FINAL append unmounts it —
   // same reasoning as `RunHistoryView`.
