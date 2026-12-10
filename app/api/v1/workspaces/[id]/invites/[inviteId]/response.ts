@@ -14,10 +14,7 @@ export interface RotatedInvite {
   created_at: string
 }
 
-// Resend is one transaction in `bunkai_resend_workspace_invite` (migration 0157):
-// the invite row is locked, an accepted invitation is refused, and expiry,
-// inviter and token secret change together, so the old link dies in the same
-// instant the new one is born. A signed-in admin calls it with their own client.
+// One transaction under the invite row lock (migration 0157), so the old link dies when the new one is born.
 export async function rotateUnacceptedInvite(
   db: SupabaseClient<Database>,
   params: { workspaceId: string, inviteId: string, tokenHash: string, expiresAt: string },

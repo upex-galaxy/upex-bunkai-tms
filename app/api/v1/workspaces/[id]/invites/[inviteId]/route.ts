@@ -12,9 +12,8 @@ import { rotateUnacceptedInvite } from './response';
 //                                                     409 once accepted).
 // DELETE /api/v1/workspaces/{id}/invites/{inviteId} — revoke (sets revoked_at).
 //
-// Both routes are admin/owner-gated via RLS on `workspace_invites`. The
-// service-role client is NOT used here so the policy is the source of truth
-// for permission.
+// POST is admin/owner-gated inside `bunkai_resend_workspace_invite`, DELETE by RLS
+// on `workspace_invites`. The service-role client is NOT used here.
 
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   const { workspaceId, inviteId } = extractIds(request);
