@@ -174,7 +174,7 @@ describe('selecting ATCs', () => {
     expect(byId(container, 'atc-bulk-bar')).toBeNull();
   });
 
-  test('BK-3098: below sm the bar and the table share one vertical scroll and the table scrolls sideways alone; from sm up only the table pane scrolls', () => {
+  test('BK-3210: on a compact screen the bar and the table pane share one vertical scroll and the pane is capped, with its header pinned inside it; otherwise only the pane scrolls', () => {
     const { container } = mount(FOUR);
     click(all(container, 'atc-row-select')[3]);
     const list = container.firstElementChild as HTMLElement;
@@ -182,16 +182,33 @@ describe('selecting ATCs', () => {
     const pane = (container.querySelector('table') as HTMLElement).parentElement as HTMLElement;
 
     expect(list.contains(bar)).toBe(true);
-    expect(list.classList.contains('overflow-y-auto')).toBe(true);
-    expect(list.classList.contains('sm:overflow-hidden')).toBe(true);
-    expect(list.classList.contains('overflow-hidden')).toBe(false);
+    expect(list.classList.contains('overflow-hidden')).toBe(true);
+    expect(list.classList.contains('compact:overflow-y-auto')).toBe(true);
 
     expect(pane.parentElement).toBe(list);
-    expect([...pane.classList].filter(c => c.startsWith('overflow-'))).toEqual(['overflow-x-auto']);
-    expect(pane.classList.contains('flex-none')).toBe(true);
-    expect(pane.classList.contains('sm:flex-1')).toBe(true);
-    expect(pane.classList.contains('sm:overflow-auto')).toBe(true);
+    expect([...pane.classList].filter(c => c.startsWith('overflow-'))).toEqual(['overflow-auto']);
+    expect(pane.classList.contains('flex-1')).toBe(true);
+    expect(pane.classList.contains('compact:flex-none')).toBe(true);
+    expect(pane.classList.contains('compact:max-h-[70dvh]')).toBe(true);
     expect(pane.querySelector('thead tr')?.classList.contains('sticky')).toBe(true);
+  });
+
+  test('BK-3210: the bar scrolls itself into view when it appears, so a selection made after scrolling is seen', () => {
+    const calls: unknown[] = [];
+    const proto = HTMLElement.prototype as { scrollIntoView: unknown };
+    const original = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: HTMLElement, arg?: boolean | ScrollIntoViewOptions) { calls.push([this.getAttribute('data-testid'), arg]); };
+    try {
+      const { container } = mount(FOUR);
+      expect(calls).toEqual([]);
+      click(all(container, 'atc-row-select')[3]);
+      expect(calls).toEqual([['atc-bulk-bar', { block: 'nearest' }]]);
+      click(all(container, 'atc-row-select')[2]);
+      expect(calls).toHaveLength(1);
+    }
+    finally {
+      proto.scrollIntoView = original;
+    }
   });
 
   test('the header checkbox selects everything shown, and a second click clears it', async () => {

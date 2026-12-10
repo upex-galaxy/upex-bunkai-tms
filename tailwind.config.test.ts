@@ -139,3 +139,23 @@ describe('opacity modifiers on var() color tokens (BK-2546)', () => {
     expect(added).toEqual([]);
   });
 });
+
+describe('the compact variant (BK-3210)', () => {
+  async function compile(classes: string[]): Promise<string> {
+    const result = await postcss([tailwind({ ...tailwindConfig, content: [{ raw: classes.join(' '), extension: 'html' }] })])
+      .process('@tailwind utilities;', { from: undefined });
+    return result.css.replace(/\s+/g, ' ');
+  }
+
+  it('wraps compact: classes in the phone-or-short-window media query', async () => {
+    const css = await compile(['compact:overflow-y-auto']);
+    expect(css).toContain('@media (max-width: 639px), (max-height: 480px)');
+    expect(css).toContain('overflow-y: auto');
+  });
+
+  it('still compiles max-* and min-[...] variants', async () => {
+    const css = await compile(['max-sm:hidden', 'min-[500px]:flex']);
+    expect(css).toContain('@media not all and (min-width: 640px)');
+    expect(css).toContain('@media (min-width: 500px)');
+  });
+});

@@ -13,7 +13,7 @@ import {
 } from '@lib/atcs/bulk-edit';
 import { ATC_LAYERS, ATC_PRIORITIES, ATC_TECHNIQUES } from '@lib/atcs/validation';
 import { Pencil, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // BK-507 — the bulk-edit bar (master-design-plan §5 D64, §4.26). It appears only
 // while something is selected and never writes: "Review change" opens the
@@ -74,6 +74,11 @@ export function AtcBulkEditBar({ count, hiddenCount, modules, onClear, onReview 
     change = { field: 'priority', priority: priority === CLEAR_PRIORITY ? null : priority };
   }
 
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    barRef.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+
   const review = () => {
     if (!change || selectionProblem) { return; }
     onReview(change, modules.find(m => m.id === moduleId)?.path);
@@ -82,6 +87,7 @@ export function AtcBulkEditBar({ count, hiddenCount, modules, onClear, onReview 
   return (
     <div className="border-b border-stroke-1 bg-surface-1 px-4 py-3">
       <div
+        ref={barRef}
         data-testid="atc-bulk-bar"
         role="region"
         aria-label="Bulk edit the selected ATCs"
