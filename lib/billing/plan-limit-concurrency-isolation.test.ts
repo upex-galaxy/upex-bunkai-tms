@@ -40,6 +40,16 @@ function inviteRow(tag: string) {
   return { workspace_id: workspaceId, email: `${PREFIX}-${tag}@example.com`, role: 'member', invited_by_user_id: qaUserId };
 }
 
+async function resend(tag: string) {
+  const { data: invite } = await service().from('workspace_invites').select('id').eq('workspace_id', workspaceId).eq('email', `${PREFIX}-${tag}@example.com`).single();
+  return session.rpc('bunkai_resend_workspace_invite', {
+    p_workspace_id: workspaceId,
+    p_invite_id: invite!.id,
+    p_token_hash: crypto.randomUUID().replaceAll('-', '').repeat(2),
+    p_expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+  });
+}
+
 describeOrSkip('BK-1734: plan caps under concurrent creates', () => {
   beforeAll(async () => {
     session = await qaSession();
@@ -119,11 +129,7 @@ describeOrSkip('BK-1734: plan caps under concurrent creates', () => {
   });
 
   it('never refuses a resend of an invite that already holds its seat, even at the cap', async () => {
-    const { error } = await session
-      .from('workspace_invites')
-      .update({ expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), revoked_at: null, accepted_at: null })
-      .eq('workspace_id', workspaceId)
-      .eq('email', `${PREFIX}-s1@example.com`);
+    const { error } = await resend('s1');
     expect(error).toBeNull();
   });
 
@@ -136,11 +142,7 @@ describeOrSkip('BK-1734: plan caps under concurrent creates', () => {
     const { error: fill } = await session.from('workspace_invites').insert(inviteRow('s2b'));
     expect(fill).toBeNull();
 
-    const { error } = await session
-      .from('workspace_invites')
-      .update({ expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), revoked_at: null, accepted_at: null })
-      .eq('workspace_id', workspaceId)
-      .eq('email', `${PREFIX}-s2@example.com`);
+    const { error } = await resend('s2');
     expect(error?.code).toBe('45702');
   });
 
