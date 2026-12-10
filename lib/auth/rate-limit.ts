@@ -43,8 +43,45 @@ export const CREDENTIAL_ACCOUNT_WINDOWS: RateLimitWindow[] = [
   { windowSeconds: 900, max: 10 },
 ];
 
-export function rateLimitKey(parts: { scope: string, identifier: string, step: string }): string {
-  return `${parts.scope}:${parts.identifier}:${parts.step}`;
+// BK-3212: relaxed budgets for QA automation, read only from platform-set variables.
+export const RELAXED_SOURCE_WINDOWS: RateLimitWindow[] = [
+  { windowSeconds: 60, max: 120 },
+  { windowSeconds: 3600, max: 1200 },
+];
+export const RELAXED_ACCOUNT_WINDOWS: RateLimitWindow[] = [
+  { windowSeconds: 900, max: 100 },
+];
+
+export type RateLimitProfile = 'production' | 'relaxed';
+
+export function rateLimitProfile(runtimeEnv: Record<string, string | undefined> = process.env): RateLimitProfile {
+  if (runtimeEnv.VERCEL_ENV === 'preview' && runtimeEnv.VERCEL_TARGET_ENV === 'staging') {
+    return 'relaxed';
+  }
+  if (runtimeEnv.VERCEL_ENV === undefined && runtimeEnv.NODE_ENV === 'development') {
+    return 'relaxed';
+  }
+  return 'production';
+}
+
+export function sourceWindows(runtimeEnv?: Record<string, string | undefined>): RateLimitWindow[] {
+  return rateLimitProfile(runtimeEnv) === 'relaxed' ? RELAXED_SOURCE_WINDOWS : CREDENTIAL_SOURCE_WINDOWS;
+}
+
+export function accountWindows(runtimeEnv?: Record<string, string | undefined>): RateLimitWindow[] {
+  return rateLimitProfile(runtimeEnv) === 'relaxed' ? RELAXED_ACCOUNT_WINDOWS : CREDENTIAL_ACCOUNT_WINDOWS;
+}
+
+export function checkEmailWindows(runtimeEnv?: Record<string, string | undefined>): RateLimitWindow[] {
+  return rateLimitProfile(runtimeEnv) === 'relaxed' ? RELAXED_SOURCE_WINDOWS : CHECK_EMAIL_WINDOWS;
+}
+
+export function rateLimitKey(
+  parts: { scope: string, identifier: string, step: string },
+  runtimeEnv?: Record<string, string | undefined>,
+): string {
+  const key = `${parts.scope}:${parts.identifier}:${parts.step}`;
+  return rateLimitProfile(runtimeEnv) === 'relaxed' ? `relaxed:${key}` : key;
 }
 
 // BR-2: only headers the hosting platform (Vercel) itself asserts. Vercel
@@ -116,7 +153,7 @@ export async function enforceRateLimit(args: {
 export async function enforceSourceRateLimit(headers: Headers, step: string, store?: RateLimitStore): Promise<void> {
   await enforceRateLimit({
     key: rateLimitKey({ scope: 'source', identifier: digestSource(sourceFromHeaders(headers)), step }),
-    windows: CREDENTIAL_SOURCE_WINDOWS,
+    windows: sourceWindows(),
     store,
   });
 }
@@ -124,7 +161,7 @@ export async function enforceSourceRateLimit(headers: Headers, step: string, sto
 export async function enforceAccountRateLimit(email: string, step: string, store?: RateLimitStore): Promise<void> {
   await enforceRateLimit({
     key: rateLimitKey({ scope: 'account', identifier: digestAccount(email), step }),
-    windows: CREDENTIAL_ACCOUNT_WINDOWS,
+    windows: accountWindows(),
     store,
   });
 }

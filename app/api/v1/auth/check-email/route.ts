@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { jsonResponse, withApiHandler } from '@lib/api/handler';
-import { CHECK_EMAIL_WINDOWS, digestSource, enforceRateLimit, rateLimitKey, sourceFromHeaders } from '@lib/auth/rate-limit';
+import { checkEmailWindows, digestSource, enforceRateLimit, rateLimitKey, sourceFromHeaders } from '@lib/auth/rate-limit';
 import { createAdminClient } from '@lib/supabase/admin';
 import { z } from 'zod';
 
@@ -42,7 +42,7 @@ export const POST = withApiHandler(async (request: NextRequest) => {
       identifier: digestSource(sourceFromHeaders(request.headers)),
       step: 'check-email',
     }),
-    windows: CHECK_EMAIL_WINDOWS,
+    windows: checkEmailWindows(),
   });
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
