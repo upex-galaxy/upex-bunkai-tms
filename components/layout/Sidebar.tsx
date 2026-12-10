@@ -829,6 +829,21 @@ interface MenuItem {
 
 type MenuEntry = MenuItem | 'divider';
 
+// A bare Enter stays native so it activates the focused entry, not always Open.
+function shortcutOf(e: React.KeyboardEvent): string | null {
+  const mod = e.metaKey || e.ctrlKey;
+  if (e.altKey || e.shiftKey) { return null; }
+  if (e.key === 'Enter') { return mod ? '⌘⏎' : null; }
+  if (mod) { return /^[cd]$/i.test(e.key) ? `⌘${e.key.toUpperCase()}` : null; }
+  if (e.key === 'F2') { return 'F2'; }
+  if (e.key === 'Backspace' || e.key === 'Delete') { return '⌫'; }
+  return e.key === 'e' || e.key === 'E' ? 'E' : null;
+}
+
+function ariaShortcut(glyph: string): string {
+  return glyph.replace('⌘', 'Meta+').replace('⏎', 'Enter').replace('⌫', 'Backspace');
+}
+
 interface ContextMenuProps {
   state: CtxState
   projectSlug: string
@@ -896,6 +911,13 @@ function ExplorerContextMenu({
   const onMenuKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Tab') {
       onClose();
+      return;
+    }
+    const chord = shortcutOf(e);
+    if (chord) {
+      e.preventDefault();
+      const hit = menuRef.current?.querySelector<HTMLButtonElement>(`[role="menuitem"][data-shortcut="${chord}"]:not(:disabled)`);
+      hit?.click();
       return;
     }
     const items = enabledItems();
@@ -1059,6 +1081,8 @@ function ExplorerContextMenu({
                   type="button"
                   role="menuitem"
                   data-testid={`ctx-${it.label.toLowerCase().replace(/\s+/g, '-')}`}
+                  data-shortcut={it.shortcut}
+                  aria-keyshortcuts={it.shortcut && !it.soon ? ariaShortcut(it.shortcut) : undefined}
                   disabled={it.soon || !it.onClick}
                   onClick={() => {
                     it.onClick?.();
@@ -1081,7 +1105,7 @@ function ExplorerContextMenu({
                     {it.label}
                     {it.soon && <span className="rounded-1 bg-surface-2 px-1 font-mono text-[9px] uppercase text-fg-4">soon</span>}
                   </span>
-                  {it.shortcut ? <span className="kbd">{it.shortcut}</span> : <span />}
+                  {it.shortcut && !it.soon ? <span className="kbd">{it.shortcut}</span> : <span />}
                 </button>
               ),
         )}
