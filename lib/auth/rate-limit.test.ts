@@ -59,7 +59,7 @@ describe('rate-limit helpers (BK-743)', () => {
 
 describe('rate-limit profile by environment (BK-3212)', () => {
   const production = { VERCEL_ENV: 'production', NODE_ENV: 'production' };
-  const staging = { VERCEL_ENV: 'preview', NODE_ENV: 'production' };
+  const staging = { VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'staging', NODE_ENV: 'production' };
 
   it('keeps the production thresholds exactly', () => {
     expect(rateLimitProfile(production)).toBe('production');
@@ -68,10 +68,10 @@ describe('rate-limit profile by environment (BK-3212)', () => {
     expect(checkEmailWindows(production)).toEqual([{ windowSeconds: 60, max: 10 }, { windowSeconds: 3600, max: 60 }]);
   });
 
-  it('relaxes staging so 30+ sign-ins per account per hour pass', () => {
+  it('relaxes staging (preview deployment targeting the staging environment)', () => {
     expect(rateLimitProfile(staging)).toBe('relaxed');
-    expect(accountWindows(staging)[0].max).toBeGreaterThanOrEqual(100);
-    expect(sourceWindows(staging).every(w => w.max >= 100)).toBe(true);
+    expect(accountWindows(staging)[0].max).toBe(100);
+    expect(sourceWindows(staging)).toEqual([{ windowSeconds: 60, max: 120 }, { windowSeconds: 3600, max: 1200 }]);
     expect(checkEmailWindows(staging)).toEqual(sourceWindows(staging));
   });
 
@@ -85,6 +85,16 @@ describe('rate-limit profile by environment (BK-3212)', () => {
     expect(rateLimitProfile({ NODE_ENV: 'production' })).toBe('production');
     expect(rateLimitProfile({ VERCEL_ENV: 'staging', NODE_ENV: 'production' })).toBe('production');
     expect(rateLimitProfile({ VERCEL_ENV: '', NODE_ENV: 'development' })).toBe('production');
+    expect(rateLimitProfile({ VERCEL_ENV: 'preview', NODE_ENV: 'production' })).toBe('production');
+    expect(rateLimitProfile({ VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'qa', NODE_ENV: 'production' })).toBe('production');
+    expect(rateLimitProfile({ VERCEL_ENV: 'production', VERCEL_TARGET_ENV: 'staging', NODE_ENV: 'production' })).toBe('production');
     expect(sourceWindows({ VERCEL_ENV: 'qa' })).toEqual(sourceWindows(production));
+  });
+
+  it('keeps production keys unchanged and namespaces relaxed keys apart', () => {
+    const parts = { scope: 'account', identifier: 'abc', step: 'signin' };
+    expect(rateLimitKey(parts, production)).toBe('account:abc:signin');
+    expect(rateLimitKey(parts, staging)).toBe('relaxed:account:abc:signin');
+    expect(rateLimitKey(parts, staging)).not.toBe(rateLimitKey(parts, production));
   });
 });
