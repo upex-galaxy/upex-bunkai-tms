@@ -1141,6 +1141,7 @@ export function BugsListSkeleton() {
   return (
     <div
       data-testid="bugs-list-skeleton"
+      role="status"
       aria-busy="true"
       aria-label="Loading Bug Reports"
       className="flex flex-1 flex-col overflow-hidden"

@@ -502,6 +502,7 @@ export function WorkspaceBugsSkeleton() {
   return (
     <div
       data-testid="workspace-bugs-skeleton"
+      role="status"
       aria-busy="true"
       aria-label="Loading Bug Reports"
       className="flex flex-1 flex-col overflow-hidden"

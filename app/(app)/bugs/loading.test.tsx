@@ -11,6 +11,7 @@ describe('BK-3189 Bug Reports loading boundaries', () => {
     const html = renderToStaticMarkup(createElement(WorkspaceBugsLoading));
     expect(html).toContain('Bug Reports');
     expect(html).toContain('data-testid="workspace-bugs-skeleton"');
+    expect(html).toContain('role="status"');
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('aria-label="Loading Bug Reports"');
     expect(html).not.toContain('workspace-bugs-empty');
@@ -19,6 +20,7 @@ describe('BK-3189 Bug Reports loading boundaries', () => {
   it('project list shows a busy, labelled skeleton and no empty state', () => {
     const html = renderToStaticMarkup(createElement(ProjectBugsLoading));
     expect(html).toContain('data-testid="bugs-list-skeleton"');
+    expect(html).toContain('role="status"');
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('aria-label="Loading Bug Reports"');
     expect(html).not.toContain('bugs-empty');
