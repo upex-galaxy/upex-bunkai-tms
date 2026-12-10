@@ -12,7 +12,7 @@ import { requireCapability, resolveIdentity } from '@lib/api/principal';
 import { isProjectReadOnlyFailure, projectReadOnlyError } from '@lib/api/project-read-only';
 import { queryStringRefusal } from '@lib/api/query-string-guard';
 import { getRequestId, REQUEST_ID_HEADER } from '@lib/api/request-id';
-import { isUnstorableTextFailure, unstorableTextError } from '@lib/api/unstorable-db-error';
+import { isUnstorableTextFailure, unstorableFailureText, unstorableTextError } from '@lib/api/unstorable-db-error';
 import { NextResponse } from 'next/server';
 
 // Wrap a Next 15 Route Handler so it gets:
@@ -126,6 +126,15 @@ export function withApiHandler(
       return response;
     }
     catch (raw) {
+      if (isUnstorableTextFailure(raw)) {
+        logRequest('warn', {
+          request_id: requestId,
+          method,
+          path,
+          error_code: 'unstorable_text_remapped',
+          message: unstorableFailureText(raw),
+        });
+      }
       const apiError = bodyGuard.refusal && raw instanceof ApiError && raw.code === 'bad_request' ? bodyGuard.refusal : toApiError(raw);
       const response = errorResponse(apiError, { requestId });
       response.headers.set(REQUEST_ID_HEADER, requestId);
