@@ -3271,6 +3271,15 @@ export interface Database {
         Args: { p_workspace_id: string }
         Returns: Json
       }
+      bunkai_resend_workspace_invite: {
+        Args: {
+          p_expires_at: string
+          p_invite_id: string
+          p_token_hash: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       bunkai_resolve_activity_actors: {
         Args: { p_user_ids: string[], p_workspace_id: string }
         Returns: {
