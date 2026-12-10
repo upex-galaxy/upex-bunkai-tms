@@ -604,8 +604,7 @@ export function RunHistoryView({ testId, testTitle, projectSlug, repositoryUrl =
   );
 }
 
-// One history row (BK-2543). Only the Run identifier opens the Run: the rest of
-// the row, the commit reference included, is not part of the link.
+// The commit reference stays its own anchor, so only the Run identifier is the link.
 function RunRow({ run, repositoryUrl, testTitle, projectSlug }: { run: RunHistoryItem, repositoryUrl: string | null, testTitle: string, projectSlug: string }) {
   const href = runHref(projectSlug, run.id);
   const ExecutorIcon = EXECUTOR_ICON[run.executor_mode] ?? User;
@@ -627,7 +626,7 @@ function RunRow({ run, repositoryUrl, testTitle, projectSlug }: { run: RunHistor
                 href={href}
                 data-testid={`run-history-open-${run.id}`}
                 title={run.id}
-                aria-label={runLinkName({ testTitle, outcomeLabel: capitalizeOutcome(run.status), startedAt: run.started_at })}
+                aria-label={runLinkName({ testTitle, outcomeLabel: capitalizeOutcome(run.status), startedAt: run.started_at, runLabel: run.id.slice(0, 8) })}
                 className="-my-[5px] inline-block rounded-1 py-[5px] font-mono text-xs font-medium text-fg-0 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent"
               >
                 {run.id.slice(0, 8)}
