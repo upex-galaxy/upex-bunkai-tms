@@ -1,13 +1,17 @@
 'use client';
 
 import type { ActivityItemResponse, ActivityPageResponse } from '@app/api/v1/activity/response';
+import type { ActivityKind } from '@lib/activity/kinds';
 import { Button } from '@components/ui/button';
 import { Card } from '@components/ui/card';
+import { Select } from '@components/ui/select';
 import { ACTIVITY_PAGE_SIZE } from '@lib/activity/constants';
+import { ACTIVITY_KIND_LABELS, ALL_ACTIVITY_LABEL, isActivityKind, visibleActivityKinds } from '@lib/activity/kinds';
 import { extractRunVerdict, formatActivityTime, formatAffectedTests, resolveActivityViewState, resolveActorLabel } from '@lib/activity/view';
 import { formatModuleRestored } from '@lib/modules/restore-copy';
 import { Activity as ActivityIcon, ArrowDown, RefreshCw } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useTransition } from 'react';
 
 // BK-49 — the workspace Activity feed, a standalone `/activity` route (§5
 // D15 design divergence, ratified: Home is 0% built, its mockup panel is a
@@ -30,6 +34,8 @@ interface ActivityViewProps {
   // Set when the SERVER-side first-page read failed; the client renders the
   // error block with a Retry that re-queries through the API route.
   initialError?: string | null
+  kind?: ActivityKind | null
+  canSeeBilling?: boolean
 }
 
 interface ApiErrorBody {
@@ -40,10 +46,12 @@ const FALLBACK_ERROR_MESSAGE = 'Could not load the activity feed.';
 
 async function fetchActivity(
   cursor: string | null,
+  kind: ActivityKind | null,
   signal: AbortSignal,
 ): Promise<{ ok: true, page: ActivityPage } | { ok: false, message: string }> {
   const params = new URLSearchParams({ limit: String(ACTIVITY_PAGE_SIZE) });
   if (cursor !== null) { params.set('cursor', cursor); }
+  if (kind !== null) { params.set('kind', kind); }
 
   const response = await fetch(`/api/v1/activity?${params}`, { signal });
   if (!response.ok) {
@@ -54,7 +62,10 @@ async function fetchActivity(
   return { ok: true, page: (await response.json()) as ActivityPage };
 }
 
-export function ActivityView({ initialPage, initialError = null }: ActivityViewProps) {
+export function ActivityView({ initialPage, initialError = null, kind = null, canSeeBilling = false }: ActivityViewProps) {
+  const router = useRouter();
+  const [navigating, startNavigation] = useTransition();
+  const [chosenKind, setChosenKind] = useState<ActivityKind | null>(kind);
   const [items, setItems] = useState<ActivityItem[]>(initialPage.items);
   const [cursor, setCursor] = useState<string | null>(initialPage.next_cursor);
   // First-page error (whole-view block) vs. append error (inline, load-older
@@ -94,7 +105,7 @@ export function ActivityView({ initialPage, initialError = null }: ActivityViewP
     setRetrying(true);
     setError(null);
     try {
-      const result = await fetchActivity(null, signal);
+      const result = await fetchActivity(null, kind, signal);
       if (signal.aborted) { return; }
       if (!result.ok) {
         setError(result.message);
@@ -123,7 +134,7 @@ export function ActivityView({ initialPage, initialError = null }: ActivityViewP
     setLoadingOlder(true);
     setAppendError(null);
     try {
-      const result = await fetchActivity(cursor, signal);
+      const result = await fetchActivity(cursor, kind, signal);
       if (signal.aborted) { return; }
       if (!result.ok) {
         // Inline, NOT the whole-view error: the rows already on screen stay.
@@ -149,6 +160,13 @@ export function ActivityView({ initialPage, initialError = null }: ActivityViewP
     }
   };
 
+  const chooseKind = (next: ActivityKind | null) => {
+    setChosenKind(next);
+    startNavigation(() => {
+      router.push(next === null ? '/activity' : `/activity?kind=${next}`);
+    });
+  };
+
   const state = resolveActivityViewState({ error: error !== null, rowCount: items.length });
 
   const footText = cursor === null
@@ -162,7 +180,25 @@ export function ActivityView({ initialPage, initialError = null }: ActivityViewP
     <div data-testid="activity-view" className="flex flex-1 flex-col overflow-hidden">
       <div className="flex-1 overflow-auto p-4">
         <div className="mx-auto flex max-w-[820px] flex-col gap-3">
-          <Card className="overflow-hidden">
+          <div className="flex items-center gap-2">
+            <label htmlFor="activity-kind-filter" className="text-2xs font-medium uppercase tracking-[0.06em] text-fg-3">
+              Kind
+            </label>
+            <Select
+              id="activity-kind-filter"
+              data-testid="activity-kind-filter"
+              size="sm"
+              value={chosenKind ?? ''}
+              onChange={e => chooseKind(isActivityKind(e.target.value) ? e.target.value : null)}
+              className="min-w-[160px]"
+            >
+              <option value="">{ALL_ACTIVITY_LABEL}</option>
+              {visibleActivityKinds(canSeeBilling).map(option => (
+                <option key={option} value={option}>{ACTIVITY_KIND_LABELS[option]}</option>
+              ))}
+            </Select>
+          </div>
+          <Card className="overflow-hidden" aria-busy={navigating}>
             {state === 'error' && (
               <div data-testid="activity-error" className="flex flex-col items-start gap-3 p-4">
                 <p className="text-sm text-fg-2">{error}</p>
@@ -185,11 +221,29 @@ export function ActivityView({ initialPage, initialError = null }: ActivityViewP
                 className="flex flex-col items-center gap-2 px-4 py-8 text-center"
               >
                 <ActivityIcon size={18} className="text-fg-3" />
-                <span className="text-md font-semibold text-fg-1">No activity yet</span>
-                <span className="max-w-[46ch] text-sm text-fg-3">
-                  Nothing has happened in this workspace yet. Actions like creating a Test or
-                  finishing a run will show up here.
-                </span>
+                {kind === null
+                  ? (
+                      <>
+                        <span className="text-md font-semibold text-fg-1">No activity yet</span>
+                        <span className="max-w-[46ch] text-sm text-fg-3">
+                          Nothing has happened in this workspace yet. Actions like creating a Test or
+                          finishing a run will show up here.
+                        </span>
+                      </>
+                    )
+                  : (
+                      <>
+                        <span className="text-md font-semibold text-fg-1">No activity of this kind yet</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          data-testid="activity-show-all"
+                          onClick={() => chooseKind(null)}
+                        >
+                          Show all activity
+                        </Button>
+                      </>
+                    )}
               </div>
             )}
 
