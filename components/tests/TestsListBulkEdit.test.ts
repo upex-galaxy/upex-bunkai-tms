@@ -170,7 +170,7 @@ describe('selecting Tests', () => {
     expect(byId(container, 'tests-bulk-clear')).not.toBeNull();
   });
 
-  test('E38, BK-3098: below sm the bar and the table share one scroll region; from sm up only the table pane scrolls', () => {
+  test('E38, BK-3098: on a compact screen the bar and the table share one scroll region with the header pinned; otherwise only the table pane scrolls', () => {
     const { container } = mount();
     select(container, 4);
     const list = byId(container, 'tests-list') as HTMLElement;
@@ -178,15 +178,35 @@ describe('selecting Tests', () => {
     const pane = (byId(container, 'tests-list-table') as HTMLElement).parentElement as HTMLElement;
 
     expect(list.contains(bar)).toBe(true);
-    expect(list.classList.contains('overflow-y-auto')).toBe(true);
-    expect(list.classList.contains('sm:overflow-hidden')).toBe(true);
-    expect(list.classList.contains('overflow-hidden')).toBe(false);
+    expect(list.classList.contains('overflow-hidden')).toBe(true);
+    expect(list.classList.contains('compact:overflow-y-auto')).toBe(true);
+    expect(list.classList.contains('compact:overflow-x-auto')).toBe(true);
+    expect(list.classList.contains('overflow-y-auto')).toBe(false);
 
     expect(pane.parentElement).toBe(list);
-    expect(pane.classList.contains('sm:overflow-auto')).toBe(true);
-    expect(pane.classList.contains('sm:min-h-0')).toBe(true);
-    expect([...pane.classList].filter(c => c.startsWith('overflow-') || c === 'min-h-0')).toEqual([]);
+    expect([...pane.classList].filter(c => c.startsWith('overflow-') || c === 'min-h-0' || c === 'flex-1')).toEqual(['min-h-0', 'flex-1', 'overflow-auto']);
+    expect(pane.classList.contains('compact:flex-none')).toBe(true);
+    expect(pane.classList.contains('compact:overflow-visible')).toBe(true);
+    expect(pane.classList.contains('sm:overflow-auto')).toBe(false);
     expect(pane.querySelector('thead')?.classList.contains('sticky')).toBe(true);
+  });
+
+  test('BK-3213: the bar scrolls itself into view when it appears, so a selection made after scrolling is seen', () => {
+    const calls: unknown[] = [];
+    const proto = HTMLElement.prototype as { scrollIntoView: unknown };
+    const original = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: HTMLElement, arg?: boolean | ScrollIntoViewOptions) { calls.push([this.getAttribute('data-testid'), arg]); };
+    try {
+      const { container } = mount();
+      expect(calls).toEqual([]);
+      select(container, 4);
+      expect(calls).toEqual([['tests-bulk-bar', { block: 'nearest' }]]);
+      select(container, 3);
+      expect(calls).toHaveLength(1);
+    }
+    finally {
+      proto.scrollIntoView = original;
+    }
   });
 
   test('S2: a Viewer gets no checkbox, no select-all, no count and no bar', () => {
