@@ -14,7 +14,10 @@ const WorkspaceSchema = z
 
 const CreateBodySchema = z
   .object({
-    name: z.string().min(1).max(80).openapi({ example: 'Acme QA' }),
+    name: z.string().min(1).max(80).openapi({
+      example: 'Acme QA',
+      description: 'Workspace name, trimmed, then 1 to 80 characters counted in code points. Control characters and names with no visible character are refused with 422 `validation_failed`.',
+    }),
     slug: z.string().min(3).max(40).openapi({
       description:
         'URL slug. Must match `^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$`: lowercase letters and digits plus hyphens, 3 to 40 characters, and no leading or trailing hyphen. Uppercase, underscores, spaces and other characters are rejected with 422 `validation_failed`. A further 422 rejects 16 reserved slugs that would shadow app routes: `admin`, `api`, `app`, `auth`, `docs`, `invites`, `login`, `logout`, `onboarding`, `projects`, `public`, `qa`, `settings`, `static`, `workspaces`, `_next`. A slug already taken by another workspace returns 409 `conflict`.',
