@@ -1,4 +1,4 @@
-import { JUNIT_MESSAGE_MAX, JUNIT_TEXT_MAX } from '@lib/runs/junit-report';
+import { JUNIT_MAX_BYTES, JUNIT_MAX_ENTRIES, JUNIT_MESSAGE_MAX, JUNIT_TEXT_MAX } from '@lib/runs/junit-report';
 
 export const JUNIT_CHUNK_BYTES = 256 * 1024;
 
@@ -226,6 +226,17 @@ export function renderJunitReport(run: JunitExportRun): JunitExport {
     '',
   ];
   return { xml: lines.join('\n'), tests: cases.length, failures, skipped };
+}
+
+export function junitImportWarning(tests: number, bytes: number): string | null {
+  const reasons: string[] = [];
+  if (tests > JUNIT_MAX_ENTRIES) {
+    reasons.push(`it has ${tests} testcases and an upload accepts at most ${JUNIT_MAX_ENTRIES}`);
+  }
+  if (bytes > JUNIT_MAX_BYTES) {
+    reasons.push(`it is larger than the ${JUNIT_MAX_BYTES / (1024 * 1024)} MB an upload accepts`);
+  }
+  return reasons.length === 0 ? null : `This report cannot be uploaded back to Bunkai: ${reasons.join(' and ')}.`;
 }
 
 export function junitChunks(xml: string): Uint8Array[] {

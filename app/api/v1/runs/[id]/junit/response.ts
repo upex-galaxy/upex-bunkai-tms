@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError } from '@lib/api/error-envelope';
 import { refuseIfRunWorkspaceDeleted } from '@lib/runs/deleted-workspace';
 import { mapRunRpcError } from '@lib/runs/errors';
-import { junitChunks, junitReportFilename, renderJunitReport, toJunitExportRun } from '@lib/runs/junit-export';
+import { junitChunks, junitImportWarning, junitReportFilename, renderJunitReport, toJunitExportRun } from '@lib/runs/junit-export';
 import { chunkStream } from '@lib/runs/runs-csv-export';
 import { getRunExpanded } from '@lib/supabase/rpc';
 import { NextResponse } from 'next/server';
@@ -12,9 +12,12 @@ import { NextResponse } from 'next/server';
 export const RUN_NOT_CLOSED_MESSAGE = 'This run is still running. Finish or abort it to download its report.';
 const PROJECT_READ_FAILED_MESSAGE = 'Could not read the Project of this Run.';
 
+export const JUNIT_IMPORT_WARNING_HEADER = 'X-Bunkai-Import-Warning';
+
 export interface JunitDownload {
   xml: string
   filename: string
+  importWarning?: string | null
 }
 
 export function isUuid(value: string): boolean {
@@ -49,7 +52,12 @@ export async function buildJunitDownload(
     throw new ApiError('internal_error', PROJECT_READ_FAILED_MESSAGE);
   }
 
-  return { xml: renderJunitReport(toJunitExportRun(run)).xml, filename: junitReportFilename(project.slug, run.id) };
+  const report = renderJunitReport(toJunitExportRun(run));
+  return {
+    xml: report.xml,
+    filename: junitReportFilename(project.slug, run.id),
+    importWarning: junitImportWarning(report.tests, Buffer.byteLength(report.xml)),
+  };
 }
 
 export function junitResponse(download: JunitDownload): NextResponse {
@@ -59,6 +67,7 @@ export function junitResponse(download: JunitDownload): NextResponse {
       'Content-Type': 'application/xml; charset=utf-8',
       'Content-Disposition': `attachment; filename="${download.filename}"`,
       'Cache-Control': 'private, no-store',
+      ...(download.importWarning ? { [JUNIT_IMPORT_WARNING_HEADER]: download.importWarning } : {}),
     },
   });
 }
