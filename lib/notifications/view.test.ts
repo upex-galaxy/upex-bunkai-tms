@@ -1,6 +1,10 @@
 import {
+  appendUniqueNotifications,
+  formatNotificationsFootLine,
+  formatOlderLoadedAnnouncement,
   formatUnreadBadgeCount,
   formatUnreadSummary,
+  mergeNotificationsHead,
   resolveNotificationsViewState,
   resolveNotificationTitle,
   resolveNotificationUnavailable,
@@ -220,5 +224,69 @@ describe('resolveNotificationTitle: chat mentions', () => {
 
   test('falls back defensively when the snapshot is incomplete', () => {
     expect(mention({})).toEqual({ text: 'Someone mentioned you in #general', signal: null, reason: null, snippet: null });
+  });
+});
+
+describe('appendUniqueNotifications', () => {
+  test('appends only ids not already listed, keeping order', () => {
+    const result = appendUniqueNotifications([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'c' }]);
+    expect(result.map(n => n.id)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+const rows = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => ({ id: `n${from + i}`, read_at: null as string | null }));
+
+describe('mergeNotificationsHead', () => {
+  test('empty list takes the page as is', () => {
+    expect(mergeNotificationsHead([], rows(1, 30))).toEqual({ items: rows(1, 30), replaced: true });
+  });
+
+  test('a new row on top keeps every loaded older row once (AC 6.1)', () => {
+    const merged = mergeNotificationsHead(rows(1, 60), [{ id: 'n0', read_at: null }, ...rows(1, 29)]);
+    expect(merged.replaced).toBe(false);
+    expect(merged.items.map(n => n.id)).toEqual(['n0', ...rows(1, 60).map(n => n.id)]);
+  });
+
+  test('read state of rows in the page comes from the page', () => {
+    const page = rows(1, 30).map(n => (n.id === 'n5' ? { ...n, read_at: 'now' } : n));
+    const merged = mergeNotificationsHead(rows(1, 60), page);
+    expect(merged.items.find(n => n.id === 'n5')?.read_at).toBe('now');
+    expect(merged.items).toHaveLength(60);
+  });
+
+  test('an unchanged page keeps the whole loaded list', () => {
+    const merged = mergeNotificationsHead(rows(1, 60), rows(1, 30));
+    expect(merged.items).toEqual(rows(1, 60));
+    expect(merged.replaced).toBe(false);
+  });
+
+  test('a row that left the head is dropped, the tail stays', () => {
+    const merged = mergeNotificationsHead(rows(1, 60), rows(2, 31));
+    expect(merged.items.map(n => n.id)).toEqual(rows(2, 60).map(n => n.id));
+  });
+
+  test('a page with no overlap replaces the list with the newest page (D3)', () => {
+    const page = rows(101, 130);
+    const merged = mergeNotificationsHead(rows(1, 60), page);
+    expect(merged).toEqual({ items: page, replaced: true });
+  });
+
+  test('a short page with no overlap is the whole inbox and replaces the list', () => {
+    const merged = mergeNotificationsHead(rows(1, 60), rows(101, 110));
+    expect(merged.items).toHaveLength(10);
+    expect(merged.replaced).toBe(true);
+  });
+});
+
+describe('notification list copy', () => {
+  test('foot line carries the count and the retention window', () => {
+    expect(formatNotificationsFootLine(70)).toBe('70 notifications · end of the last 90 days');
+    expect(formatNotificationsFootLine(1)).toBe('1 notification · end of the last 90 days');
+  });
+
+  test('announcement carries the count actually loaded', () => {
+    expect(formatOlderLoadedAnnouncement(30)).toBe('30 older notifications loaded');
+    expect(formatOlderLoadedAnnouncement(10)).toBe('10 older notifications loaded');
+    expect(formatOlderLoadedAnnouncement(1)).toBe('1 older notification loaded');
   });
 });
