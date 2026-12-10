@@ -238,12 +238,12 @@ const rows = (from: number, to: number) => Array.from({ length: to - from + 1 },
 
 describe('mergeNotificationsHead', () => {
   test('empty list takes the page as is', () => {
-    expect(mergeNotificationsHead([], rows(1, 30))).toEqual({ items: rows(1, 30), reset: false });
+    expect(mergeNotificationsHead([], rows(1, 30))).toEqual({ items: rows(1, 30), replaced: true });
   });
 
   test('a new row on top keeps every loaded older row once (AC 6.1)', () => {
     const merged = mergeNotificationsHead(rows(1, 60), [{ id: 'n0', read_at: null }, ...rows(1, 29)]);
-    expect(merged.reset).toBe(false);
+    expect(merged.replaced).toBe(false);
     expect(merged.items.map(n => n.id)).toEqual(['n0', ...rows(1, 60).map(n => n.id)]);
   });
 
@@ -257,7 +257,7 @@ describe('mergeNotificationsHead', () => {
   test('an unchanged page keeps the whole loaded list', () => {
     const merged = mergeNotificationsHead(rows(1, 60), rows(1, 30));
     expect(merged.items).toEqual(rows(1, 60));
-    expect(merged.reset).toBe(false);
+    expect(merged.replaced).toBe(false);
   });
 
   test('a row that left the head is dropped, the tail stays', () => {
@@ -265,16 +265,16 @@ describe('mergeNotificationsHead', () => {
     expect(merged.items.map(n => n.id)).toEqual(rows(2, 60).map(n => n.id));
   });
 
-  test('a full page with no overlap resets to the newest page (D3)', () => {
+  test('a page with no overlap replaces the list with the newest page (D3)', () => {
     const page = rows(101, 130);
     const merged = mergeNotificationsHead(rows(1, 60), page);
-    expect(merged).toEqual({ items: page, reset: true });
+    expect(merged).toEqual({ items: page, replaced: true });
   });
 
-  test('a short page with no overlap is the whole inbox, not a reset', () => {
+  test('a short page with no overlap is the whole inbox and replaces the list', () => {
     const merged = mergeNotificationsHead(rows(1, 60), rows(101, 110));
     expect(merged.items).toHaveLength(10);
-    expect(merged.reset).toBe(false);
+    expect(merged.replaced).toBe(true);
   });
 });
 

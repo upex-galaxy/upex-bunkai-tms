@@ -172,18 +172,17 @@ export function appendUniqueNotifications<T extends NotificationIdentity>(curren
 
 export interface MergedNotificationsHead<T> {
   items: T[]
-  reset: boolean
+  replaced: boolean
 }
 
-// Without an overlap and with a full page, rows may sit between the new head
-// and the loaded tail, so only then does the list reset to the newest page (D3).
+// `replaced` means the newest page took over the whole list (no overlap, so
+// a merge could leave a gap), and the caller must take its cursor as well (D3).
 export function mergeNotificationsHead<T extends NotificationIdentity>(
   current: readonly T[],
   firstPage: readonly T[],
-  pageSize: number = NOTIFICATIONS_PAGE_SIZE,
 ): MergedNotificationsHead<T> {
   if (current.length === 0) {
-    return { items: [...firstPage], reset: false };
+    return { items: [...firstPage], replaced: true };
   }
   const pageIds = new Set(firstPage.map(n => n.id));
   let lastOverlap = -1;
@@ -191,10 +190,10 @@ export function mergeNotificationsHead<T extends NotificationIdentity>(
     if (pageIds.has(n.id)) { lastOverlap = index; }
   });
   if (lastOverlap === -1) {
-    return { items: [...firstPage], reset: firstPage.length >= pageSize };
+    return { items: [...firstPage], replaced: true };
   }
   const tail = current.slice(lastOverlap + 1).filter(n => !pageIds.has(n.id));
-  return { items: [...firstPage, ...tail], reset: false };
+  return { items: [...firstPage, ...tail], replaced: false };
 }
 
 export function formatNotificationsFootLine(count: number): string {
