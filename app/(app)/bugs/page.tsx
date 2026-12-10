@@ -1,5 +1,5 @@
 import type { WorkspaceBugsPage } from '@lib/bugs/workspace-bugs-constants';
-import { WorkspaceBugsSkeleton, WorkspaceBugsView } from '@components/bugs/WorkspaceBugsView';
+import { WorkspaceBugsPageHeader, WorkspaceBugsSkeleton, WorkspaceBugsView } from '@components/bugs/WorkspaceBugsView';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { listWorkspaceBugProjects, listWorkspaceBugs } from '@lib/bugs/workspace-bugs';
 import { WORKSPACE_BUGS_ERROR_MESSAGE } from '@lib/bugs/workspace-bugs-view';
@@ -27,10 +27,7 @@ const EMPTY_PAGE: WorkspaceBugsPage = {
 export default function WorkspaceBugsIndexPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="border-b border-stroke-2 px-6 py-4">
-        <h1 className="text-2xl font-bold tracking-tight text-fg-0">Bug Reports</h1>
-        <p className="text-sm text-fg-2">Every defect across the projects in this workspace.</p>
-      </div>
+      <WorkspaceBugsPageHeader />
       <Suspense fallback={<WorkspaceBugsSkeleton />}>
         <WorkspaceBugsSection />
       </Suspense>
