@@ -3,6 +3,7 @@
 import type { RunReportUpload } from '@components/runs/RunSubmissionProvenance';
 import type { StepAttachment } from '@lib/runs/evidence-view';
 import type { StepMarkStatus } from '@lib/runs/mark-step-view';
+import type { PasteFieldContext, PasteSink } from '@lib/runs/paste-evidence';
 import type { RealtimeConnectionStatus } from '@lib/runs/realtime-run-channel';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useWorkbench } from '@app/(app)/projects/[projectSlug]/workbench-context';
@@ -15,6 +16,7 @@ import { StepEvidence } from '@components/runs/StepEvidence';
 import { Button, buttonVariants } from '@components/ui/button';
 import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { compareHref, shouldShowCompareControl } from '@lib/runs/compare-view';
+import { UPLOAD_FAILED } from '@lib/runs/evidence-upload';
 import { groupAttachmentsByStep } from '@lib/runs/evidence-view';
 import {
   hasFailedOrBlockedStep,
@@ -25,6 +27,7 @@ import {
   RUN_STEP_MARKING_CLOSED_MESSAGE,
   validateMarkStepForm,
 } from '@lib/runs/mark-step-view';
+import { clipboardFiles, clipboardHasPlainText, namePastedFiles, pasteSuccessMessage, resolvePasteAction } from '@lib/runs/paste-evidence';
 import {
   buildRunChannelConfig,
   createRefetchScheduler,
@@ -51,7 +54,7 @@ import { isWorkspaceDeletedRefusal, WORKSPACE_DELETED_LANDING } from '@lib/works
 import { Ban, Bug, Check, ChevronLeft, Flag, GitCompareArrows, Play, Square, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 
 // BK-34 — the manual runner view. A projection of the composed Run payload
@@ -300,6 +303,11 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
   const removeAttachment = (attachmentId: string) => {
     setAttachments(list => list.filter(a => a.id !== attachmentId));
   };
+  const pasteSinksRef = useRef<Map<string, PasteSink>>(new Map());
+  const registerPasteSink = useCallback((stepId: string, sink: PasteSink | null) => {
+    if (sink) { pasteSinksRef.current.set(stepId, sink); }
+    else { pasteSinksRef.current.delete(stepId); }
+  }, []);
 
   // BK-212 Slice 2 — scroll the deep-linked bug's originating step into view
   // once, on first paint (mirrors AC1's "clicking it takes her to that bug
@@ -717,6 +725,48 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
     }
   };
 
+  // BK-2784 - target is the focused step, else the current step; pasting never moves the cursor.
+  const onRunnerPaste = (event: ClipboardEvent) => {
+    if (event.defaultPrevented) { return; }
+    const clipboard = event.clipboardData;
+    const files = clipboardFiles(clipboard);
+    const target = event.target;
+    const stepElement = target instanceof Element ? target.closest('[data-step-id]') : null;
+    let field: PasteFieldContext = 'none';
+    if (isEditableTarget(target)) { field = stepElement ? 'step-text-field' : 'other-editable'; }
+    const action = resolvePasteAction({
+      dialogOpen: isModalOverlayOpen(document),
+      field,
+      fileCount: files.length,
+      hasPlainText: clipboardHasPlainText(clipboard),
+      canAttach,
+      running: view.status === 'running',
+    });
+    if (action.kind === 'ignore') { return; }
+    const targetStepId = stepElement?.getAttribute('data-step-id') ?? cursorStepId;
+    if (!targetStepId) { return; }
+    event.preventDefault();
+    if (action.kind === 'refuse') {
+      toast.info(action.message);
+      return;
+    }
+    const sink = pasteSinksRef.current.get(targetStepId);
+    const place = view.atcs.flatMap(atc => atc.steps.map(step => ({ id: step.id, atcPosition: atc.position, stepPosition: step.position }))).find(entry => entry.id === targetStepId);
+    if (!sink || !place) { return; }
+    void (async () => {
+      const added = await sink(await namePastedFiles(files, new Date()));
+      if (added > 0) { toast.success(pasteSuccessMessage({ added, atcPosition: place.atcPosition, stepPosition: place.stepPosition })); }
+    })().catch(() => toast.error(UPLOAD_FAILED));
+  };
+
+  const runnerPasteRef = useRef(onRunnerPaste);
+  useEffect(() => { runnerPasteRef.current = onRunnerPaste; });
+  useEffect(() => {
+    const listener = (event: ClipboardEvent) => runnerPasteRef.current(event);
+    window.addEventListener('paste', listener);
+    return () => window.removeEventListener('paste', listener);
+  }, []);
+
   const runnerKeyDownRef = useRef(onRunnerKeyDown);
   useEffect(() => { runnerKeyDownRef.current = onRunnerKeyDown; });
   useEffect(() => {
@@ -1011,6 +1061,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                           else { stepRefs.current.delete(s.id); }
                         }}
                         data-testid={`runner-step-${atc.position}-${s.position}`}
+                        data-step-id={s.id}
                         data-linked-bug={isLinkedBugStep ? 'true' : undefined}
                         data-cursor={isCursorStep ? 'true' : undefined}
                         aria-current={isCursorStep ? 'step' : undefined}
@@ -1160,6 +1211,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                             onAdded={addAttachment}
                             onRemoved={removeAttachment}
                             testSuffix={`${atc.position}-${s.position}`}
+                            registerPasteSink={registerPasteSink}
                           />
 
                           {/* BK-40 — "Report bug", member+ only, failed steps
@@ -1304,6 +1356,14 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
             <span className="kbd">{modKey}</span>
             <span className="kbd">↵</span>
             <span>next step</span>
+            {canAttach && view.status === 'running' && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="kbd">{modKey}</span>
+                <span className="kbd">V</span>
+                <span>paste screenshot</span>
+              </>
+            )}
             {canReportBug && (
               <>
                 <span aria-hidden="true">·</span>

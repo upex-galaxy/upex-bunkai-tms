@@ -1,6 +1,7 @@
 'use client';
 
 import type { EvidenceRunStatus, StepAttachment } from '@lib/runs/evidence-view';
+import type { PasteSink } from '@lib/runs/paste-evidence';
 import { uploadStepEvidence } from '@lib/runs/evidence-upload';
 import {
   attachmentContentPath,
@@ -9,8 +10,9 @@ import {
   formatByteSize,
   resolveEvidenceControlState,
 } from '@lib/runs/evidence-view';
+import { ATTACH_TOOLTIP } from '@lib/runs/paste-evidence';
 import { Paperclip, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EvidenceLightbox } from './EvidenceLightbox';
 
 // BK-593 - the Attach control of the manual runner (design plan section 4.5, "Notes & evidence
@@ -37,11 +39,13 @@ interface StepEvidenceProps {
   onRemoved: (attachmentId: string) => void
   // data-testid suffix, `{atcPosition}-{stepPosition}` like the sibling step controls.
   testSuffix: string
+  // BK-2784 - the runner's paste listener hands clipboard files to the step through this sink.
+  registerPasteSink?: (stepId: string, sink: PasteSink | null) => void
 }
 
 const ACCEPT = 'image/png,image/jpeg,image/webp';
 
-export function StepEvidence({ runId, stepId, runStatus, canAttach, attachments, currentUserId, onAdded, onRemoved, testSuffix }: StepEvidenceProps) {
+export function StepEvidence({ runId, stepId, runStatus, canAttach, attachments, currentUserId, onAdded, onRemoved, testSuffix, registerPasteSink }: StepEvidenceProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const keyRef = useRef(0);
   const [inFlight, setInFlight] = useState<InFlight[]>([]);
@@ -54,6 +58,51 @@ export function StepEvidence({ runId, stepId, runStatus, canAttach, attachments,
 
   const control = resolveEvidenceControlState({ canAttach, runStatus, attachments });
   const uploading = inFlight.some(item => item.error === null);
+  const runningRef = useRef(runStatus === 'running');
+  runningRef.current = runStatus === 'running';
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+
+  const uploadBatch = async (batch: Array<{ key: number, file: File }>): Promise<number> => {
+    let added = 0;
+    // One at a time: each upload re-checks the step quota on the server, in order.
+    for (const { key, file } of batch) {
+      if (!runningRef.current) {
+        setInFlight(list => list.filter(item => item.key !== key));
+        continue;
+      }
+      const outcome = await uploadStepEvidence({ file, runId, stepId });
+      if (outcome.ok) {
+        added += 1;
+        onAdded(outcome.attachment);
+        setInFlight(list => list.filter(item => item.key !== key));
+      }
+      else {
+        setInFlight(list => list.map(item => (item.key === key ? { ...item, error: outcome.message } : item)));
+      }
+    }
+    return added;
+  };
+
+  // The picker and a paste share one queue per step, so two uploads never run in parallel.
+  const enqueue = async (files: File[]): Promise<number> => {
+    if (files.length === 0) { return Promise.resolve(0); }
+    const batch = files.map((file) => {
+      keyRef.current += 1;
+      return { key: keyRef.current, file };
+    });
+    setInFlight(list => [...list, ...batch.map(({ key, file }) => ({ key, name: file.name, error: null }))]);
+    const run = queueRef.current.then(async () => uploadBatch(batch));
+    queueRef.current = run.catch(() => undefined);
+    return run;
+  };
+
+  const enqueueRef = useRef(enqueue);
+  enqueueRef.current = enqueue;
+  useEffect(() => {
+    if (!registerPasteSink) { return; }
+    registerPasteSink(stepId, async files => enqueueRef.current(files));
+    return () => registerPasteSink(stepId, null);
+  }, [registerPasteSink, stepId]);
 
   if (!control.showAttach && attachments.length === 0) {
     return null;
@@ -63,20 +112,7 @@ export function StepEvidence({ runId, stepId, runStatus, canAttach, attachments,
     if (!files || files.length === 0) { return; }
     const picked = Array.from(files);
     if (inputRef.current) { inputRef.current.value = ''; }
-    // One at a time: each upload re-checks the step quota on the server, in order.
-    for (const file of picked) {
-      keyRef.current += 1;
-      const key = keyRef.current;
-      setInFlight(list => [...list, { key, name: file.name, error: null }]);
-      const outcome = await uploadStepEvidence({ file, runId, stepId });
-      if (outcome.ok) {
-        onAdded(outcome.attachment);
-        setInFlight(list => list.filter(item => item.key !== key));
-      }
-      else {
-        setInFlight(list => list.map(item => (item.key === key ? { ...item, error: outcome.message } : item)));
-      }
-    }
+    await enqueue(picked);
   };
 
   const dismiss = (key: number) => setInFlight(list => list.filter(item => item.key !== key));
@@ -110,7 +146,7 @@ export function StepEvidence({ runId, stepId, runStatus, canAttach, attachments,
             type="button"
             data-testid={`runner-step-attach-${testSuffix}`}
             disabled={control.disabled || uploading}
-            title={control.hint ?? undefined}
+            title={control.hint ?? ATTACH_TOOLTIP}
             onClick={() => inputRef.current?.click()}
             className="inline-flex items-center gap-1 rounded-1 border border-stroke-2 bg-surface-1 px-2 py-1 text-2xs font-medium text-fg-2 transition-colors hover:border-stroke-3 hover:text-fg-1 disabled:pointer-events-none disabled:opacity-50"
           >
