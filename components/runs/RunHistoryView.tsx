@@ -628,7 +628,7 @@ function RunRow({ run, repositoryUrl, testTitle, projectSlug }: { run: RunHistor
                 data-testid={`run-history-open-${run.id}`}
                 title={run.id}
                 aria-label={runLinkName({ testTitle, outcomeLabel: capitalizeOutcome(run.status), startedAt: run.started_at })}
-                className="inline-block min-h-6 rounded-1 font-mono text-xs font-medium leading-6 text-fg-0 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                className="-my-[5px] inline-block rounded-1 py-[5px] font-mono text-xs font-medium text-fg-0 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent"
               >
                 {run.id.slice(0, 8)}
               </Link>

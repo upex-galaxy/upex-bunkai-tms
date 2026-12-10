@@ -105,7 +105,7 @@ describe('BK-2543 RunHistoryView opens a past Run', () => {
   it('gives the link a 24 px minimum touch target', async () => {
     await renderView('storefront');
     const className = byTestId(`run-history-open-${RUN_ID}`)?.className ?? '';
-    expect(className).toContain('min-h-6');
+    expect(className).toContain('py-[5px]');
     expect(className).toContain('focus-visible:outline');
   });
 });

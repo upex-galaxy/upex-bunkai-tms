@@ -766,7 +766,7 @@ function ReportRow({ run, projectSlug, highlighted = false }: { run: RunReportIt
                   data-testid={`report-row-open-${run.id}`}
                   title={run.test_title}
                   aria-label={runLinkName({ testTitle: run.test_title, outcomeLabel: STATUS_LABEL[run.status], startedAt: run.started_at })}
-                  className="block min-h-6 max-w-full truncate rounded-1 text-sm leading-6 text-fg-0 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                  className="-my-[5px] block max-w-full truncate rounded-1 py-[5px] text-sm text-fg-0 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent"
                 >
                   {run.test_title}
                 </Link>
