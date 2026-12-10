@@ -1,9 +1,11 @@
 import type { ActivityAction } from '@lib/activity/constants';
+import type { ActivityKind } from '@lib/activity/kinds';
 import type { Principal } from '@lib/api/principal';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ACTIVITY_ALLOWED_ACTIONS } from '@lib/activity/constants';
 import { encodeActivityCursor } from '@lib/activity/history-validation';
+import { ACTIVITY_KIND_ACTIONS } from '@lib/activity/kinds';
 import { resolveActionLabel } from '@lib/activity/labels';
 import { formatActivityTime } from '@lib/activity/view';
 import { ApiError } from '@lib/api/error-envelope';
@@ -59,6 +61,30 @@ export async function resolveActivityWorkspaceId(
   }
 
   throw new ApiError('validation_failed', 'workspace_id is required for token-authenticated calls.');
+}
+
+export async function isActivityWorkspaceOwner(
+  db: SupabaseClient<Database>,
+  workspaceId: string,
+): Promise<boolean> {
+  const { data, error } = await db.rpc('bunkai_is_workspace_owner', { ws_id: workspaceId });
+  if (error) {
+    throw new ApiError('internal_error', error.message);
+  }
+  return data === true;
+}
+
+export async function resolveCallerActivityKind(
+  db: SupabaseClient<Database>,
+  params: { workspaceId: string, kind: ActivityKind | undefined },
+): Promise<ActivityKind | null> {
+  if (params.kind === undefined) {
+    return null;
+  }
+  if (params.kind === 'billing' && !(await isActivityWorkspaceOwner(db, params.workspaceId))) {
+    return null;
+  }
+  return params.kind;
 }
 
 // ---------------------------------------------------------------------------
@@ -268,6 +294,7 @@ export interface FetchActivityPageParams {
   limit: number
   cursorCreatedAt: string | null
   cursorId: string | null
+  kind?: ActivityKind | null
 }
 
 export interface ActivityPageResponse {
@@ -293,7 +320,7 @@ export async function fetchActivityPage(
     limit: params.limit,
     cursorCreatedAt: params.cursorCreatedAt,
     cursorId: params.cursorId,
-    actions: ACTIVITY_ALLOWED_ACTIONS,
+    actions: params.kind ? ACTIVITY_KIND_ACTIONS[params.kind] : ACTIVITY_ALLOWED_ACTIONS,
   });
   if (error) {
     mapActivityRpcError(error);
