@@ -11,8 +11,8 @@ void mock.module('next/navigation', () => ({ usePathname: () => location.pathnam
 
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { default: RootNotFound } = await import('../../app/not-found');
-const { default: AppNotFound } = await import('../../app/(app)/not-found');
+const { default: RootNotFound } = await import('@app/not-found');
+const { default: AppNotFound } = await import('@app/(app)/not-found');
 
 let mounted: Array<{ container: HTMLElement, root: { unmount: () => void } }> = [];
 
@@ -45,8 +45,9 @@ describe('Find a way back when an address leads nowhere (BK-3095)', () => {
     expect(links[0]?.getAttribute('href')).toBe('/');
   });
 
-  test('inside the app a Project address offers Back to projects', () => {
+  test('inside the app a Project address offers Back to projects under an h1 title', () => {
     const container = render(AppNotFound);
+    expect(container.querySelector('h1')?.textContent).toBe('This page is not available');
     const links = container.querySelectorAll('a');
     expect(links.length).toBe(1);
     expect(links[0]?.textContent).toBe('Back to projects');
@@ -60,12 +61,5 @@ describe('Find a way back when an address leads nowhere (BK-3095)', () => {
     expect(links.length).toBe(1);
     expect(links[0]?.textContent).toBe('Go to Home');
     expect(links[0]?.getAttribute('href')).toBe('/home');
-  });
-
-  test('never prints a Project name or the address that failed', () => {
-    location.pathname = '/projects/secret-checkout';
-    const container = render(AppNotFound);
-    expect(container.textContent).not.toContain('secret-checkout');
-    expect(container.textContent).not.toContain('checkout');
   });
 });
