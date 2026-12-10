@@ -17,7 +17,7 @@ import { createMembershipFixture, expectEveryCallBlocked, hasLockEnv, overlapHol
 // probe answer fails the file.
 
 const RPC = 'bunkai_accept_workspace_invite';
-const ACCEPT = 'public.bunkai_accept_workspace_invite(uuid,uuid)';
+const ACCEPT = 'public.bunkai_accept_workspace_invite(uuid,uuid,text)';
 const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
 const PERSONAS = ['owner', 'admin', 'admin2', 'invitee', 'bootstrapper'] as const;
 type Persona = typeof PERSONAS[number];
@@ -26,7 +26,7 @@ const { users, clients } = f;
 
 let deployed = false;
 if (hasLockEnv) {
-  const probe = await f.service().rpc(RPC, { p_invite_id: ZERO_UUID, p_user_id: ZERO_UUID });
+  const probe = await f.service().rpc(RPC, { p_invite_id: ZERO_UUID, p_user_id: ZERO_UUID, p_token_hash: 'probe' });
   const code = probe.error?.code ?? 'no error';
   if (code === 'P0002') {
     deployed = true;
@@ -51,11 +51,16 @@ async function seedInvite(workspaceId: string, args: { role: string, invitedBy: 
     invited_by_user_id: args.invitedBy ? users[args.invitedBy].id : null,
     ...(args.expiresAt ? { expires_at: args.expiresAt } : {}),
   }).select('id').single(), `invite ${args.role}`);
+  f.must(await f.service().from('workspace_invite_secrets').insert({ invite_id: row.id, token_hash: tokenHashOf(row.id) }), `secret ${args.role}`);
   return row.id;
 }
 
-function accept(inviteId: string, persona: Persona = 'invitee') {
-  return f.service().rpc(RPC, { p_invite_id: inviteId, p_user_id: users[persona].id });
+function tokenHashOf(inviteId: string): string {
+  return `bk1589-hash-${inviteId}`;
+}
+
+function accept(inviteId: string, persona: Persona = 'invitee', tokenHash: string = tokenHashOf(inviteId)) {
+  return f.service().rpc(RPC, { p_invite_id: inviteId, p_user_id: users[persona].id, p_token_hash: tokenHash });
 }
 
 function remove(caller: Persona, workspaceId: string, target: string) {
@@ -397,21 +402,36 @@ describeOrSkip('BK-1589 — invite accept re-validates the inviter under lock (A
     expect(deleted.error?.message).toBe(unknown.error?.message);
   }, 60_000);
 
+  it('a token replaced by a resend before the locked accept is refused as invalid (BK-3216 follow-up, 0158)', async () => {
+    expect.hasAssertions();
+    const seed = await f.seedWorkspace('stale-token', { owner: 'owner', admin: 'admin' });
+    const invite = await seedInvite(seed.workspaceId, { role: 'member', invitedBy: 'admin' });
+    const oldHash = tokenHashOf(invite);
+    f.must(await f.service().from('workspace_invite_secrets').update({ token_hash: `${oldHash}-rotated` }).eq('invite_id', invite), 'rotate secret');
+
+    const stale = await accept(invite, 'invitee', oldHash);
+    expect(stale.error?.code).toBe('P0002');
+    expect(await f.memberRow(seed.workspaceId, 'invitee')).toBeNull();
+
+    const current = await accept(invite, 'invitee', `${oldHash}-rotated`);
+    expect(current.error).toBeNull();
+  }, 60_000);
+
   it('no user session can reach the RPC: only the service role holds EXECUTE (ADR-0012)', async () => {
     expect.hasAssertions();
     const seed = await f.seedWorkspace('grant', { owner: 'owner', admin: 'admin' });
     const invite = await seedInvite(seed.workspaceId, { role: 'admin', invitedBy: 'admin' });
 
     // Past the route's email gate this is how a stranger would join: refused.
-    const attempt = await clients.owner.rpc(RPC, { p_invite_id: invite, p_user_id: users.owner.id });
+    const attempt = await clients.owner.rpc(RPC, { p_invite_id: invite, p_user_id: users.owner.id, p_token_hash: tokenHashOf(invite) });
     expect(attempt.error?.code).toBe('42501');
-    const asInvitee = await clients.invitee.rpc(RPC, { p_invite_id: invite, p_user_id: users.invitee.id });
+    const asInvitee = await clients.invitee.rpc(RPC, { p_invite_id: invite, p_user_id: users.invitee.id, p_token_hash: tokenHashOf(invite) });
     expect(asInvitee.error?.code).toBe('42501');
     expect(await f.memberRow(seed.workspaceId, 'invitee')).toBeNull();
 
     const sql = new SQL(pgUrl!);
     try {
-      const fn = 'public.bunkai_accept_workspace_invite(uuid,uuid)';
+      const fn = 'public.bunkai_accept_workspace_invite(uuid,uuid,text)';
       const [row] = await sql`
         select has_function_privilege('anon', ${fn}, 'EXECUTE') as anon,
                has_function_privilege('authenticated', ${fn}, 'EXECUTE') as authenticated,

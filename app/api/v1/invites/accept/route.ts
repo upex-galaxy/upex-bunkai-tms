@@ -21,7 +21,8 @@ import {
 // be signed in. This route owns the token hash, the non-disclosure order and the
 // email gate; the membership write and the invite stamp are one transaction in
 // `bunkai_accept_workspace_invite` (migration 0118, BK-1589), which also refuses
-// an invite whose inviter was removed or demoted since issuing it.
+// an invite whose inviter was removed or demoted since issuing it, and (0158)
+// one whose token a resend replaced after this route looked it up.
 //
 // Email matching: the caller's auth email must equal the invite's email.
 // Bypassing this would let a user redeem invites addressed to other people.
@@ -151,7 +152,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw alreadyMember();
   }
 
-  const redeemed = await redeemInvite(admin, { inviteId: invite.id, userId: principal.userId });
+  const redeemed = await redeemInvite(admin, { inviteId: invite.id, userId: principal.userId, tokenHash });
 
   return jsonResponse({
     ok: true,

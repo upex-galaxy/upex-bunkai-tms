@@ -75,16 +75,19 @@ export async function changeWorkspaceMemberRole(supabase: Client, args: ChangeWo
 // SECURITY DEFINER RPC locks the inviter's and invitee's member rows, re-checks
 // the invite, never demotes, and refuses an inviter who lost the authority. Its
 // EXECUTE is granted to service_role only: call it with the ADMIN client, and
-// only after the route's token hash and email gate.
+// only after the route's token hash and email gate. The hash is sent again
+// (migration 0158) so the function rechecks it under the invite row lock.
 export interface AcceptWorkspaceInviteArgs {
   inviteId: string
   userId: string
+  tokenHash: string
 }
 
 export async function acceptWorkspaceInvite(admin: Client, args: AcceptWorkspaceInviteArgs) {
   return admin.rpc('bunkai_accept_workspace_invite', {
     p_invite_id: args.inviteId,
     p_user_id: args.userId,
+    p_token_hash: args.tokenHash,
   });
 }
 
