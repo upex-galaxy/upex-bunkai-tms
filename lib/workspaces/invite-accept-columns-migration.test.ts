@@ -11,6 +11,8 @@ function withoutComments(text: string): string {
 const sql = withoutComments(readFileSync(new URL('../../supabase/migrations/0157_invite_accept_columns_locked_resend_atomic.sql', import.meta.url), 'utf8'));
 const accept = readFileSync(new URL('../../supabase/migrations/0118_member_write_paths_locked.sql', import.meta.url), 'utf8');
 
+const ACCEPTED_REFUSAL = 'raise exception \'invite_already_accepted\'';
+
 describe('0157 workspace_invites acceptance columns and atomic resend', () => {
   it('takes the two acceptance columns away from the signed-in session and nothing else', () => {
     expect(sql).toMatch(/revoke update \(accepted_at, accepted_by_user_id\) on public\.workspace_invites from public, anon, authenticated;/);
@@ -25,8 +27,8 @@ describe('0157 workspace_invites acceptance columns and atomic resend', () => {
   it('resends under the invite row lock and refuses an accepted invite in the same transaction', () => {
     expect(sql).toMatch(/security definer/);
     expect(sql).toMatch(/for update;/);
-    expect(sql.indexOf('for update;')).toBeLessThan(sql.indexOf("raise exception 'invite_already_accepted'"));
-    expect(sql.indexOf("raise exception 'invite_already_accepted'")).toBeLessThan(sql.indexOf('update public.workspace_invites'));
+    expect(sql.indexOf('for update;')).toBeLessThan(sql.indexOf(ACCEPTED_REFUSAL));
+    expect(sql.indexOf(ACCEPTED_REFUSAL)).toBeLessThan(sql.indexOf('update public.workspace_invites'));
     expect(sql.indexOf('update public.workspace_invites')).toBeLessThan(sql.indexOf('insert into public.workspace_invite_secrets'));
   });
 
