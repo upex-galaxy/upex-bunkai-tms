@@ -13,7 +13,7 @@ export function junitFilenameFrom(header: string | null): string {
   return match?.[1] ?? FALLBACK_FILENAME;
 }
 
-export async function downloadJunitReport(runId: string): Promise<{ ok: true, filename: string } | { ok: false, message: string }> {
+export async function downloadJunitReport(runId: string): Promise<{ ok: true, filename: string, warning: string | null } | { ok: false, message: string }> {
   try {
     const response = await fetch(`/api/v1/runs/${runId}/junit`);
     if (!response.ok) {
@@ -28,7 +28,7 @@ export async function downloadJunitReport(runId: string): Promise<{ ok: true, fi
     anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
-    return { ok: true, filename };
+    return { ok: true, filename, warning: response.headers.get('x-bunkai-import-warning') };
   }
   catch {
     return { ok: false, message: JUNIT_DOWNLOAD_FAILED_MESSAGE };
@@ -47,6 +47,9 @@ export function DownloadJunitButton({ runId }: { runId: string }) {
     setDownloading(false);
     if (result.ok) {
       toast.success('JUnit XML report downloaded', { description: `Saved as ${result.filename}.` });
+      if (result.warning) {
+        toast.warning(result.warning);
+      }
     }
     else {
       toast.error(result.message);

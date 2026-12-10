@@ -101,6 +101,19 @@ describe('DownloadJunitButton', () => {
     expect(failure).toHaveBeenCalledWith('This run is still running. Finish or abort it to download its report.');
   });
 
+  it('still saves the file and warns when the server says an upload would refuse it', async () => {
+    const success = spyOn(toast, 'success').mockImplementation(() => 1);
+    const warning = spyOn(toast, 'warning').mockImplementation(() => 1);
+    const message = 'This report cannot be uploaded back to Bunkai: it has 1100 testcases and an upload accepts at most 1000.';
+    await renderAndClick();
+    await act(async () => respond(new Response('<testsuites/>', {
+      headers: { 'content-type': 'application/xml', 'content-disposition': `attachment; filename="${FILENAME}"`, 'x-bunkai-import-warning': message },
+    })));
+    expect(saved).toEqual([FILENAME]);
+    expect(success).toHaveBeenCalledWith('JUnit XML report downloaded', { description: `Saved as ${FILENAME}.` });
+    expect(warning).toHaveBeenCalledWith(message);
+  });
+
   it('saves a streamed file that arrives in several chunks, under the server name', async () => {
     const success = spyOn(toast, 'success').mockImplementation(() => 1);
     const parts = ['<?xml version="1.0" encoding="UTF-8"?>\n', '<testsuites>', '</testsuites>\n'];
