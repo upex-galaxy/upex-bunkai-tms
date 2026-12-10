@@ -6,12 +6,7 @@ void mock.module('server-only', () => ({}));
 const { POST } = await import('./route');
 const { mintPat } = await import('@lib/api/pat');
 
-// The ATC bulk edit on a read-only Project (a Project over its workspace plan's
-// limit, migration 0140). The write guard refuses every write there, so the
-// request is refused up front with 422 `project_read_only`, dry run included,
-// instead of previewing "will change" and then failing each ATC as `write_failed`.
-// Fixtures sit in a throwaway workspace and are deleted in afterAll. Env-gated
-// like its siblings: skipped, loudly, without a database environment.
+// A read-only Project (0140) must be refused by the route, never previewed as "will change".
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -36,18 +31,19 @@ function must<T>(result: { data: T, error: { message: string } | null }, what: s
   return result.data;
 }
 
-interface Seed {
+interface Locked {
   workspaceId: string
+  projectIds: string[]
   readOnly: { projectId: string, atcIds: string[] }
   writable: { projectId: string, atcIds: string[] }
   token: string
   tokenId: string
 }
 
-let seed: Seed | null = null;
-let projectIdsToDelete: string[] = [];
+let owned: Locked | null = null;
+let viewed: Locked | null = null;
 
-function need(): Seed {
+function need(seed: Locked | null): Locked {
   if (!seed) { throw new Error('[atc bulk-edit read-only] the fixture was not seeded; refusing to pass.'); }
   return seed;
 }
@@ -88,8 +84,35 @@ describeOrSkip('POST /api/v1/atcs/bulk-edit on a read-only Project', () => {
     expect.hasAssertions();
   });
 
-  beforeAll(async () => {
+  async function lockedWorkspace(userId: string, role: 'owner' | 'viewer', suffix: string): Promise<Locked> {
     const db = service();
+    const ws = must(await db.from('workspaces').insert({ slug: `${PREFIX}-${suffix}`, name: `${PREFIX} ${suffix}`, owner_user_id: userId, plan: 'cloud' }).select('id').single(), 'workspace');
+    must(await db.from('workspace_members').insert({ workspace_id: ws.id, user_id: userId, role, status: 'active' }).select('user_id').single(), 'membership');
+    const projectIds: string[] = [];
+    for (const i of [1, 2, 3, 4]) {
+      const project = must(await db.from('projects').insert({ workspace_id: ws.id, slug: `${PREFIX}-${suffix}-p${i}`, name: `${PREFIX} ${suffix} p${i}` }).select('id').single(), `project ${i}`);
+      projectIds.push(project.id as string);
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    const readOnlyAtcs = await seedAtcs(projectIds[0], `${suffix}-ro`);
+    const writableAtcs = await seedAtcs(projectIds[3], `${suffix}-rw`);
+    must(await db.from('workspaces').update({ plan: 'community' }).eq('id', ws.id).select('id').single(), 'downgrade');
+    const locked = must(await db.rpc('bunkai_read_only_project_ids', { p_workspace_id: ws.id }), 'read-only lookup');
+    if (!(locked as string[]).includes(projectIds[0])) {
+      throw new Error('[atc bulk-edit read-only] the oldest Project is not read-only: the fixture does not model the lock.');
+    }
+    const pat = await mintPat({ admin: db, userId, workspaceId: ws.id as string, name: `${PREFIX}-${suffix}`, scopes: ['atc:read', 'atc:write'] });
+    return {
+      workspaceId: ws.id as string,
+      projectIds,
+      readOnly: { projectId: projectIds[0], atcIds: readOnlyAtcs },
+      writable: { projectId: projectIds[3], atcIds: writableAtcs },
+      token: pat.token,
+      tokenId: pat.id,
+    };
+  }
+
+  beforeAll(async () => {
     if (!anonKey || !qaEmail || !qaPassword) {
       throw new Error('[atc bulk-edit read-only] NEXT_PUBLIC_SUPABASE_ANON_KEY, QA_E2E_USER_EMAIL and QA_E2E_USER_PASSWORD are required when a database environment is present.');
     }
@@ -100,44 +123,23 @@ describeOrSkip('POST /api/v1/atcs/bulk-edit on a read-only Project', () => {
     }
     const userId = signIn.user.id;
     await auth.auth.signOut();
-    const ws = must(await db.from('workspaces').insert({ slug: PREFIX, name: PREFIX, owner_user_id: userId, plan: 'cloud' }).select('id').single(), 'workspace');
-    must(await db.from('workspace_members').insert({ workspace_id: ws.id, user_id: userId, role: 'owner', status: 'active' }).select('user_id').single(), 'membership');
-    const projectIds: string[] = [];
-    for (const i of [1, 2, 3, 4]) {
-      const project = must(await db.from('projects').insert({ workspace_id: ws.id, slug: `${PREFIX}-p${i}`, name: `${PREFIX} p${i}` }).select('id').single(), `project ${i}`);
-      projectIds.push(project.id as string);
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
-    const readOnlyAtcs = await seedAtcs(projectIds[0], 'ro');
-    const writableAtcs = await seedAtcs(projectIds[3], 'rw');
-    must(await db.from('workspaces').update({ plan: 'community' }).eq('id', ws.id).select('id').single(), 'downgrade');
-    const locked = must(await db.rpc('bunkai_read_only_project_ids', { p_workspace_id: ws.id }), 'read-only lookup');
-    if (!(locked as string[]).includes(projectIds[0])) {
-      throw new Error('[atc bulk-edit read-only] the oldest Project is not read-only: the fixture does not model the lock.');
-    }
-    const pat = await mintPat({ admin: db, userId, workspaceId: ws.id as string, name: `${PREFIX}-write`, scopes: ['atc:read', 'atc:write'] });
-    seed = {
-      workspaceId: ws.id as string,
-      readOnly: { projectId: projectIds[0], atcIds: readOnlyAtcs },
-      writable: { projectId: projectIds[3], atcIds: writableAtcs },
-      token: pat.token,
-      tokenId: pat.id,
-    };
-    projectIdsToDelete = projectIds;
+    owned = await lockedWorkspace(userId, 'owner', 'own');
+    viewed = await lockedWorkspace(userId, 'viewer', 'view');
   });
 
   afterAll(async () => {
-    const s = seed;
-    if (!s) { return; }
     const db = service();
-    await db.from('access_token_secrets').delete().eq('token_id', s.tokenId);
-    await db.from('access_tokens').delete().eq('id', s.tokenId);
-    await db.from('workspaces').update({ plan: 'cloud' }).eq('id', s.workspaceId);
-    await db.from('atcs').delete().in('project_id', projectIdsToDelete);
-    await db.from('modules').delete().in('project_id', projectIdsToDelete);
-    await db.from('projects').delete().in('id', projectIdsToDelete);
-    await db.from('workspace_members').delete().eq('workspace_id', s.workspaceId);
-    await db.from('workspaces').delete().eq('id', s.workspaceId);
+    for (const s of [owned, viewed]) {
+      if (!s) { continue; }
+      await db.from('access_token_secrets').delete().eq('token_id', s.tokenId);
+      await db.from('access_tokens').delete().eq('id', s.tokenId);
+      await db.from('workspaces').update({ plan: 'cloud' }).eq('id', s.workspaceId);
+      await db.from('atcs').delete().in('project_id', s.projectIds);
+      await db.from('modules').delete().in('project_id', s.projectIds);
+      await db.from('projects').delete().in('id', s.projectIds);
+      await db.from('workspace_members').delete().eq('workspace_id', s.workspaceId);
+      await db.from('workspaces').delete().eq('id', s.workspaceId);
+    }
     const { count } = await db.from('workspaces').select('id', { count: 'exact', head: true }).like('slug', `${PREFIX}%`);
     if (count !== 0) {
       throw new Error(`[atc bulk-edit read-only] ${count} fixture workspace(s) survived the teardown.`);
@@ -145,7 +147,7 @@ describeOrSkip('POST /api/v1/atcs/bulk-edit on a read-only Project', () => {
   });
 
   it.each([true, false])('refuses a read-only Project with 422 project_read_only and writes nothing (dry_run %p)', async (dryRun) => {
-    const s = need();
+    const s = need(owned);
     const response = await POST(call(s.token, {
       project_id: s.readOnly.projectId,
       field: 'layer',
@@ -163,7 +165,7 @@ describeOrSkip('POST /api/v1/atcs/bulk-edit on a read-only Project', () => {
   });
 
   it('still edits a writable Project of the same workspace', async () => {
-    const s = need();
+    const s = need(owned);
     const items = s.writable.atcIds.map(id => ({ id, version: 1 }));
     const preview = await POST(call(s.token, { project_id: s.writable.projectId, field: 'layer', change: { layer: 'API' }, items, dry_run: true }));
     expect(preview.status).toBe(200);
@@ -172,5 +174,34 @@ describeOrSkip('POST /api/v1/atcs/bulk-edit on a read-only Project', () => {
     expect(applied.status).toBe(200);
     expect((await applied.json()).changed).toBe(2);
     expect(await layerOf(s.writable.atcIds[0])).toBe('API');
+  });
+
+  it('answers a Viewer on a read-only Project with 403 forbidden_role, the role check coming first', async () => {
+    const s = need(viewed);
+    const response = await POST(call(s.token, {
+      project_id: s.readOnly.projectId,
+      field: 'layer',
+      change: { layer: 'API' },
+      items: s.readOnly.atcIds.map(id => ({ id, version: 1 })),
+      dry_run: true,
+    }));
+    const body = await response.json();
+    expect(response.status).toBe(403);
+    expect(body.error.details.reason).toBe('forbidden_role');
+  });
+
+  it('never previews ATCs of a read-only Project sent under a writable project_id', async () => {
+    const s = need(owned);
+    const response = await POST(call(s.token, {
+      project_id: s.writable.projectId,
+      field: 'layer',
+      change: { layer: 'API' },
+      items: s.readOnly.atcIds.map(id => ({ id, version: 1 })),
+      dry_run: true,
+    }));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.changed).toBe(0);
+    expect(body.outcomes.map((o: { reason: string }) => o.reason)).toEqual(['not_found', 'not_found']);
   });
 });
