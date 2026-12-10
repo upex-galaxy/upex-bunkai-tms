@@ -15,7 +15,7 @@ const TOAST = { success: (message: string) => { toasts.push(message); }, error: 
 void mock.module('next/navigation', () => ({ useRouter: () => ROUTER, usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
 void mock.module('sonner', () => ({ toast: TOAST }));
 
-const { act, createElement } = await import('react');
+const { act, createElement, useState } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { RenameWorkspaceModal } = await import('./RenameWorkspaceModal');
 
@@ -53,6 +53,16 @@ afterEach(() => {
 
 function render() {
   act(() => root.render(createElement(RenameWorkspaceModal, { workspace: TARGET, onClose })));
+}
+
+function Harness() {
+  const [target, setTarget] = useState<typeof TARGET | null>(null);
+  return createElement(
+    'div',
+    null,
+    createElement('button', { 'data-testid': 'opener', 'onClick': () => setTarget(TARGET) }, 'Rename'),
+    createElement(RenameWorkspaceModal, { workspace: target, onClose: () => setTarget(null) }),
+  );
 }
 
 const $ = (testId: string) => document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
@@ -162,6 +172,25 @@ describe('RenameWorkspaceModal', () => {
 
     expect(sent).toHaveLength(1);
     expect(toasts).toEqual(['Workspace renamed']);
+  });
+
+  it('links the input to its error and counter', () => {
+    render();
+    expect(input().getAttribute('aria-describedby')).toBe('rename-workspace-error rename-workspace-counter');
+    expect(document.getElementById('rename-workspace-error')).not.toBeNull();
+    expect(document.getElementById('rename-workspace-counter')).not.toBeNull();
+  });
+
+  it('returns focus to the Rename button after Cancel', async () => {
+    act(() => root.render(createElement(Harness)));
+    const opener = $('opener')!;
+    act(() => { opener.focus(); });
+    await act(async () => { opener.click(); });
+    expect(document.activeElement).toBe(input());
+
+    await act(async () => { $('rename-workspace-cancel')!.click(); });
+    expect($('rename-workspace-modal')).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 
   it('renders nothing without a target', () => {

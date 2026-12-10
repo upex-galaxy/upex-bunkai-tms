@@ -28,6 +28,17 @@ describe('renameWorkspace (BK-1993)', () => {
     expect(await renameWorkspace({ workspaceId: ID, name: 'a\nb' }, respond(422))).toEqual({ kind: 'invalid', message: 'Workspace name cannot contain line breaks, tabs or hidden formatting characters' });
   });
 
+  it('shows the validation message the server sent for a 422', async () => {
+    const body = { error: { code: 'validation_failed', details: [{ message: 'Workspace name must be 80 characters or fewer' }] } };
+    expect(await renameWorkspace({ workspaceId: ID, name: 'X' }, respond(422, body))).toEqual({ kind: 'invalid', message: 'Workspace name must be 80 characters or fewer' });
+  });
+
+  it('never shows the connection message for a 422 without details', async () => {
+    const outcome = await renameWorkspace({ workspaceId: ID, name: 'Acme' }, respond(422));
+    expect(outcome.kind).toBe('invalid');
+    expect(outcome.message).not.toContain('connection');
+  });
+
   it.each([500, 429, 503])('maps %d to the retry copy', async (status) => {
     expect(await renameWorkspace({ workspaceId: ID, name: 'X' }, respond(status))).toEqual({ kind: 'error', message: 'Could not save. Check your connection and try again.' });
   });

@@ -32,15 +32,6 @@ export function RenameWorkspaceModal({ workspace, onClose }: RenameWorkspaceModa
   const [submitting, setSubmitting] = useState(false);
   const open = workspace !== null;
 
-  useEffect(() => {
-    if (workspace) {
-      setValue(workspace.name);
-      setError(null);
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    }
-  }, [workspace]);
-
   const requestClose = () => {
     if (!submitting) {
       onClose();
@@ -49,6 +40,15 @@ export function RenameWorkspaceModal({ workspace, onClose }: RenameWorkspaceModa
 
   useModalDismiss(open, requestClose, containerRef);
   const dismiss = useGuardedDismiss(open, requestClose);
+
+  useEffect(() => {
+    if (workspace) {
+      setValue(workspace.name);
+      setError(null);
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [workspace]);
 
   if (!workspace) {
     return null;
@@ -128,11 +128,13 @@ export function RenameWorkspaceModal({ workspace, onClose }: RenameWorkspaceModa
                 setError(null);
               }}
               aria-invalid={error !== null}
+              aria-describedby="rename-workspace-error rename-workspace-counter"
               disabled={submitting}
             />
             <div className="flex items-start justify-between gap-2 text-2xs">
-              <span role="alert" data-testid="rename-workspace-error" className="min-h-4 text-signal-fail">{error}</span>
+              <span id="rename-workspace-error" role="alert" data-testid="rename-workspace-error" className="min-h-4 text-signal-fail">{error}</span>
               <span
+                id="rename-workspace-counter"
                 data-testid="rename-workspace-counter"
                 className={length > WORKSPACE_NAME_MAX ? 'text-signal-fail' : 'text-fg-4'}
               >
