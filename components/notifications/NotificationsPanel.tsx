@@ -162,8 +162,9 @@ export function NotificationsPanel({
                   type="button"
                   size="sm"
                   data-testid="notifications_load_older"
-                  disabled={loadingOlder}
-                  onClick={onLoadOlder}
+                  aria-disabled={loadingOlder}
+                  className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                  onClick={loadingOlder ? undefined : onLoadOlder}
                 >
                   {olderError === null ? <ArrowDown size={12} /> : <RefreshCw size={13} />}
                   {olderLabel}

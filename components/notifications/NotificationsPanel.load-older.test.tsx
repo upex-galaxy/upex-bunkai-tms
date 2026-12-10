@@ -73,7 +73,7 @@ describe('BK-3102 NotificationsPanel load older', () => {
     render();
     const button = byId('notifications_load_older') as HTMLButtonElement;
     expect(button.textContent).toContain('Load older notifications');
-    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('false');
     expect(byId('notifications_foot')).toBeNull();
   });
 
@@ -87,7 +87,9 @@ describe('BK-3102 NotificationsPanel load older', () => {
     render({ loadingOlder: true });
     const button = byId('notifications_load_older') as HTMLButtonElement;
     expect(button.textContent).toContain('Loading…');
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    act(() => { button.click(); });
+    expect(loadOlderCalls).toBe(0);
   });
 
   it('keeps the rows, shows the inline message and Try again after a failure, not the whole-panel error', () => {

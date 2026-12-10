@@ -195,7 +195,7 @@ describe('BK-3102 AppSidebar load older notifications', () => {
     });
     expect(requests.filter(url => url.includes('cursor=c1'))).toHaveLength(1);
     expect(byId('notifications_load_older')!.textContent).toContain('Loading…');
-    expect((byId('notifications_load_older') as HTMLButtonElement).disabled).toBe(true);
+    expect(byId('notifications_load_older')!.getAttribute('aria-disabled')).toBe('true');
     gate = null;
     release();
     await settle();
