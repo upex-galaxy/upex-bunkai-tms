@@ -43,6 +43,6 @@ registry.registerPath({
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope, or not a writer of the Project\'s workspace (a viewer). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Project or destination Module not found, archived or in another Project.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    422: { description: 'Validation failed: empty selection, more than 200 ATCs, unknown field, bad value. Nothing was written.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    422: { description: 'Validation failed: empty selection, more than 200 ATCs, unknown field, bad value; or `project_read_only` for a Project over its workspace plan\'s limit, dry run included. Nothing was written.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

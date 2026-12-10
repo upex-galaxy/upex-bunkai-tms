@@ -12413,7 +12413,7 @@
             }
           },
           "422": {
-            "description": "Validation failed: empty selection, more than 200 ATCs, unknown field, bad value. Nothing was written.",
+            "description": "Validation failed: empty selection, more than 200 ATCs, unknown field, bad value; or `project_read_only` for a Project over its workspace plan's limit, dry run included. Nothing was written.",
             "content": {
               "application/json": {
                 "schema": {
