@@ -23,7 +23,7 @@ export interface UploadableFile {
 export type UploadOutcome = { ok: true, attachment: StepAttachment } | { ok: false, message: string, attachmentId?: string };
 
 const UNREACHABLE = 'Could not reach the server. Nothing was saved. Try again.';
-const UPLOAD_FAILED = 'The upload did not finish. Nothing was saved. Try again.';
+export const UPLOAD_FAILED = 'The upload did not finish. Nothing was saved. Try again.';
 
 interface InitBody<T> {
   attachment: T
@@ -62,7 +62,13 @@ export async function uploadEvidenceFile<T extends { id: string }>(args: {
   const doFetch = args.fetchImpl ?? fetch;
   const base = args.base;
 
-  const checked = await precheckEvidenceFile(args.file);
+  let checked: Awaited<ReturnType<typeof precheckEvidenceFile>>;
+  try {
+    checked = await precheckEvidenceFile(args.file);
+  }
+  catch {
+    return { ok: false, message: UPLOAD_FAILED };
+  }
   if (!checked.ok) {
     return { ok: false, message: checked.message };
   }

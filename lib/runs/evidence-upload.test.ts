@@ -41,6 +41,14 @@ const INIT_OK: Step = { status: 201, json: { attachment: ATT, upload: { method: 
 const COMMIT_OK: Step = { status: 200, json: { attachment: { ...ATT, status: 'committed' } } };
 
 describe('uploadStepEvidence', () => {
+  it('ends as the retryable upload failure, with no request sent, when the file cannot be read', async () => {
+    const f = script([]);
+    const unreadable = { name: 'shot.png', size: 33, slice: () => ({ arrayBuffer: async () => { throw new Error('file changed on disk'); } }) } as unknown as UploadableFile;
+    const result = await uploadStepEvidence({ file: unreadable, runId: RUN, stepId: STEP, fetchImpl: f.fetchImpl });
+    expect(result).toEqual({ ok: false, message: 'The upload did not finish. Nothing was saved. Try again.' });
+    expect(f.calls).toHaveLength(0);
+  });
+
   it('sends init with the SNIFFED type and an Idempotency-Key, PUTs the raw bytes with the returned headers, then commits', async () => {
     const f = script([INIT_OK, { status: 200 }, COMMIT_OK]);
     const body = file(PNG, 'whatever.txt');

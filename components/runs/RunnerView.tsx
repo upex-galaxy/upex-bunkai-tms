@@ -16,6 +16,7 @@ import { StepEvidence } from '@components/runs/StepEvidence';
 import { Button, buttonVariants } from '@components/ui/button';
 import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { compareHref, shouldShowCompareControl } from '@lib/runs/compare-view';
+import { UPLOAD_FAILED } from '@lib/runs/evidence-upload';
 import { groupAttachmentsByStep } from '@lib/runs/evidence-view';
 import {
   hasFailedOrBlockedStep,
@@ -724,9 +725,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
     }
   };
 
-  // BK-2784 - paste a screenshot onto a step. The target is the step holding the keyboard focus,
-  // otherwise the current step; pasting never moves the cursor. The decision lives in
-  // `resolvePasteAction`; this only reads the DOM and hands the files to the step's evidence control.
+  // BK-2784 - target is the focused step, else the current step; pasting never moves the cursor.
   const onRunnerPaste = (event: ClipboardEvent) => {
     if (event.defaultPrevented) { return; }
     const clipboard = event.clipboardData;
@@ -757,7 +756,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
     void (async () => {
       const added = await sink(await namePastedFiles(files, new Date()));
       if (added > 0) { toast.success(pasteSuccessMessage({ added, atcPosition: place.atcPosition, stepPosition: place.stepPosition })); }
-    })();
+    })().catch(() => toast.error(UPLOAD_FAILED));
   };
 
   const runnerPasteRef = useRef(onRunnerPaste);
