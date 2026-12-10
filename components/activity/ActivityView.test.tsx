@@ -1,11 +1,15 @@
 import type { ActivityItem, ActivityPage } from './ActivityView';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 // happy-dom with a stubbed fetch: proves the focus call, not live-UI scrolling.
 GlobalRegistrator.register();
 afterAll(async () => { await GlobalRegistrator.unregister(); });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const pushed: string[] = [];
+const router = { push: (href: string) => { pushed.push(href); } };
+void mock.module('next/navigation', () => ({ useRouter: () => router }));
 
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
@@ -27,14 +31,20 @@ function item(n: number): ActivityItem {
 const realFetch = globalThis.fetch;
 const realFocus = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'focus')!;
 const focusCalls: Array<{ testId: string | null, options: FocusOptions | undefined }> = [];
+const fetched: string[] = [];
 let nextPage: ActivityPage = { items: [], next_cursor: null };
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   focusCalls.length = 0;
+  pushed.length = 0;
+  fetched.length = 0;
   nextPage = { items: [], next_cursor: null };
-  globalThis.fetch = (async () => Response.json(nextPage)) as unknown as typeof fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    fetched.push(String(input));
+    return Response.json(nextPage);
+  }) as unknown as typeof fetch;
   Object.defineProperty(HTMLElement.prototype, 'focus', {
     ...realFocus,
     value(this: HTMLElement, options?: FocusOptions) {
@@ -84,5 +94,118 @@ describe('BK-2589 ActivityView load older keeps the reading position', () => {
     expect(document.querySelectorAll('[data-testid="activity-rows"] tr').length).toBe(2);
     expect(byTestId('activity-load-older')).not.toBeNull();
     expect(focusCalls).toEqual([]);
+  });
+});
+
+const kindControl = () => byTestId('activity-kind-filter') as HTMLSelectElement;
+const optionLabels = () => [...kindControl().options].map(option => option.textContent);
+
+async function chooseKind(value: string) {
+  await act(async () => {
+    kindControl().value = value;
+    kindControl().dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+describe('BK-3101 ActivityView narrows the feed by kind', () => {
+  it('starts on All activity and offers every kind but Billing to a Member', () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null } })));
+
+    expect(kindControl().value).toBe('');
+    expect(optionLabels()).toEqual([
+      'All activity',
+      'Modules',
+      'ATCs',
+      'Tests',
+      'Runs',
+      'Bugs',
+      'Milestones',
+      'Members',
+      'Workspace',
+    ]);
+  });
+
+  it('offers Billing to the Owner', () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, canSeeBilling: true })));
+
+    expect(optionLabels()).toContain('Billing');
+  });
+
+  it('reads the kind it was given', () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, kind: 'runs' })));
+
+    expect(kindControl().value).toBe('runs');
+  });
+
+  it('writes the chosen kind into the address and keeps the control on it', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null } })));
+
+    await chooseKind('bugs');
+
+    expect(pushed).toEqual(['/activity?kind=bugs']);
+    expect(kindControl().value).toBe('bugs');
+  });
+
+  it('removes the kind from the address when All activity is chosen', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, kind: 'bugs' })));
+
+    await chooseKind('');
+
+    expect(pushed).toEqual(['/activity']);
+  });
+
+  it('keeps the kind when loading older entries', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: 'cursor-1' }, kind: 'bugs' })));
+
+    await loadOlder();
+
+    expect(fetched).toHaveLength(1);
+    const params = new URL(fetched[0], 'http://localhost').searchParams;
+    expect(params.get('kind')).toBe('bugs');
+    expect(params.get('cursor')).toBe('cursor-1');
+  });
+
+  it('sends no kind while the full feed is shown', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: 'cursor-1' } })));
+
+    await loadOlder();
+
+    expect(new URL(fetched[0], 'http://localhost').searchParams.has('kind')).toBe(false);
+  });
+
+  it('says a kind is empty and offers the way back to the full feed', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [], next_cursor: null }, kind: 'milestones' })));
+
+    expect(byTestId('activity-empty')?.textContent).toContain('No activity of this kind yet');
+    expect(kindControl().value).toBe('milestones');
+
+    await act(async () => { byTestId('activity-show-all')!.click(); });
+
+    expect(pushed).toEqual(['/activity']);
+  });
+
+  it('keeps the full-feed empty copy when no kind is chosen', () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [], next_cursor: null } })));
+
+    expect(byTestId('activity-empty')?.textContent).toContain('No activity yet');
+    expect(byTestId('activity-show-all')).toBeNull();
+  });
+
+  it('keeps the control on the kind and retries within it when the load fails', async () => {
+    act(() => root.render(createElement(ActivityView, {
+      initialPage: { items: [], next_cursor: null },
+      initialError: 'Could not load the activity feed.',
+      kind: 'tests',
+    })));
+
+    expect(byTestId('activity-error')).not.toBeNull();
+    expect(kindControl().value).toBe('tests');
+
+    nextPage = { items: [item(1)], next_cursor: null };
+    await act(async () => { byTestId('activity-retry')!.click(); });
+
+    expect(new URL(fetched[0], 'http://localhost').searchParams.get('kind')).toBe('tests');
+    expect(document.querySelectorAll('[data-testid="activity-rows"] tr').length).toBe(1);
+    expect(kindControl().value).toBe('tests');
   });
 });

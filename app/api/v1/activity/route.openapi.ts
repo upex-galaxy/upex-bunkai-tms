@@ -1,3 +1,4 @@
+import { ACTIVITY_KINDS } from '@lib/activity/kinds';
 import { ErrorEnvelopeSchema, registry, z } from '@lib/openapi/registry';
 
 // BK-49 — the activity feed's response contract. `payload` is NEVER
@@ -240,6 +241,14 @@ const CursorParam = {
   description: 'Opaque page token taken verbatim from the previous response\'s `next_cursor`. A malformed token returns 400 — it never silently falls back to the first page.',
 };
 
+const KindParam = {
+  name: 'kind',
+  in: 'query' as const,
+  required: false,
+  schema: { type: 'string' as const, enum: [...ACTIVITY_KINDS] },
+  description: 'Narrow the feed to one kind of item, lower case, one value. Omit it for the full feed. An unknown, mixed-case or repeated value is a 422. `billing` is Owner only: asked by anyone else it is ignored and the full feed is returned. The narrowing applies to every page, so pass the same `kind` with each `cursor`.',
+};
+
 registry.registerPath({
   method: 'get',
   path: '/api/v1/activity',
@@ -247,13 +256,13 @@ registry.registerPath({
   summary: 'List the workspace activity feed, newest first',
   description: 'Bearer `atc:read` (or cookie session). The whole workspace shared feed, which is why it takes the read scope while a personal notification inbox does not (mirrors `GET /api/v1/tests/{id}/runs`). `bunkai_list_activity` is SECURITY INVOKER — it runs under the caller\'s own RLS, so a non-member workspace_id silently returns an empty page rather than leaking existence. Read-only, MVP-allowlisted event set only (8 of 12 write-site actions); no realtime, no defect activity. Pagination is KEYSET on `(created_at desc, id desc)`. An empty `items` is always a valid 200 — this endpoint never answers 404.',
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
-  parameters: [WorkspaceIdParam, LimitParam, CursorParam],
+  parameters: [WorkspaceIdParam, LimitParam, CursorParam, KindParam],
   responses: {
     200: { description: 'One page of the activity feed (possibly empty).', content: { 'application/json': { schema: ActivityPageSchema } } },
     400: { description: 'An undecodable `cursor` (`bad_request`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:read scope.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    422: { description: 'Validation failed — `workspace_id` missing for a Bearer/PAT caller, or `limit` outside 1..50 (`validation_failed`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    422: { description: 'Validation failed — `workspace_id` missing for a Bearer/PAT caller, `limit` outside 1..50, or a `kind` that is unknown, mixed-case or repeated (`validation_failed`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });
 

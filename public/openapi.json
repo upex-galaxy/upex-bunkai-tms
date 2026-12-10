@@ -11312,6 +11312,26 @@
               "type": "string"
             },
             "description": "Opaque page token taken verbatim from the previous response's `next_cursor`. A malformed token returns 400 — it never silently falls back to the first page."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "modules",
+                "atcs",
+                "tests",
+                "runs",
+                "bugs",
+                "milestones",
+                "members",
+                "workspace",
+                "billing"
+              ]
+            },
+            "description": "Narrow the feed to one kind of item, lower case, one value. Omit it for the full feed. An unknown, mixed-case or repeated value is a 422. `billing` is Owner only: asked by anyone else it is ignored and the full feed is returned. The narrowing applies to every page, so pass the same `kind` with each `cursor`."
           }
         ],
         "responses": {
@@ -11356,7 +11376,7 @@
             }
           },
           "422": {
-            "description": "Validation failed — `workspace_id` missing for a Bearer/PAT caller, or `limit` outside 1..50 (`validation_failed`).",
+            "description": "Validation failed — `workspace_id` missing for a Bearer/PAT caller, `limit` outside 1..50, or a `kind` that is unknown, mixed-case or repeated (`validation_failed`).",
             "content": {
               "application/json": {
                 "schema": {

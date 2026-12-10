@@ -2,6 +2,7 @@ import type { ActivityPage } from '@components/activity/ActivityView';
 import { fetchActivityPage } from '@app/api/v1/activity/response';
 import { ActivitySkeleton, ActivityView } from '@components/activity/ActivityView';
 import { ACTIVITY_PAGE_SIZE } from '@lib/activity/constants';
+import { resolveActivityKind } from '@lib/activity/kinds';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { createClient } from '@lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@lib/workspaces/active';
@@ -14,7 +15,11 @@ import { Suspense } from 'react';
 // instead of waterfalling a client fetch after hydration; `ActivityView` owns
 // every later query (load older, retry) through the API route — mirrors
 // `runs/page.tsx` (BK-37) and `projects/[projectSlug]/runs/page.tsx` (BK-38).
-export default function ActivityPageRoute() {
+interface ActivityPageProps {
+  searchParams: Promise<{ kind?: string | string[] }>
+}
+
+export default function ActivityPageRoute({ searchParams }: ActivityPageProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="border-b border-stroke-2 px-6 py-4">
@@ -22,7 +27,7 @@ export default function ActivityPageRoute() {
         <p className="text-sm text-fg-2">Recent activity across this workspace, newest first.</p>
       </div>
       <Suspense fallback={<ActivitySkeleton />}>
-        <ActivitySection />
+        <ActivitySection searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -50,7 +55,10 @@ const EMPTY_PAGE: ActivityPage = { items: [], next_cursor: null };
 // pure, already-tested function Slice 2 isolated for this. Workspace-id
 // resolution below is NOT reused from `response.ts` — that part IS trivial
 // and stays independently derived, matching every other page in this app.
-async function ActivitySection() {
+async function ActivitySection({ searchParams }: ActivityPageProps) {
+  const { kind: rawKind } = await searchParams;
+  let canSeeBilling = false;
+  let kind = resolveActivityKind(rawKind, canSeeBilling);
   try {
     const supabase = await createClient();
 
@@ -66,21 +74,29 @@ async function ActivitySection() {
     // failure — the honest answer is the same empty state a genuinely-quiet
     // workspace would show (AC3 3.1), not an error block.
     if (activeWorkspaceId === null) {
-      return <ActivityView initialPage={EMPTY_PAGE} />;
+      return <ActivityView key="all" initialPage={EMPTY_PAGE} />;
     }
+
+    const { data: isOwner } = await supabase.rpc('bunkai_is_workspace_owner', { ws_id: activeWorkspaceId });
+    canSeeBilling = isOwner === true;
+    kind = resolveActivityKind(rawKind, canSeeBilling);
 
     const page = await fetchActivityPage(supabase, {
       workspaceId: activeWorkspaceId,
       limit: ACTIVITY_PAGE_SIZE,
       cursorCreatedAt: null,
       cursorId: null,
+      kind,
     });
 
-    return <ActivityView initialPage={page} />;
+    return <ActivityView key={kind ?? 'all'} initialPage={page} kind={kind} canSeeBilling={canSeeBilling} />;
   }
   catch {
     return (
       <ActivityView
+        key={kind ?? 'all'}
+        kind={kind}
+        canSeeBilling={canSeeBilling}
         initialPage={EMPTY_PAGE}
         initialError="Could not load the activity feed."
       />

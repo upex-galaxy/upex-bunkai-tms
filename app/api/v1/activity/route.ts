@@ -4,7 +4,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { cookies } from 'next/headers';
-import { fetchActivityPage, resolveActivityWorkspaceId } from './response';
+import { fetchActivityPage, resolveActivityWorkspaceId, resolveCallerActivityKind } from './response';
 
 // GET /api/v1/activity — workspace activity feed, newest first (BK-49). A
 // read-only, paginated view over the existing `activity_log` table (no new
@@ -69,11 +69,14 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
   // entirely and silently reopen the exact cross-workspace leak the Stage 1
   // review flagged and closed by construction (implementation plan Risk R2;
   // see also `lib/supabase/rpc.ts`'s `listActivity` comment).
+  const kind = await resolveCallerActivityKind(db, { workspaceId, kind: query.kind });
+
   const page = await fetchActivityPage(db, {
     workspaceId,
     limit: query.limit,
     cursorCreatedAt,
     cursorId,
+    kind,
   });
 
   return jsonResponse(page, { status: 200 });
