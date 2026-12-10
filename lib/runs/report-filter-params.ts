@@ -3,13 +3,6 @@ import type { ReportFilterState } from './report-view';
 import { isValidDateParam } from '@lib/traceability/chain-view';
 import { REPORT_EXECUTOR_VALUES, REPORT_STATUS_VALUES } from './report-constants';
 
-// BK-2549 — the Project Test Runs page's filters as address parameters, in the
-// same flat shape as the BK-443 lists: `from`, `to`, `module`, `status`,
-// `executor` (comma lists) and `branch`. Mode is a preset over the Executor
-// choice, so it has no parameter of its own. Shared by the server page (the
-// first paint is already the filtered list) and the client view (which mirrors
-// the address). Pure, no framework imports.
-
 export const REPORT_FILTER_PARAM_KEYS = ['from', 'to', 'module', 'status', 'executor', 'branch'] as const;
 
 const BRANCH_MAX_LENGTH = 255;
@@ -36,9 +29,7 @@ function branchOrNull(value: string | undefined): string | null {
   return trimmed;
 }
 
-// Lenient on purpose: every axis is judged alone, so one junk value never
-// takes the valid ones of the same address down with it. A module that is not
-// one of the Project's active Modules falls back to "all modules".
+// Each axis is judged alone, so one junk value never drops the valid ones.
 export function reportFiltersFromSearchParams(searchParams: RawSearchParams, knownModuleIds: ReadonlySet<string>): ReportFilterState {
   const moduleRaw = firstValue(searchParams.module)?.trim().toLowerCase();
   return {
@@ -62,8 +53,6 @@ export function reportFiltersToParams(filters: ReportFilterState): URLSearchPara
   return params;
 }
 
-// Clears exactly this page's keys and writes the current choices, leaving every
-// other parameter of the address alone.
 export function mergeReportFiltersIntoParams(params: URLSearchParams, filters: ReportFilterState): URLSearchParams {
   const merged = new URLSearchParams(params);
   for (const key of REPORT_FILTER_PARAM_KEYS) { merged.delete(key); }

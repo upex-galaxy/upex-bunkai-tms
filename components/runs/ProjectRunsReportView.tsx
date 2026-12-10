@@ -111,11 +111,7 @@ interface ProjectRunsReportViewProps {
   modules: ProjectRunsReportModule[]
   branchSuggestions?: string[]
   initialPage: RunReportPage
-  // BK-2549 — the filters the address carried when the page was rendered; the
-  // `initialPage` is already the list they select.
   initialFilters?: ReportFilterState
-  // The first page could not be read for these filters (an inverted date
-  // range), so the view queries it itself on mount.
   refetchOnMount?: boolean
   // Set when the SERVER-side first-page read failed; the client renders the
   // error block with a Retry that re-queries through the API route.
@@ -260,8 +256,7 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
 
   // Re-query page 1 whenever ANY filter axis changes. The FIRST run is
   // skipped: the server already delivered page 1 for `initialFilters`, and
-  // re-fetching it on mount would be a pointless round-trip (unless the server
-  // could not read it: `refetchOnMount`). `filters` is
+  // re-fetching it on mount would be a pointless round-trip. `filters` is
   // replaced wholesale (never mutated) by every handler below, so a plain
   // reference-identity dependency fires exactly once per user action.
   const hydrated = useRef(false);
@@ -275,10 +270,7 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
     return () => controller.abort();
   }, [filters, loadFirstPage, startRequest]);
 
-  // BK-2549 — mirror the filters into the address, keeping every foreign
-  // param. `replaceState` (never `router.replace`, which would re-render the
-  // server page for a list that refetches through the API anyway) so a change
-  // never adds a history entry.
+  // replaceState, not router.replace: the list refetches through the API, so no server re-render and no history entry.
   const addressMirrored = useRef(false);
   useEffect(() => {
     if (!addressMirrored.current) {
@@ -290,10 +282,7 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
   }, [filters]);
 
-  // BK-2549 — reconcile with the address once on mount. Coming back from a Run
-  // re-mounts this page from the props its history entry was rendered with,
-  // while `replaceState` left the filtered address in place; without this the
-  // controls and rows could disagree with it. Mount-only by design (BK-443).
+  // Back re-mounts from props rendered before replaceState changed the address, so adopt the address once on mount.
   useEffect(() => {
     const fromAddress = reportFiltersFromSearchParams(
       searchParamsToRecord(new URLSearchParams(window.location.search)),
