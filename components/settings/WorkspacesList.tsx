@@ -2,9 +2,11 @@
 
 import type { DeleteWorkspaceTarget } from '@components/settings/DeleteWorkspaceModal';
 import type { LeaveWorkspaceTarget } from '@components/settings/LeaveWorkspaceModal';
+import type { RenameWorkspaceTarget } from '@components/settings/RenameWorkspaceModal';
 import type { WorkspaceRow } from '@lib/account/workspaces';
 import { DeleteWorkspaceModal } from '@components/settings/DeleteWorkspaceModal';
 import { LeaveWorkspaceModal } from '@components/settings/LeaveWorkspaceModal';
+import { RenameWorkspaceModal } from '@components/settings/RenameWorkspaceModal';
 import { Badge } from '@components/ui/badge';
 import { Button } from '@components/ui/button';
 import { Card, CardContent, CardHeader } from '@components/ui/card';
@@ -35,6 +37,7 @@ export function WorkspacesList({ workspaces, error = false, enableLeaveAction = 
   const state = resolveWorkspacesViewState({ error, rowCount: workspaces.length });
   const [leaveTarget, setLeaveTarget] = useState<LeaveWorkspaceTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteWorkspaceTarget | null>(null);
+  const [renameTarget, setRenameTarget] = useState<RenameWorkspaceTarget | null>(null);
   const [liveMessage, setLiveMessage] = useState('');
 
   return (
@@ -158,6 +161,18 @@ export function WorkspacesList({ workspaces, error = false, enableLeaveAction = 
                             </Button>
                           )
                     )}
+                    {ws.role === 'owner' && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        data-testid={`workspace-rename-${ws.slug}`}
+                        aria-label={`Rename workspace ${ws.name} (${ws.slug})`}
+                        onClick={() => setRenameTarget({ id: ws.id, slug: ws.slug, name: ws.name })}
+                      >
+                        Rename
+                      </Button>
+                    )}
                     {/* AC-01/AC-02/AC-12: owner-only, offered even for a sole
                         owner's only workspace (no v_other_active_owners state
                         to draw -- see master-design-plan.md §4.18). */}
@@ -197,6 +212,10 @@ export function WorkspacesList({ workspaces, error = false, enableLeaveAction = 
           <DeleteWorkspaceModal
             workspace={deleteTarget}
             onClose={() => setDeleteTarget(null)}
+          />
+          <RenameWorkspaceModal
+            workspace={renameTarget}
+            onClose={() => setRenameTarget(null)}
           />
         </>
       )}
