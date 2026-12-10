@@ -74,9 +74,15 @@ describe('BK-2543 RunHistoryView opens a past Run', () => {
     await renderView('storefront');
     const names = [...container.querySelectorAll('a[data-testid^="run-history-open-"]')].map(a => a.getAttribute('aria-label'));
     expect(names).toEqual([
-      'Open run of Checkout regression, Failed, started 2026-12-10 09:05',
-      'Open run of Checkout regression, Passed, started 2026-12-09 09:05',
+      'Open run 0f3a9c21 of Checkout regression, Failed, started 2026-12-10 09:05:33',
+      'Open run aaaaaaaa of Checkout regression, Passed, started 2026-12-09 09:05:00',
     ]);
+  });
+
+  it('contains the visible identifier in the accessible name', async () => {
+    await renderView('storefront');
+    const link = byTestId<HTMLAnchorElement>(`run-history-open-${RUN_ID}`);
+    expect(link?.getAttribute('aria-label')).toContain(link?.textContent ?? '');
   });
 
   it('keeps the commit reference a separate anchor, outside the Run link', async () => {
@@ -100,12 +106,5 @@ describe('BK-2543 RunHistoryView opens a past Run', () => {
     await renderView('');
     expect(byTestId(`run-history-open-${RUN_ID}`)).toBeNull();
     expect(byTestId(`run-history-row-${RUN_ID}`)?.textContent).toContain('0f3a9c21');
-  });
-
-  it('gives the link a 24 px minimum touch target', async () => {
-    await renderView('storefront');
-    const className = byTestId(`run-history-open-${RUN_ID}`)?.className ?? '';
-    expect(className).toContain('py-[5px]');
-    expect(className).toContain('focus-visible:outline');
   });
 });

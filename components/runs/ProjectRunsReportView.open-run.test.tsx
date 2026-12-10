@@ -74,8 +74,8 @@ describe('BK-2543 ProjectRunsReportView opens a past Run', () => {
 
   it('names each link by Test, outcome and start', async () => {
     await renderView('storefront');
-    expect(link(FAILED.id)?.getAttribute('aria-label')).toBe('Open run of Checkout regression, Failed, started 2026-12-10 09:05');
-    expect(link(RUNNING.id)?.getAttribute('aria-label')).toBe('Open run of Checkout regression, Running, started 2026-12-10 10:00');
+    expect(link(FAILED.id)?.getAttribute('aria-label')).toBe('Open run of Checkout regression, Failed, started 2026-12-10 09:05:33');
+    expect(link(RUNNING.id)?.getAttribute('aria-label')).toBe('Open run of Checkout regression, Running, started 2026-12-10 10:00:00');
   });
 
   it('shows the title as plain text when there is no project slug', async () => {
