@@ -43,22 +43,19 @@ export const CREDENTIAL_ACCOUNT_WINDOWS: RateLimitWindow[] = [
   { windowSeconds: 900, max: 10 },
 ];
 
-// BK-3212: QA automation signs in many times per account from one origin, so
-// staging and local dev use far higher budgets. Bounded rather than off, so the
-// store path stays exercised. Only the platform-set `VERCEL_ENV` and `NODE_ENV`
-// are read, never a header or a query; anything unrecognised gets production.
+// BK-3212: relaxed budgets for QA automation, read only from platform-set variables.
 export const RELAXED_SOURCE_WINDOWS: RateLimitWindow[] = [
-  { windowSeconds: 60, max: 600 },
-  { windowSeconds: 3600, max: 6000 },
+  { windowSeconds: 60, max: 120 },
+  { windowSeconds: 3600, max: 1200 },
 ];
 export const RELAXED_ACCOUNT_WINDOWS: RateLimitWindow[] = [
-  { windowSeconds: 900, max: 1000 },
+  { windowSeconds: 900, max: 100 },
 ];
 
 export type RateLimitProfile = 'production' | 'relaxed';
 
 export function rateLimitProfile(runtimeEnv: Record<string, string | undefined> = process.env): RateLimitProfile {
-  if (runtimeEnv.VERCEL_ENV === 'preview') {
+  if (runtimeEnv.VERCEL_ENV === 'preview' && runtimeEnv.VERCEL_TARGET_ENV === 'staging') {
     return 'relaxed';
   }
   if (runtimeEnv.VERCEL_ENV === undefined && runtimeEnv.NODE_ENV === 'development') {
@@ -79,8 +76,12 @@ export function checkEmailWindows(runtimeEnv?: Record<string, string | undefined
   return rateLimitProfile(runtimeEnv) === 'relaxed' ? RELAXED_SOURCE_WINDOWS : CHECK_EMAIL_WINDOWS;
 }
 
-export function rateLimitKey(parts: { scope: string, identifier: string, step: string }): string {
-  return `${parts.scope}:${parts.identifier}:${parts.step}`;
+export function rateLimitKey(
+  parts: { scope: string, identifier: string, step: string },
+  runtimeEnv?: Record<string, string | undefined>,
+): string {
+  const key = `${parts.scope}:${parts.identifier}:${parts.step}`;
+  return rateLimitProfile(runtimeEnv) === 'relaxed' ? `relaxed:${key}` : key;
 }
 
 // BR-2: only headers the hosting platform (Vercel) itself asserts. Vercel
