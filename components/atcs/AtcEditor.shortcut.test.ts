@@ -199,6 +199,7 @@ describe('saved ATC: save shortcut', () => {
     const event = await pressKey({ ctrlKey: true });
     expect(event.defaultPrevented).toBe(true);
     expect(saves).toEqual([]);
+    expect(document.querySelector('[data-testid="archive-atc-dialog"]')).not.toBeNull();
   });
 
   test('a failed save keeps the draft and a later press sends exactly one new save', async () => {
@@ -221,5 +222,7 @@ describe('saved ATC: save shortcut', () => {
     const button = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('Save ATC'))!;
     expect(Array.from(button.querySelectorAll('.kbd')).map(k => k.textContent)).toEqual(['Ctrl', 'S']);
     expect(button.getAttribute('title')).toBe('Save ATC (Ctrl+S)');
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('Control+S');
+    expect(Array.from(button.querySelectorAll('.kbd')).every(k => k.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 });
