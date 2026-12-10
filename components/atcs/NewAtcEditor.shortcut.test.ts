@@ -23,12 +23,8 @@ void mock.module('next/navigation', () => ({ useRouter: () => ROUTER }));
 void mock.module('sonner', () => ({
   toast: { success: (message: string) => { events.push(`toast ${message}`); }, error: () => {} },
 }));
-const revalidateFails = false;
 void mock.module('@app/(app)/atcs/actions', () => ({
-  revalidateAfterAtcCreated: async () => {
-    events.push('revalidate');
-    if (revalidateFails) { throw new Error('revalidate failed'); }
-  },
+  revalidateAfterAtcCreated: async () => { events.push('revalidate'); },
 }));
 
 function StepEditorStub({ language, value, onChange }: { language: string, value: string, onChange: (next: string) => void }) {
@@ -191,6 +187,8 @@ describe('new ATC: save shortcut', () => {
     const button = container.querySelector('[data-testid="new-atc-submit"]') as HTMLElement;
     expect(Array.from(button.querySelectorAll('.kbd')).map(k => k.textContent)).toEqual(['Ctrl', 'S']);
     expect(button.getAttribute('title')).toBe('Create ATC (Ctrl+S)');
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('Control+S');
+    expect(Array.from(button.querySelectorAll('.kbd')).every(k => k.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 
   test('stops listening once the editor is gone', async () => {
