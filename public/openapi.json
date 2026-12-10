@@ -10623,7 +10623,8 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "example": "Acme QA"
+            "example": "Acme QA",
+            "description": "Workspace name, trimmed, then 1 to 80 characters counted in code points. Control characters and names with no visible character are refused with 422 `validation_failed`."
           },
           "slug": {
             "type": "string",
@@ -10680,7 +10681,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "description": "New display name. The only mutable field today — slug rotation is post-MVP."
+            "description": "New display name, trimmed, then 1 to 80 characters counted in code points. Control characters and names with no visible character are refused with 422. The only mutable field today: a `slug` key is ignored."
           }
         },
         "description": "At least one field is required. An empty object `{}` parses cleanly against this schema but is rejected by the handler with 400 `bad_request` (\"Provide at least one field to update.\"), so the constraint is not visible in the schema itself."
