@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 // 2026-10-04). Same modal family as TestPickerDialog / BugFormDialog (fixed inset,
 // role="dialog"). The server RPC is the enforcement point: the verdict-required message
 // shown here is the SAME one the API answers with (lib/test-plans/close-validation.ts).
+// Focus opens on the panel, never on a verdict: a second Enter or Space from the opener would otherwise choose "passed" for the user.
 
 interface CloseTestPlanDialogProps {
   open: boolean
@@ -39,6 +40,7 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const inFlightRef = useRef(false);
 
   useModalDismiss(open, () => {
     if (submitting || summary !== '' || verdict !== null) { return; }
@@ -47,7 +49,7 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
   }, panelRef);
 
   useEffect(() => {
-    if (open) { panelRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus(); }
+    if (open) { panelRef.current?.focus(); }
   }, [open]);
 
   const dismiss = () => {
@@ -75,12 +77,13 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
   const summaryTooLong = summaryLength > PLAN_SUMMARY_MAX;
 
   const confirm = async () => {
-    if (submitting) { return; }
+    if (submitting || inFlightRef.current) { return; }
     if (verdict === null) {
       setError('Select a verdict (passed or failed) to close the plan.');
       return;
     }
     if (summaryTooLong) { return; }
+    inFlightRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -92,11 +95,13 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
         setError(body.error?.message ?? 'Could not close the plan.');
+        inFlightRef.current = false;
         setSubmitting(false);
         // 409: the plan changed under us (already closed elsewhere). Re-read the real state.
         if (response.status === 409) { router.refresh(); }
         return;
       }
+      inFlightRef.current = false;
       setSubmitting(false);
       setVerdict(null);
       setSummary('');
@@ -104,6 +109,7 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
     }
     catch (err) {
       setError(err instanceof Error ? err.message : 'Network error.');
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -116,7 +122,8 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
         role="dialog"
         aria-modal="true"
         aria-label="Close plan"
-        className="flex max-h-[85vh] w-full max-w-[520px] flex-col overflow-y-auto rounded-3 border border-stroke-2 bg-surface-1 p-5"
+        tabIndex={-1}
+        className="flex max-h-[85vh] w-full max-w-[520px] flex-col overflow-y-auto rounded-3 border border-stroke-2 bg-surface-1 p-5 outline-none"
         onClick={e => e.stopPropagation()}
       >
         <div className="mb-1 flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-fg-1">
