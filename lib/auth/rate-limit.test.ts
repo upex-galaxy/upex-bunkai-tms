@@ -17,7 +17,16 @@ afterAll(() => {
   }
 });
 
-const { digestAccount, digestSource, rateLimitKey, sourceFromHeaders } = await import('./rate-limit');
+const {
+  accountWindows,
+  checkEmailWindows,
+  digestAccount,
+  digestSource,
+  rateLimitKey,
+  rateLimitProfile,
+  sourceFromHeaders,
+  sourceWindows,
+} = await import('./rate-limit');
 
 describe('rate-limit helpers (BK-743)', () => {
   it('builds scope:identifier:step keys', () => {
@@ -45,5 +54,37 @@ describe('rate-limit helpers (BK-743)', () => {
     expect(d).not.toBe(digestAccount('user@x.com', 'secret-b'));
     expect(d).not.toBe(digestSource('user@x.com', 'secret-a'));
     expect(d).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('rate-limit profile by environment (BK-3212)', () => {
+  const production = { VERCEL_ENV: 'production', NODE_ENV: 'production' };
+  const staging = { VERCEL_ENV: 'preview', NODE_ENV: 'production' };
+
+  it('keeps the production thresholds exactly', () => {
+    expect(rateLimitProfile(production)).toBe('production');
+    expect(sourceWindows(production)).toEqual([{ windowSeconds: 60, max: 10 }, { windowSeconds: 3600, max: 60 }]);
+    expect(accountWindows(production)).toEqual([{ windowSeconds: 900, max: 10 }]);
+    expect(checkEmailWindows(production)).toEqual([{ windowSeconds: 60, max: 10 }, { windowSeconds: 3600, max: 60 }]);
+  });
+
+  it('relaxes staging so 30+ sign-ins per account per hour pass', () => {
+    expect(rateLimitProfile(staging)).toBe('relaxed');
+    expect(accountWindows(staging)[0].max).toBeGreaterThanOrEqual(100);
+    expect(sourceWindows(staging).every(w => w.max >= 100)).toBe(true);
+    expect(checkEmailWindows(staging)).toEqual(sourceWindows(staging));
+  });
+
+  it('relaxes local dev only when no Vercel environment is set', () => {
+    expect(rateLimitProfile({ NODE_ENV: 'development' })).toBe('relaxed');
+    expect(rateLimitProfile({ VERCEL_ENV: 'development', NODE_ENV: 'development' })).toBe('production');
+  });
+
+  it('falls back to production for an unknown or missing environment', () => {
+    expect(rateLimitProfile({})).toBe('production');
+    expect(rateLimitProfile({ NODE_ENV: 'production' })).toBe('production');
+    expect(rateLimitProfile({ VERCEL_ENV: 'staging', NODE_ENV: 'production' })).toBe('production');
+    expect(rateLimitProfile({ VERCEL_ENV: '', NODE_ENV: 'development' })).toBe('production');
+    expect(sourceWindows({ VERCEL_ENV: 'qa' })).toEqual(sourceWindows(production));
   });
 });
