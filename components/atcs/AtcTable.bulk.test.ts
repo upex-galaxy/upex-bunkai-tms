@@ -174,7 +174,7 @@ describe('selecting ATCs', () => {
     expect(byId(container, 'atc-bulk-bar')).toBeNull();
   });
 
-  test('BK-3098: on a compact screen the bar and the table pane share one vertical scroll and the pane is capped, with its header pinned inside it; otherwise only the pane scrolls', () => {
+  test('BK-3210: on a compact screen the bar and the table pane share one vertical scroll and the pane is capped, with its header pinned inside it; otherwise only the pane scrolls', () => {
     const { container } = mount(FOUR);
     click(all(container, 'atc-row-select')[3]);
     const list = container.firstElementChild as HTMLElement;
@@ -193,7 +193,7 @@ describe('selecting ATCs', () => {
     expect(pane.querySelector('thead tr')?.classList.contains('sticky')).toBe(true);
   });
 
-  test('BK-3098: the bar scrolls itself into view when it appears, so a selection made after scrolling is seen', () => {
+  test('BK-3210: the bar scrolls itself into view when it appears, so a selection made after scrolling is seen', () => {
     const calls: unknown[] = [];
     const proto = HTMLElement.prototype as { scrollIntoView: unknown };
     const original = proto.scrollIntoView;
