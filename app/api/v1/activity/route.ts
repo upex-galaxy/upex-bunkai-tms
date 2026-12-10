@@ -21,11 +21,6 @@ import { fetchActivityPage, resolveActivityWorkspaceId, resolveCallerActivityKin
 //                         known open gap this route inherits, not something
 //                         it re-solves).
 //   ?limit=<1..50>        optional, default 30 (out of range → 422).
-//   ?kind=<kind>          optional single kind (BK-3101): modules, atcs, tests,
-//                         runs, bugs, milestones, members, workspace, billing.
-//                         Unknown, mixed-case or repeated → 422. `billing` asked
-//                         by a non-Owner is ignored and answers the full feed,
-//                         the same way the screen treats that address.
 //   ?cursor=<opaque>      optional page token from a previous `next_cursor`;
 //                         malformed → 400, never a silent first page.
 //
