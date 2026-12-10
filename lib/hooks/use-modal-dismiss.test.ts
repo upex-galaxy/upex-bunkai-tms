@@ -84,6 +84,17 @@ describe('useModalDismiss', () => {
     expect(focusedTestId()).toBe('last');
   });
 
+  test('Shift+Tab from the focused container itself wraps to the last control', async () => {
+    const { render } = await mount();
+    await render(createElement(Dialog, { open: true }));
+    const dialog = document.querySelector<HTMLElement>('[data-testid="dialog"]')!;
+    dialog.tabIndex = -1;
+    dialog.focus();
+    expect(focusedTestId()).toBe('dialog');
+    press('Tab', true);
+    expect(focusedTestId()).toBe('last');
+  });
+
   test('closing through open=false gives focus back to the trigger', async () => {
     const { render } = await mount();
     await render(createElement(Dialog, { open: true }));

@@ -65,7 +65,7 @@ export function useModalDismiss(open: boolean, onClose: () => void, containerRef
       }
       const first = visible[0];
       const last = visible[visible.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === container)) {
         event.preventDefault();
         last.focus();
       }
