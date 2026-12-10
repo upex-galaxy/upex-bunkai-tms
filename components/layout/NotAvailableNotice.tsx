@@ -9,15 +9,13 @@ interface NotAvailableNoticeProps {
 }
 
 export function NotAvailableNotice({ href, linkLabel, testId, fullPage = false }: NotAvailableNoticeProps) {
-  const Heading = fullPage ? 'h1' : 'div';
-
   return (
     <main
       data-testid={testId}
       className={`flex flex-col items-center justify-center gap-3 px-6 text-center ${fullPage ? 'min-h-screen' : 'min-h-0 flex-1'}`}
     >
       <FileQuestion size={28} className="text-fg-4" aria-hidden="true" />
-      <Heading className="text-sm font-medium text-fg-1">This page is not available</Heading>
+      <h1 className="text-sm font-medium text-fg-1">This page is not available</h1>
       <p className="max-w-sm text-xs leading-relaxed text-fg-3">
         It may have been moved or deleted, or you don’t have access to it.
       </p>
