@@ -6,6 +6,7 @@ import { revalidateAfterAtcCreated } from '@app/(app)/atcs/actions';
 import { AnchoringPanel } from '@components/atcs/AnchoringPanel';
 import { AtcPreview } from '@components/atcs/AtcPreview';
 import { AuthoringFormatHint } from '@components/atcs/AuthoringFormatHint';
+import { useSaveShortcut } from '@components/atcs/useSaveShortcut';
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { Select } from '@components/ui/select';
@@ -23,13 +24,14 @@ import {
   titleValid,
 } from '@lib/atcs/builder-guards';
 import { ATC_UNSPECIFIED_LABEL } from '@lib/atcs/list-filters';
+import { saveShortcutHint, saveShortcutKeys } from '@lib/atcs/save-shortcut';
 import { ATC_PRIORITIES, ATC_TECHNIQUES } from '@lib/atcs/validation';
 import { cn } from '@lib/utils';
 import { ChevronLeft, Plus } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 const StepEditor = dynamic(
@@ -230,12 +232,16 @@ export function NewAtcEditor({
     return null;
   };
 
+  const submitInFlight = useRef(false);
+
   const handleSubmit = async () => {
+    if (submitInFlight.current) { return; }
     const invalid = validationError();
     if (invalid) {
       setError(invalid);
       return;
     }
+    submitInFlight.current = true;
     setSubmitting(true);
     setError(null);
 
@@ -269,6 +275,7 @@ export function NewAtcEditor({
         const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
         setError(friendlyError(body));
         setIdempotencyKey(crypto.randomUUID());
+        submitInFlight.current = false;
         setSubmitting(false);
         return;
       }
@@ -287,9 +294,13 @@ export function NewAtcEditor({
     catch (err) {
       setError(err instanceof Error ? err.message : 'Network error.');
       setIdempotencyKey(crypto.randomUUID());
+      submitInFlight.current = false;
       setSubmitting(false);
     }
   };
+
+  const { isMac } = useSaveShortcut(() => { void handleSubmit(); });
+  const [saveKeyMod, saveKeyLetter] = saveShortcutKeys(isMac);
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-surface-0" data-testid="new-atc-editor">
@@ -321,13 +332,15 @@ export function NewAtcEditor({
             disabled={!canSave}
             title={
               canSave
-                ? 'Create ATC'
+                ? `Create ATC (${saveShortcutHint(isMac)})`
                 : validationError() ?? 'Create ATC'
             }
             className={cn(!canSave && 'cursor-not-allowed')}
           >
             <Plus size={11} />
             {submitting ? 'Creating…' : 'Create ATC'}
+            <span className="kbd">{saveKeyMod}</span>
+            <span className="kbd">{saveKeyLetter}</span>
           </Button>
         </div>
       </div>
