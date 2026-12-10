@@ -51,7 +51,7 @@ async function seedInvite(workspaceId: string, args: { role: string, invitedBy: 
     invited_by_user_id: args.invitedBy ? users[args.invitedBy].id : null,
     ...(args.expiresAt ? { expires_at: args.expiresAt } : {}),
   }).select('id').single(), `invite ${args.role}`);
-  f.must(await f.service().from('workspace_invite_secrets').insert({ invite_id: row.id, token_hash: tokenHashOf(row.id) }), `secret ${args.role}`);
+  f.must(await f.service().from('workspace_invite_secrets').insert({ invite_id: row.id, token_hash: tokenHashOf(row.id) }).select('invite_id').single(), `secret ${args.role}`);
   return row.id;
 }
 
@@ -146,7 +146,7 @@ describeOrSkip('BK-1589 — invite accept re-validates the inviter under lock (A
       { signature: ACCEPT, clause: /order by wm\.user_id\s+for update/, unlocked: 'order by wm.user_id', tempName: 'accept_without_member_lock' },
       async session => overlapOnMemberRow(
         { workspaceId: seed.workspaceId, userId: users.admin.id },
-        [async () => session.unsafe('select pg_temp.accept_without_member_lock($1::uuid, $2::uuid)', [invite, users.invitee.id])],
+        [async () => session.unsafe('select pg_temp.accept_without_member_lock($1::uuid, $2::uuid, $3::text)', [invite, users.invitee.id, tokenHashOf(invite)])],
         async () => {
           // The row is still held, and the member is already in.
           expect(await f.memberRow(seed.workspaceId, 'invitee')).not.toBeNull();
@@ -187,7 +187,7 @@ describeOrSkip('BK-1589 — invite accept re-validates the inviter under lock (A
           hold: async holder => holder`update public.workspaces set deleted_at = now() where id = ${seed.workspaceId}::uuid returning 1`,
           release: 'commit',
         },
-        [async () => session.unsafe('select pg_temp.accept_without_workspace_lock($1::uuid, $2::uuid)', [invite, users.invitee.id])],
+        [async () => session.unsafe('select pg_temp.accept_without_workspace_lock($1::uuid, $2::uuid, $3::text)', [invite, users.invitee.id, tokenHashOf(invite)])],
       ),
     );
     expect(blocked).toEqual([0]);
@@ -225,7 +225,7 @@ describeOrSkip('BK-1589 — invite accept re-validates the inviter under lock (A
           hold: async holder => holder`update public.workspace_invites set revoked_at = now() where id = ${invite}::uuid returning 1`,
           release: 'commit',
         },
-        [async () => session.unsafe('select pg_temp.accept_without_invite_lock($1::uuid, $2::uuid)', [invite, users.invitee.id])],
+        [async () => session.unsafe('select pg_temp.accept_without_invite_lock($1::uuid, $2::uuid, $3::text)', [invite, users.invitee.id, tokenHashOf(invite)])],
       ),
     );
     // Red for the test above. It still waits, on its own stamp, so the answer is
@@ -407,7 +407,7 @@ describeOrSkip('BK-1589 — invite accept re-validates the inviter under lock (A
     const seed = await f.seedWorkspace('stale-token', { owner: 'owner', admin: 'admin' });
     const invite = await seedInvite(seed.workspaceId, { role: 'member', invitedBy: 'admin' });
     const oldHash = tokenHashOf(invite);
-    f.must(await f.service().from('workspace_invite_secrets').update({ token_hash: `${oldHash}-rotated` }).eq('invite_id', invite), 'rotate secret');
+    f.must(await f.service().from('workspace_invite_secrets').update({ token_hash: `${oldHash}-rotated` }).eq('invite_id', invite).select('invite_id').single(), 'rotate secret');
 
     const stale = await accept(invite, 'invitee', oldHash);
     expect(stale.error?.code).toBe('P0002');
@@ -455,7 +455,7 @@ describeOrSkip('BK-1589 — invite accept re-validates the inviter under lock (A
     try {
       await sql.begin(async (tx) => {
         await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: users.owner.id, role: 'authenticated' })}, true)`;
-        await tx`select public.bunkai_accept_workspace_invite(${invite}::uuid, ${users.invitee.id}::uuid)`;
+        await tx`select public.bunkai_accept_workspace_invite(${invite}::uuid, ${users.invitee.id}::uuid, ${tokenHashOf(invite)})`;
       });
     }
     catch (error) {
