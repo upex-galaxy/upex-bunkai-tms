@@ -1,5 +1,5 @@
-import { sniffImage } from '@lib/storage/image-sniff';
 import { EVIDENCE_SNIFF_BYTES } from '@lib/storage/evidence-policy';
+import { sniffImage } from '@lib/storage/image-sniff';
 
 // BK-2784 - pasting a screenshot as step evidence: the clipboard side. Framework-agnostic and
 // free of React, so every rule is testable without a browser. The upload itself is unchanged
@@ -15,6 +15,8 @@ export interface ClipboardSource {
   types?: ArrayLike<string> | null
   getData: (format: string) => string
 }
+
+export type PasteSink = (files: File[]) => Promise<number>;
 
 export type PasteFieldContext = 'none' | 'step-text-field' | 'other-editable';
 
@@ -59,7 +61,7 @@ export function resolvePasteAction(input: {
   return { kind: 'attach' };
 }
 
-const GENERIC_CLIPBOARD_NAME = /^image(\.[a-z0-9]+)?$/i;
+const GENERIC_CLIPBOARD_NAME = /^image(?:\.[a-z0-9]+)?$/i;
 
 export function isGenericClipboardName(name: string): boolean {
   return name.trim() === '' || GENERIC_CLIPBOARD_NAME.test(name.trim());

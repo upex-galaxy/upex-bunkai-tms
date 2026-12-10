@@ -114,7 +114,7 @@ describe('namePastedFiles', () => {
 
   it('keeps the bytes of the original file', async () => {
     const [file] = await namePastedFiles([new File([PNG], '', { type: 'image/png' })], now);
-    expect(new Uint8Array(await file!.arrayBuffer())).toEqual(PNG);
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(PNG);
   });
 });
 
