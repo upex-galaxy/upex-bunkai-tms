@@ -224,7 +224,7 @@ export function AtcTable({ atcs, projectSlug }: AtcTableProps) {
   });
 
   return (
-    // `compact` (a phone, or any window at most 480 px tall): the strip, the bulk bar and the table pane scroll as one, and the pane is capped in height so a selection never squeezes it (BK-3098).
+    // `compact` (a phone, or any window at most 480 px tall): the strip, the bulk bar and the table pane scroll as one, and the pane is capped in height so a selection never squeezes it.
     <div className="flex flex-1 flex-col overflow-hidden compact:overflow-y-auto">
       <div className="flex items-center justify-between border-b border-stroke-1 bg-surface-1 px-4 py-2">
         <div className="flex items-center gap-2 text-sm">

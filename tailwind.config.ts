@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 type ColorFn = (options: { opacityValue?: string | number }) => string;
 interface Palette { [key: string]: string | Palette }
@@ -50,9 +51,6 @@ const config: Config = {
       padding: '1rem',
     },
     extend: {
-      screens: {
-        compact: { raw: '(max-width: 639px), (max-height: 480px)' },
-      },
       colors: withAlphaModifier({
         // Surfaces — warm-cool neutral, dark
         surface: {
@@ -181,7 +179,11 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin((api) => {
+      api.addVariant('compact', '@media (max-width: 639px), (max-height: 480px)');
+    }),
+  ],
 };
 
 export default config;
