@@ -112,3 +112,14 @@ live `md5(prosrc)` equals the file's function body for all three functions:
 `authenticated` and `service_role` (the sweep: `postgres` and `service_role`
 only) plus `qa_inspector_rw`, and the pg_cron job `bunkai-sweep-inactive-agent-runs`
 is scheduled at `*/5 * * * *`.
+
+### 2026-12-10 — 0068 amendment row collapsed to one row
+
+`0068_story_traceability_report.sql` had two ledger rows: `20260807183201`
+(the first apply) and `20260807183758` named `0068_story_traceability_report_v2`,
+an amend-in-place re-apply of `bunkai_report_story_traceability` that added the
+`chain_test` CTE. The v2 statement equals the function in the committed file apart
+from comments, so it is fully subsumed (and the function was later replaced by
+0069, 0116 and 0134 anyway). The v2 row was deleted and the surviving row's
+`statements` reset to the file content (md5 match). Ledger DML only, zero schema
+impact.
