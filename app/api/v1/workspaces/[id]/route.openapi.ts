@@ -4,7 +4,7 @@ import { WorkspaceSchema } from '../route.openapi';
 const PatchBodySchema = z
   .object({
     name: z.string().min(1).max(80).optional().openapi({
-      description: 'New display name. The only mutable field today — slug rotation is post-MVP.',
+      description: 'New display name, trimmed, then 1 to 80 characters counted in code points. Control characters and names with no visible character are refused with 422. The only mutable field today: a `slug` key is ignored.',
     }),
   })
   .openapi('WorkspacePatchBody', {
