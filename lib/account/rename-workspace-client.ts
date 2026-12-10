@@ -8,6 +8,21 @@ export type RenameWorkspaceOutcome
 
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
+interface ValidationBody {
+  error?: { details?: unknown }
+}
+
+async function validationMessage(response: Response, name: string): Promise<string> {
+  const json = await response.json().catch(() => null) as ValidationBody | null;
+  const details = json?.error?.details;
+  const first = Array.isArray(details) ? details[0] as { message?: unknown } | undefined : undefined;
+  if (typeof first?.message === 'string' && first.message.length > 0) {
+    return first.message;
+  }
+  const parsed = parseWorkspaceName(name);
+  return parsed.ok ? WORKSPACE_NAME_COPY.invalidCharacters : workspaceNameMessage(parsed.issue);
+}
+
 export async function renameWorkspace(
   { workspaceId, name }: { workspaceId: string, name: string },
   fetchImpl: FetchLike = fetch,
@@ -33,8 +48,7 @@ export async function renameWorkspace(
     return { kind: 'forbidden', message: WORKSPACE_NAME_COPY.notAllowed };
   }
   if (response.status === 422) {
-    const parsed = parseWorkspaceName(name);
-    return { kind: 'invalid', message: parsed.ok ? WORKSPACE_NAME_COPY.saveFailed : workspaceNameMessage(parsed.issue) };
+    return { kind: 'invalid', message: await validationMessage(response, name) };
   }
   return { kind: 'error', message: WORKSPACE_NAME_COPY.saveFailed };
 }
