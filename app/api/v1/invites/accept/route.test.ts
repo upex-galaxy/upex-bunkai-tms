@@ -171,7 +171,7 @@ describe('redeemInvite — the accept RPC behind the route (BK-1589)', () => {
 
   async function refusal(error: { code: string, message: string }) {
     try {
-      await redeemInvite(fakeAdmin({ error }), { inviteId: INVITE_ID, userId: 'user' });
+      await redeemInvite(fakeAdmin({ error }), { inviteId: INVITE_ID, userId: 'user', tokenHash: 'hash' });
     }
     catch (err) {
       expect(err).toBeInstanceOf(ApiError);
@@ -183,9 +183,9 @@ describe('redeemInvite — the accept RPC behind the route (BK-1589)', () => {
 
   it('sends the invite and the caller to the RPC and returns what it redeemed', async () => {
     const calls: unknown[] = [];
-    const redeemed = await redeemInvite(fakeAdmin({ data: { workspace_id: WORKSPACE_ID, role: 'admin' } }, calls), { inviteId: INVITE_ID, userId: 'user' });
+    const redeemed = await redeemInvite(fakeAdmin({ data: { workspace_id: WORKSPACE_ID, role: 'admin' } }, calls), { inviteId: INVITE_ID, userId: 'user', tokenHash: 'hash' });
     expect(redeemed).toEqual({ workspace_id: WORKSPACE_ID, role: 'admin' });
-    expect(calls).toEqual([{ name: 'bunkai_accept_workspace_invite', args: { p_invite_id: INVITE_ID, p_user_id: 'user' } }]);
+    expect(calls).toEqual([{ name: 'bunkai_accept_workspace_invite', args: { p_invite_id: INVITE_ID, p_user_id: 'user', p_token_hash: 'hash' } }]);
   });
 
   it('an inviter who lost the authority is a 409 with the neutral message (AC-4.1, AC-4.2, AC-4.5)', async () => {

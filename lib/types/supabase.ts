@@ -2581,7 +2581,7 @@ export interface Database {
         Returns: Json
       }
       bunkai_accept_workspace_invite: {
-        Args: { p_invite_id: string, p_user_id: string }
+        Args: { p_invite_id: string, p_token_hash: string, p_user_id: string }
         Returns: Json
       }
       bunkai_add_tests_to_plan: {

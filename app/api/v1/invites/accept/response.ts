@@ -64,7 +64,7 @@ export interface RedeemedInvite {
 // client: nothing else may execute the RPC.
 export async function redeemInvite(
   admin: SupabaseClient<Database>,
-  params: { inviteId: string, userId: string },
+  params: { inviteId: string, userId: string, tokenHash: string },
 ): Promise<RedeemedInvite> {
   const { data, error } = await acceptWorkspaceInvite(admin, params);
   if (error) {
