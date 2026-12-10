@@ -829,8 +829,7 @@ interface MenuItem {
 
 type MenuEntry = MenuItem | 'divider';
 
-// The glyph a menu item prints for a key press, so a shown shortcut and its handler share one spelling.
-// A bare Enter is left to the focused item's native activation.
+// A bare Enter stays native so it activates the focused entry, not always Open.
 function shortcutOf(e: React.KeyboardEvent): string | null {
   const mod = e.metaKey || e.ctrlKey;
   if (e.altKey || e.shiftKey) { return null; }
@@ -839,6 +838,10 @@ function shortcutOf(e: React.KeyboardEvent): string | null {
   if (e.key === 'F2') { return 'F2'; }
   if (e.key === 'Backspace' || e.key === 'Delete') { return '⌫'; }
   return e.key === 'e' || e.key === 'E' ? 'E' : null;
+}
+
+function ariaShortcut(glyph: string): string {
+  return glyph.replace('⌘', 'Meta+').replace('⏎', 'Enter').replace('⌫', 'Backspace');
 }
 
 interface ContextMenuProps {
@@ -912,12 +915,10 @@ function ExplorerContextMenu({
     }
     const chord = shortcutOf(e);
     if (chord) {
+      e.preventDefault();
       const hit = menuRef.current?.querySelector<HTMLButtonElement>(`[role="menuitem"][data-shortcut="${chord}"]:not(:disabled)`);
-      if (hit) {
-        e.preventDefault();
-        hit.click();
-        return;
-      }
+      hit?.click();
+      return;
     }
     const items = enabledItems();
     if (items.length === 0) { return; }
@@ -1081,6 +1082,7 @@ function ExplorerContextMenu({
                   role="menuitem"
                   data-testid={`ctx-${it.label.toLowerCase().replace(/\s+/g, '-')}`}
                   data-shortcut={it.shortcut}
+                  aria-keyshortcuts={it.shortcut && !it.soon ? ariaShortcut(it.shortcut) : undefined}
                   disabled={it.soon || !it.onClick}
                   onClick={() => {
                     it.onClick?.();
