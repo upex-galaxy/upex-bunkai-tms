@@ -4,6 +4,7 @@ import { ProjectRunsReportSkeleton, ProjectRunsReportView } from '@components/ru
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { encodeRunCursor } from '@lib/runs/history-validation';
 import { REPORT_PAGE_SIZE } from '@lib/runs/report-constants';
+import { isInvertedDateRange, reportFiltersFromSearchParams, reportFiltersToParams } from '@lib/runs/report-filter-params';
 import { listProjectBranches, reportProjectRuns } from '@lib/supabase/rpc';
 import { createClient } from '@lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@lib/workspaces/active';
@@ -13,6 +14,7 @@ import { Suspense } from 'react';
 
 interface PageProps {
   params: Promise<{ projectSlug: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 // BK-38 — the project-wide Run Report (`/projects/[projectSlug]/runs`). The
@@ -28,12 +30,13 @@ interface PageProps {
 // headless route uses (`bunkai_report_project_runs` via the `reportProjectRuns`
 // wrapper) rather than fetching the app's own API route from a server
 // component.
-export default async function ProjectRunsReportPage({ params }: PageProps) {
+export default async function ProjectRunsReportPage({ params, searchParams }: PageProps) {
   const { projectSlug } = await params;
+  const rawFilters = await searchParams;
 
   return (
     <Suspense fallback={<ProjectRunsReportSkeleton />}>
-      <ProjectRunsReportSection projectSlug={projectSlug} />
+      <ProjectRunsReportSection projectSlug={projectSlug} rawFilters={rawFilters} />
     </Suspense>
   );
 }
@@ -53,7 +56,7 @@ const EMPTY_TOTALS: RunReportTotals = { passed: 0, failed: 0, manual: 0, automat
 // cannot see this Project at all); a failed REPORT read is caught and handed
 // to the view as its error state instead — it must never throw up to the
 // route's error boundary and take the whole project shell with it.
-async function ProjectRunsReportSection({ projectSlug }: { projectSlug: string }) {
+async function ProjectRunsReportSection({ projectSlug, rawFilters }: { projectSlug: string, rawFilters: Record<string, string | string[] | undefined> }) {
   const supabase = await createClient();
 
   // Resolve `projectId` the SAME way `ProjectLayout` does (BK-147): a Project
@@ -92,9 +95,28 @@ async function ProjectRunsReportSection({ projectSlug }: { projectSlug: string }
     .is('archived_at', null)
     .order('position', { ascending: true });
   const modules = (modulesData ?? []).map(m => ({ id: m.id, name: m.name }));
+  const initialFilters = reportFiltersFromSearchParams(rawFilters, new Set(modules.map(m => m.id)));
+  const viewKey = reportFiltersToParams(initialFilters).toString();
 
   const { data: branchData } = await listProjectBranches(supabase, project.id);
   const branchSuggestions = Array.isArray(branchData) ? branchData : [];
+
+  // The view fetches an inverted range itself so the page shows the message a hand-picked range shows.
+  if (isInvertedDateRange(initialFilters)) {
+    return (
+      <ProjectRunsReportView
+        key={viewKey}
+        projectId={project.id}
+        projectSlug={projectSlug}
+        modules={modules}
+        branchSuggestions={branchSuggestions}
+        canUpload
+        initialFilters={initialFilters}
+        refetchOnMount
+        initialPage={{ items: [], totals: EMPTY_TOTALS, next_cursor: null }}
+      />
+    );
+  }
 
   try {
     const { data: { user } } = await supabase.auth.getUser();
@@ -105,6 +127,12 @@ async function ProjectRunsReportSection({ projectSlug }: { projectSlug: string }
     const { data, error } = await reportProjectRuns(supabase, {
       actorUserId: user.id,
       projectId: project.id,
+      dateFrom: initialFilters.dateFrom,
+      dateTo: initialFilters.dateTo,
+      moduleId: initialFilters.moduleId,
+      status: initialFilters.status.length > 0 ? [...initialFilters.status] : null,
+      executorMode: initialFilters.executor.length > 0 ? [...initialFilters.executor] : null,
+      branch: initialFilters.branch,
       limit: REPORT_PAGE_SIZE,
     });
     if (error) {
@@ -115,11 +143,13 @@ async function ProjectRunsReportSection({ projectSlug }: { projectSlug: string }
 
     return (
       <ProjectRunsReportView
+        key={viewKey}
         projectId={project.id}
         projectSlug={projectSlug}
         modules={modules}
         branchSuggestions={branchSuggestions}
         canUpload
+        initialFilters={initialFilters}
         initialPage={{
           items: payload.items ?? [],
           totals: payload.totals ?? EMPTY_TOTALS,
@@ -136,11 +166,13 @@ async function ProjectRunsReportSection({ projectSlug }: { projectSlug: string }
   catch {
     return (
       <ProjectRunsReportView
+        key={viewKey}
         projectId={project.id}
         projectSlug={projectSlug}
         modules={modules}
         branchSuggestions={branchSuggestions}
         canUpload
+        initialFilters={initialFilters}
         initialPage={{ items: [], totals: EMPTY_TOTALS, next_cursor: null }}
         initialError="Could not load the Run report."
       />
