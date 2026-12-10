@@ -4,7 +4,7 @@ import { ProjectRunsReportSkeleton, ProjectRunsReportView } from '@components/ru
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { encodeRunCursor } from '@lib/runs/history-validation';
 import { REPORT_PAGE_SIZE } from '@lib/runs/report-constants';
-import { isInvertedDateRange, reportFiltersFromSearchParams } from '@lib/runs/report-filter-params';
+import { isInvertedDateRange, reportFiltersFromSearchParams, reportFiltersToParams } from '@lib/runs/report-filter-params';
 import { listProjectBranches, reportProjectRuns } from '@lib/supabase/rpc';
 import { createClient } from '@lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@lib/workspaces/active';
@@ -14,9 +14,6 @@ import { Suspense } from 'react';
 
 interface PageProps {
   params: Promise<{ projectSlug: string }>
-  // BK-2549 — the filters live in the address (`from`, `to`, `module`,
-  // `status`, `executor`, `branch`), so a reload or a shared link renders the
-  // filtered first page instead of the unfiltered one.
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
@@ -99,15 +96,16 @@ async function ProjectRunsReportSection({ projectSlug, rawFilters }: { projectSl
     .order('position', { ascending: true });
   const modules = (modulesData ?? []).map(m => ({ id: m.id, name: m.name }));
   const initialFilters = reportFiltersFromSearchParams(rawFilters, new Set(modules.map(m => m.id)));
+  const viewKey = reportFiltersToParams(initialFilters).toString();
 
   const { data: branchData } = await listProjectBranches(supabase, project.id);
   const branchSuggestions = Array.isArray(branchData) ? branchData : [];
 
-  // An inverted range cannot be queried. The view fetches it on mount, so the
-  // page shows the very message a hand-picked inverted range shows.
+  // The view fetches an inverted range itself so the page shows the message a hand-picked range shows.
   if (isInvertedDateRange(initialFilters)) {
     return (
       <ProjectRunsReportView
+        key={viewKey}
         projectId={project.id}
         projectSlug={projectSlug}
         modules={modules}
@@ -145,6 +143,7 @@ async function ProjectRunsReportSection({ projectSlug, rawFilters }: { projectSl
 
     return (
       <ProjectRunsReportView
+        key={viewKey}
         projectId={project.id}
         projectSlug={projectSlug}
         modules={modules}
@@ -167,6 +166,7 @@ async function ProjectRunsReportSection({ projectSlug, rawFilters }: { projectSl
   catch {
     return (
       <ProjectRunsReportView
+        key={viewKey}
         projectId={project.id}
         projectSlug={projectSlug}
         modules={modules}
