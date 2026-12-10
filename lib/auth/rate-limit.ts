@@ -43,6 +43,42 @@ export const CREDENTIAL_ACCOUNT_WINDOWS: RateLimitWindow[] = [
   { windowSeconds: 900, max: 10 },
 ];
 
+// BK-3212: QA automation signs in many times per account from one origin, so
+// staging and local dev use far higher budgets. Bounded rather than off, so the
+// store path stays exercised. Only the platform-set `VERCEL_ENV` and `NODE_ENV`
+// are read, never a header or a query; anything unrecognised gets production.
+export const RELAXED_SOURCE_WINDOWS: RateLimitWindow[] = [
+  { windowSeconds: 60, max: 600 },
+  { windowSeconds: 3600, max: 6000 },
+];
+export const RELAXED_ACCOUNT_WINDOWS: RateLimitWindow[] = [
+  { windowSeconds: 900, max: 1000 },
+];
+
+export type RateLimitProfile = 'production' | 'relaxed';
+
+export function rateLimitProfile(runtimeEnv: Record<string, string | undefined> = process.env): RateLimitProfile {
+  if (runtimeEnv.VERCEL_ENV === 'preview') {
+    return 'relaxed';
+  }
+  if (runtimeEnv.VERCEL_ENV === undefined && runtimeEnv.NODE_ENV === 'development') {
+    return 'relaxed';
+  }
+  return 'production';
+}
+
+export function sourceWindows(runtimeEnv?: Record<string, string | undefined>): RateLimitWindow[] {
+  return rateLimitProfile(runtimeEnv) === 'relaxed' ? RELAXED_SOURCE_WINDOWS : CREDENTIAL_SOURCE_WINDOWS;
+}
+
+export function accountWindows(runtimeEnv?: Record<string, string | undefined>): RateLimitWindow[] {
+  return rateLimitProfile(runtimeEnv) === 'relaxed' ? RELAXED_ACCOUNT_WINDOWS : CREDENTIAL_ACCOUNT_WINDOWS;
+}
+
+export function checkEmailWindows(runtimeEnv?: Record<string, string | undefined>): RateLimitWindow[] {
+  return rateLimitProfile(runtimeEnv) === 'relaxed' ? RELAXED_SOURCE_WINDOWS : CHECK_EMAIL_WINDOWS;
+}
+
 export function rateLimitKey(parts: { scope: string, identifier: string, step: string }): string {
   return `${parts.scope}:${parts.identifier}:${parts.step}`;
 }
@@ -116,7 +152,7 @@ export async function enforceRateLimit(args: {
 export async function enforceSourceRateLimit(headers: Headers, step: string, store?: RateLimitStore): Promise<void> {
   await enforceRateLimit({
     key: rateLimitKey({ scope: 'source', identifier: digestSource(sourceFromHeaders(headers)), step }),
-    windows: CREDENTIAL_SOURCE_WINDOWS,
+    windows: sourceWindows(),
     store,
   });
 }
@@ -124,7 +160,7 @@ export async function enforceSourceRateLimit(headers: Headers, step: string, sto
 export async function enforceAccountRateLimit(email: string, step: string, store?: RateLimitStore): Promise<void> {
   await enforceRateLimit({
     key: rateLimitKey({ scope: 'account', identifier: digestAccount(email), step }),
-    windows: CREDENTIAL_ACCOUNT_WINDOWS,
+    windows: accountWindows(),
     store,
   });
 }
