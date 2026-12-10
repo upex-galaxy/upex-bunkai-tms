@@ -180,6 +180,7 @@ describe('selecting Tests', () => {
     expect(list.contains(bar)).toBe(true);
     expect(list.classList.contains('overflow-hidden')).toBe(true);
     expect(list.classList.contains('compact:overflow-y-auto')).toBe(true);
+    expect(list.classList.contains('compact:overflow-x-auto')).toBe(true);
     expect(list.classList.contains('overflow-y-auto')).toBe(false);
 
     expect(pane.parentElement).toBe(list);
@@ -190,7 +191,7 @@ describe('selecting Tests', () => {
     expect(pane.querySelector('thead')?.classList.contains('sticky')).toBe(true);
   });
 
-  test('BK-3098: the bar scrolls itself into view when it appears, so a selection made after scrolling is seen', () => {
+  test('BK-3213: the bar scrolls itself into view when it appears, so a selection made after scrolling is seen', () => {
     const calls: unknown[] = [];
     const proto = HTMLElement.prototype as { scrollIntoView: unknown };
     const original = proto.scrollIntoView;
