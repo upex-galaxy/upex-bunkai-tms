@@ -116,6 +116,7 @@ async function ProjectRunsReportSection({ projectSlug }: { projectSlug: string }
     return (
       <ProjectRunsReportView
         projectId={project.id}
+        projectSlug={projectSlug}
         modules={modules}
         branchSuggestions={branchSuggestions}
         canUpload
@@ -136,6 +137,7 @@ async function ProjectRunsReportSection({ projectSlug }: { projectSlug: string }
     return (
       <ProjectRunsReportView
         projectId={project.id}
+        projectSlug={projectSlug}
         modules={modules}
         branchSuggestions={branchSuggestions}
         canUpload

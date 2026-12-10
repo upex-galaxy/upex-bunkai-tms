@@ -5,21 +5,20 @@ import { NotificationRow } from '@components/notifications/NotificationRow';
 import { Button } from '@components/ui/button';
 import { groupNotificationsByDay } from '@lib/notifications/group-by-day';
 import {
+  formatNotificationsFootLine,
   formatUnreadSummary,
   resolveNotificationsViewState,
 } from '@lib/notifications/view';
-import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
+import { ArrowDown, Bell, CheckCheck, RefreshCw } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 // BK-209 (Slice 3: UI) — the bell-anchored notifications panel. Purely
 // presentational: AppSidebar owns the fetch, the Realtime subscription, and
 // every mutation (mark-one/mark-all read); this component only renders the
 // current state and reports row-level intent via callbacks — mirrors
-// ActivityView's split between view-state resolution and I/O, minus the
-// load-older control (out of this slice's scope — the shipped mockup
-// (notifications-inbox.html) has no "load more" affordance in any of its
-// four states, so there is nothing to build against; a future story can add
-// pagination against the API's existing `next_cursor` without a UI-shape
-// change here).
+// ActivityView's split between view-state resolution and I/O. BK-3102 adds
+// the load-older control, end foot line and live region (master-design-plan
+// §5 D97), built on ActivityView's pattern since the mockup draws none.
 
 interface NotificationsPanelProps {
   items: NotificationRpcRow[]
@@ -28,6 +27,12 @@ interface NotificationsPanelProps {
   error: string | null
   markingAll: boolean
   markingIds: ReadonlySet<string>
+  hasMore: boolean
+  loadingOlder: boolean
+  olderError: string | null
+  olderAnnouncement: string
+  focusFoot: boolean
+  onLoadOlder: () => void
   onRetry: () => void
   onMarkAllRead: () => void
   onRowActivate: (notification: NotificationRpcRow) => void
@@ -41,12 +46,24 @@ export function NotificationsPanel({
   error,
   markingAll,
   markingIds,
+  hasMore,
+  loadingOlder,
+  olderError,
+  olderAnnouncement,
+  focusFoot,
+  onLoadOlder,
   onRetry,
   onMarkAllRead,
   onRowActivate,
   onMarkOneRead,
 }: NotificationsPanelProps) {
   const state = resolveNotificationsViewState({ loading, error: error !== null, rowCount: items.length });
+  const footRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (focusFoot) { footRef.current?.focus({ preventScroll: true }); }
+  }, [focusFoot]);
+  const olderBusy = loadingOlder || markingAll;
+  const olderLabel = loadingOlder ? 'Loading…' : olderError === null ? 'Load older notifications' : 'Try again';
 
   return (
     <section
@@ -135,8 +152,41 @@ export function NotificationsPanel({
                 ))}
               </div>
             ))}
+            {hasMore && (
+              <div className="flex flex-col items-center gap-2 border-t border-stroke-1 px-4 py-3">
+                {olderError !== null && (
+                  <p data-testid="notifications_older_error" role="status" className="m-0 text-center text-sm text-fg-2">
+                    {olderError}
+                  </p>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="notifications_load_older"
+                  aria-disabled={olderBusy}
+                  className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                  onClick={olderBusy ? undefined : onLoadOlder}
+                >
+                  {olderError === null ? <ArrowDown size={12} /> : <RefreshCw size={13} />}
+                  {olderLabel}
+                </Button>
+              </div>
+            )}
+            {!hasMore && (
+              <div
+                ref={footRef}
+                tabIndex={-1}
+                data-testid="notifications_foot"
+                className="border-t border-stroke-1 px-4 py-2 font-mono text-xs text-fg-3 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent"
+              >
+                {formatNotificationsFootLine(items.length)}
+              </div>
+            )}
           </div>
         )}
+        <div aria-live="polite" data-testid="notifications_older_status" className="sr-only">
+          {olderAnnouncement}
+        </div>
       </div>
     </section>
   );

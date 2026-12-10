@@ -158,3 +158,48 @@ export function resolveNotificationUnavailable(entityAvailable: boolean, href: s
 export function shouldResetNotificationsOnWorkspaceChange(previousId: string | null, nextId: string | null): boolean {
   return previousId !== nextId;
 }
+
+export const NOTIFICATIONS_PAGE_SIZE = 30;
+
+interface NotificationIdentity {
+  id: string
+}
+
+export function appendUniqueNotifications<T extends NotificationIdentity>(current: readonly T[], older: readonly T[]): T[] {
+  const seen = new Set(current.map(n => n.id));
+  return [...current, ...older.filter(n => !seen.has(n.id))];
+}
+
+export interface MergedNotificationsHead<T> {
+  items: T[]
+  replaced: boolean
+}
+
+// `replaced` means the newest page took over the whole list (no overlap, so
+// a merge could leave a gap), and the caller must take its cursor as well (D3).
+export function mergeNotificationsHead<T extends NotificationIdentity>(
+  current: readonly T[],
+  firstPage: readonly T[],
+): MergedNotificationsHead<T> {
+  if (current.length === 0) {
+    return { items: [...firstPage], replaced: true };
+  }
+  const pageIds = new Set(firstPage.map(n => n.id));
+  let lastOverlap = -1;
+  current.forEach((n, index) => {
+    if (pageIds.has(n.id)) { lastOverlap = index; }
+  });
+  if (lastOverlap === -1) {
+    return { items: [...firstPage], replaced: true };
+  }
+  const tail = current.slice(lastOverlap + 1).filter(n => !pageIds.has(n.id));
+  return { items: [...firstPage, ...tail], replaced: false };
+}
+
+export function formatNotificationsFootLine(count: number): string {
+  return `${count} ${count === 1 ? 'notification' : 'notifications'} · end of the last 90 days`;
+}
+
+export function formatOlderLoadedAnnouncement(count: number): string {
+  return `${count} older ${count === 1 ? 'notification' : 'notifications'} loaded`;
+}
