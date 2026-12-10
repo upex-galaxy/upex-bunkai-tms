@@ -6,7 +6,7 @@ import { Input } from '@components/ui/input';
 import { Select } from '@components/ui/select';
 import { parseTestBulkTagInput, pluralTests, testBulkSelectionProblem, testBulkTagsProblem } from '@lib/tests/bulk-edit-input';
 import { Pencil, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface TestBulkChange {
   mode: TestBulkTagMode
@@ -37,6 +37,11 @@ export function TestBulkEditBar({ count, hiddenCount, onClear, onReview }: TestB
   const selectionProblem = testBulkSelectionProblem(count);
   const ready = tags.length > 0 && tagsProblem === null && selectionProblem === null;
 
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    barRef.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+
   const review = () => {
     if (!ready) { return; }
     onReview({ mode, tags });
@@ -45,6 +50,7 @@ export function TestBulkEditBar({ count, hiddenCount, onClear, onReview }: TestB
   return (
     <div className="border-b border-stroke-1 bg-surface-1 px-4 py-3">
       <div
+        ref={barRef}
         data-testid="tests-bulk-bar"
         role="region"
         aria-label="Bulk edit the selected Tests"
