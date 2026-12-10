@@ -3,7 +3,8 @@ import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { ACTIVITY_ALLOWED_ACTIONS } from '@lib/activity/constants';
-import { decodeActivityCursor } from '@lib/activity/history-validation';
+import { decodeActivityCursor, parseActivityParams } from '@lib/activity/history-validation';
+import { ACTIVITY_KIND_ACTIONS } from '@lib/activity/kinds';
 import { ApiError } from '@lib/api/error-envelope';
 import { describe, expect, it } from 'bun:test';
 import {
@@ -12,6 +13,7 @@ import {
   fetchActivityPage,
   mapActivityRpcError,
   resolveActivityWorkspaceId,
+  resolveCallerActivityKind,
 } from './response';
 
 // BK-49 (Slice 2: API) — GET /api/v1/activity. The route itself is a thin
@@ -56,7 +58,7 @@ function fakeWorkspacesDb(workspaceIds: string[]): SupabaseClient<Database> {
 // Records every `db.rpc(fn, args)` call and answers with the configured
 // fixture per function name — the seam `fetchActivityPage` calls through.
 function fakeRpcDb(
-  responses: { list?: RpcResult, resolve?: RpcResult },
+  responses: { list?: RpcResult, resolve?: RpcResult, owner?: RpcResult },
   calls: RpcCall[] = [],
 ): SupabaseClient<Database> {
   return {
@@ -67,6 +69,9 @@ function fakeRpcDb(
       }
       if (fn === 'bunkai_resolve_activity_actors') {
         return responses.resolve ?? { data: null, error: { message: 'unconfigured: bunkai_resolve_activity_actors' } };
+      }
+      if (fn === 'bunkai_is_workspace_owner') {
+        return responses.owner ?? { data: null, error: { message: 'unconfigured: bunkai_is_workspace_owner' } };
       }
       throw new Error(`unexpected rpc: ${fn}`);
     },
@@ -641,6 +646,64 @@ describe('route.ts source guard (Risk R2 — admin-client route regression)', ()
   it('obtains its Supabase client from getAuth(ctx), not a fresh client construction', () => {
     expect(source).toMatch(/getAuth\(ctx\)/);
     expect(source).toMatch(/\{\s*principal,\s*db\s*\}\s*=\s*getAuth\(ctx\)/);
+  });
+});
+
+describe('BK-3101 narrowing the feed by kind', () => {
+  const EMPTY_LIST = { data: { items: [], next_cursor: null }, error: null };
+
+  it('passes only the actions of the chosen kind to the RPC', async () => {
+    const calls: RpcCall[] = [];
+    const db = fakeRpcDb({ list: EMPTY_LIST }, calls);
+
+    await fetchActivityPage(db, { workspaceId: WS, limit: 30, cursorCreatedAt: null, cursorId: null, kind: 'runs' });
+
+    expect((calls[0].args as { p_actions: string[] }).p_actions).toEqual([...ACTIVITY_KIND_ACTIONS.runs]);
+  });
+
+  it('keeps the full allowlist when no kind is given', async () => {
+    const calls: RpcCall[] = [];
+    const db = fakeRpcDb({ list: EMPTY_LIST }, calls);
+
+    await fetchActivityPage(db, { workspaceId: WS, limit: 30, cursorCreatedAt: null, cursorId: null, kind: null });
+
+    expect((calls[0].args as { p_actions: string[] }).p_actions).toEqual([...ACTIVITY_ALLOWED_ACTIONS]);
+  });
+
+  it('a kind other than billing never asks who the caller is', async () => {
+    expect(await resolveCallerActivityKind(NEVER_DB, { workspaceId: WS, kind: 'bugs' })).toBe('bugs');
+    expect(await resolveCallerActivityKind(NEVER_DB, { workspaceId: WS, kind: undefined })).toBeNull();
+  });
+
+  it('billing stays billing for the Owner', async () => {
+    const calls: RpcCall[] = [];
+    const db = fakeRpcDb({ owner: { data: true, error: null } }, calls);
+
+    expect(await resolveCallerActivityKind(db, { workspaceId: WS, kind: 'billing' })).toBe('billing');
+    expect(calls).toEqual([{ fn: 'bunkai_is_workspace_owner', args: { ws_id: WS } }]);
+  });
+
+  it('billing asked by a non-Owner falls back to the full feed', async () => {
+    const db = fakeRpcDb({ owner: { data: false, error: null } });
+
+    expect(await resolveCallerActivityKind(db, { workspaceId: WS, kind: 'billing' })).toBeNull();
+  });
+
+  it('a failed owner check is a 500, never a silent full feed', async () => {
+    const db = fakeRpcDb({ owner: { data: null, error: { message: 'boom' } } });
+
+    await expectApiError(resolveCallerActivityKind(db, { workspaceId: WS, kind: 'billing' }), 'internal_error', 500);
+  });
+
+  it('parses a single lower-case kind and leaves it out when absent', () => {
+    expect(parseActivityParams(new URLSearchParams('kind=runs')).kind).toBe('runs');
+    expect(parseActivityParams(new URLSearchParams('')).kind).toBeUndefined();
+  });
+
+  it('rejects an unknown, mixed-case, empty or repeated kind', () => {
+    for (const query of ['kind=nope', 'kind=Runs', 'kind=', 'kind=runs&kind=bugs']) {
+      expect(() => parseActivityParams(new URLSearchParams(query))).toThrow();
+    }
   });
 });
 

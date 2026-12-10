@@ -1,4 +1,5 @@
 import { ACTIVITY_PAGE_SIZE } from '@lib/activity/constants';
+import { ACTIVITY_KINDS } from '@lib/activity/kinds';
 import { decodeKeysetCursor, encodeKeysetCursor } from '@lib/pagination/keyset-cursor';
 import { z } from 'zod';
 
@@ -13,6 +14,8 @@ import { z } from 'zod';
 //   limit         1..50, default ACTIVITY_PAGE_SIZE (30); out of range is
 //                 rejected (422) — the RPC additionally clamps for direct
 //                 callers.
+//   kind          optional single feed kind (BK-3101), lower case; an unknown,
+//                 mixed-case or repeated value is rejected (422).
 //   cursor        optional opaque page token from a previous response's
 //                 `next_cursor`. Decoded + validated server-side; a
 //                 malformed cursor is a 400, never a silent full list.
@@ -35,6 +38,7 @@ export const ActivityQuerySchema = z.object({
     .max(ACTIVITY_MAX_PAGE_SIZE)
     .default(ACTIVITY_PAGE_SIZE),
   cursor: z.string().min(1).optional(),
+  kind: z.enum(ACTIVITY_KINDS).optional(),
 });
 
 export type ActivityQuery = z.infer<typeof ActivityQuerySchema>;
@@ -44,12 +48,19 @@ export type ActivityQuery = z.infer<typeof ActivityQuerySchema>;
 // applies and a missing `limit` takes the default (mirrors
 // `parseRunHistoryParams`).
 export function parseActivityParams(params: URLSearchParams): ActivityQuery {
-  const raw: Record<string, string> = {};
+  const raw: Record<string, string | string[]> = {};
   for (const key of ['workspace_id', 'limit', 'cursor'] as const) {
     const value = params.get(key);
     if (value !== null) {
       raw[key] = value;
     }
+  }
+  const kinds = params.getAll('kind');
+  if (kinds.length === 1) {
+    raw.kind = kinds[0]!;
+  }
+  else if (kinds.length > 1) {
+    raw.kind = kinds;
   }
   return ActivityQuerySchema.parse(raw);
 }
