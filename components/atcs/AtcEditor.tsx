@@ -195,7 +195,7 @@ export function AtcEditor({
   };
 
   const { isMac } = useSaveShortcut(() => {
-    if (saveInFlight.current) { return; }
+    if (saveInFlight.current || isPending) { return; }
     if (!isAnchored || !titleValid(title)) {
       toast.error(saveBlockedReason);
       return;
@@ -307,6 +307,7 @@ export function AtcEditor({
             variant="primary"
             onClick={handleSave}
             disabled={!canSave}
+            aria-keyshortcuts={isMac ? 'Meta+S' : 'Control+S'}
             title={!canSave ? saveBlockedReason : `Save ATC (${saveShortcutHint(isMac)})`}
             className={cn(
               !canSave && 'cursor-not-allowed',
@@ -314,8 +315,8 @@ export function AtcEditor({
           >
             <Save size={11} />
             {isPending ? 'Saving…' : 'Save ATC'}
-            <span className="kbd">{saveKeyMod}</span>
-            <span className="kbd">{saveKeyLetter}</span>
+            <span className="kbd" aria-hidden="true">{saveKeyMod}</span>
+            <span className="kbd" aria-hidden="true">{saveKeyLetter}</span>
           </Button>
         </div>
       </div>
