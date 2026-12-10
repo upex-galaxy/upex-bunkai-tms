@@ -6,6 +6,7 @@ import { AnchoringPanel } from '@components/atcs/AnchoringPanel';
 import { ArchiveAtcOverlay } from '@components/atcs/ArchiveAtcDialog';
 import { AtcPreview } from '@components/atcs/AtcPreview';
 import { AuthoringFormatHint } from '@components/atcs/AuthoringFormatHint';
+import { useSaveShortcut } from '@components/atcs/useSaveShortcut';
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { Select } from '@components/ui/select';
@@ -13,6 +14,7 @@ import { assertionsToYaml, stepsToMarkdown } from '@lib/atc-parse';
 import { canAddTag, TAG_CAP_MESSAGE, tagCapReached, TITLE_MESSAGE, titleValid } from '@lib/atcs/builder-guards';
 import { duplicateAtc } from '@lib/atcs/duplicate-client';
 import { ATC_UNSPECIFIED_LABEL } from '@lib/atcs/list-filters';
+import { saveShortcutHint, saveShortcutKeys } from '@lib/atcs/save-shortcut';
 import { latestResultName } from '@lib/atcs/status-label';
 import { atcSaveConfirmation } from '@lib/atcs/usage';
 import { ATC_PRIORITIES, ATC_TECHNIQUES } from '@lib/atcs/validation';
@@ -21,7 +23,7 @@ import { Archive, ChevronLeft, Files, Save } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 const StepEditor = dynamic(
@@ -124,6 +126,14 @@ export function AtcEditor({
   // (NewAtcEditor) and the headless API already enforce, so the edit path
   // stops silently accepting a 1-2 char title.
   const canSave = isAnchored && titleValid(title) && !isPending;
+  const saveBlockedReason = !storyId
+    ? 'Pick a User Story to enable Save'
+    : acIds.length === 0
+      ? 'Bind at least one Acceptance Criterion to enable Save'
+      : !titleValid(title)
+          ? TITLE_MESSAGE
+          : 'Add a title to enable Save';
+  const saveInFlight = useRef(false);
 
   const selectedStory = useMemo(
     () => stories.find(s => s.id === storyId) ?? null,
@@ -153,30 +163,46 @@ export function AtcEditor({
   const removeTag = (t: string) => setTags(tags.filter(x => x !== t));
 
   const handleSave = () => {
-    if (!canSave || !storyId) { return; }
+    if (!canSave || !storyId || saveInFlight.current) { return; }
+    saveInFlight.current = true;
     startTransition(async () => {
-      const result = await onSave({
-        atcId: atc.id,
-        projectSlug,
-        title: title.trim(),
-        layer,
-        technique,
-        priority,
-        tags,
-        userStoryId: storyId,
-        stepsMarkdown: stepsMd,
-        assertionsYaml,
-        acIds,
-      });
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
+      try {
+        const result = await onSave({
+          atcId: atc.id,
+          projectSlug,
+          title: title.trim(),
+          layer,
+          technique,
+          priority,
+          tags,
+          userStoryId: storyId,
+          stepsMarkdown: stepsMd,
+          assertionsYaml,
+          acIds,
+        });
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
+        // BK-21 — confirm how many Tests the edit propagated to.
+        toast.success(atcSaveConfirmation(result.affectedTestCount, result.archivedTestCount ?? 0));
+        router.refresh();
       }
-      // BK-21 — confirm how many Tests the edit propagated to.
-      toast.success(atcSaveConfirmation(result.affectedTestCount, result.archivedTestCount ?? 0));
-      router.refresh();
+      finally {
+        saveInFlight.current = false;
+      }
     });
   };
+
+  const { isMac } = useSaveShortcut(() => {
+    if (saveInFlight.current) { return; }
+    if (!isAnchored || !titleValid(title)) {
+      toast.error(saveBlockedReason);
+      return;
+    }
+    handleSave();
+  });
+  const [saveKeyMod, saveKeyLetter] = saveShortcutKeys(isMac);
 
   // BK-185 — the explorer's right-click context menu already offered a
   // one-click Duplicate (BK-23), but the detail view itself — where a user
@@ -281,25 +307,15 @@ export function AtcEditor({
             variant="primary"
             onClick={handleSave}
             disabled={!canSave}
-            title={
-              !canSave
-                ? !storyId
-                    ? 'Pick a User Story to enable Save'
-                    : acIds.length === 0
-                      ? 'Bind at least one Acceptance Criterion to enable Save'
-                      : !titleValid(title)
-                          ? TITLE_MESSAGE
-                          : 'Add a title to enable Save'
-                : 'Save ATC (⌘S)'
-            }
+            title={!canSave ? saveBlockedReason : `Save ATC (${saveShortcutHint(isMac)})`}
             className={cn(
               !canSave && 'cursor-not-allowed',
             )}
           >
             <Save size={11} />
             {isPending ? 'Saving…' : 'Save ATC'}
-            <span className="kbd">⌘</span>
-            <span className="kbd">S</span>
+            <span className="kbd">{saveKeyMod}</span>
+            <span className="kbd">{saveKeyLetter}</span>
           </Button>
         </div>
       </div>
