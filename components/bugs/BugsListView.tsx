@@ -1139,7 +1139,12 @@ function LoadedRowsCheckbox({ state, disabled, onToggle }: { state: 'none' | 'so
 // async read as the real table, so it paints immediately.
 export function BugsListSkeleton() {
   return (
-    <div data-testid="bugs-list-skeleton" className="flex flex-1 flex-col overflow-hidden">
+    <div
+      data-testid="bugs-list-skeleton"
+      aria-busy="true"
+      aria-label="Loading Bug Reports"
+      className="flex flex-1 flex-col overflow-hidden"
+    >
       <div className="flex-1 overflow-auto p-4">
         <div className="mx-auto flex max-w-[1000px] flex-col gap-3" aria-hidden="true">
           <div className="h-7 w-40 animate-status-pulse rounded-2 bg-surface-3" />
