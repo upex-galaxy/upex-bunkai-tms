@@ -35,8 +35,7 @@ describe('renameWorkspace (BK-1993)', () => {
 
   it('never shows the connection message for a 422 without details', async () => {
     const outcome = await renameWorkspace({ workspaceId: ID, name: 'Acme' }, respond(422));
-    expect(outcome.kind).toBe('invalid');
-    expect(outcome.message).not.toContain('connection');
+    expect(outcome).toEqual({ kind: 'invalid', message: 'Workspace name cannot contain line breaks, tabs or hidden formatting characters' });
   });
 
   it.each([500, 429, 503])('maps %d to the retry copy', async (status) => {
