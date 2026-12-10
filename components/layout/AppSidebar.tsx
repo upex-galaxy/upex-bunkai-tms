@@ -339,7 +339,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
   };
 
   const loadOlder = async () => {
-    if (!activeWorkspaceId || notifCursor === null || olderControllerRef.current !== null) { return; }
+    if (!activeWorkspaceId || markingAll || notifCursor === null || olderControllerRef.current !== null) { return; }
     const controller = new AbortController();
     olderControllerRef.current = controller;
     const seq = ++olderSeqRef.current;
@@ -417,19 +417,25 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
       let walked: NotificationRpcRow[] | null = null;
       if (result.ok && depth > NOTIFICATIONS_PAGE_SIZE) {
         const first = result;
-        walked = first.items;
+        let acc = first.items;
         let cursor = first.nextCursor;
-        while (cursor !== null && walked.length < depth) {
+        let complete = true;
+        while (cursor !== null && acc.length < depth) {
           const page = await fetchNotificationsData(activeWorkspaceId, cursor);
           if (seq !== notifRequestSeqRef.current) { return; }
-          if (!page.ok) { return; }
-          walked = appendUniqueNotifications(walked, page.items);
+          if (!page.ok) {
+            complete = false;
+            break;
+          }
+          acc = appendUniqueNotifications(acc, page.items);
           cursor = page.nextCursor;
         }
-        result = { ...first, items: walked, nextCursor: cursor };
+        if (complete) {
+          walked = acc;
+          result = { ...first, items: acc, nextCursor: cursor };
+        }
       }
-      // Superseded by a newer read or a mutation's own optimistic apply —
-      // discard rather than clobber fresher state (see loadNotifications).
+      // A stale read is dropped by the ticket checks above; a failed page falls back to the head merge.
       if (result.ok) {
         if (walked !== null) {
           cancelOlder();
@@ -532,6 +538,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
         return;
       }
       const nowIso = new Date().toISOString();
+      cancelOlder();
       notifRequestSeqRef.current += 1;
       applyNotifications(notificationsRef.current.map(n => (n.read_at === null ? { ...n, read_at: nowIso } : n)));
       setUnreadCount(0);

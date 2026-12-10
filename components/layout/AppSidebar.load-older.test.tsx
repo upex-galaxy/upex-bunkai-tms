@@ -67,6 +67,7 @@ let inbox: Record<string, Page>;
 let requests: string[];
 let failNext: boolean;
 let gate: Promise<void> | null;
+let failCursor: string | null;
 
 const realFetch = globalThis.fetch;
 
@@ -76,10 +77,14 @@ beforeEach(() => {
   requests = [];
   failNext = false;
   gate = null;
+  failCursor = null;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     requests.push(url);
-    if (gate !== null) { await gate; }
+    if (gate !== null && url.includes('cursor=')) { await gate; }
+    if (failCursor !== null && url.includes(`cursor=${failCursor}`)) {
+      return new Response(JSON.stringify({ error: { message: 'Server unavailable.' } }), { status: 500 });
+    }
     if (failNext) {
       failNext = false;
       return new Response(JSON.stringify({ error: { message: 'Server unavailable.' } }), { status: 500 });
@@ -348,5 +353,45 @@ describe('BK-3102 AppSidebar load older notifications', () => {
     expect(listedText()).not.toContain('Bug 31');
     expect(byId('notifications_load_older')).toBeNull();
     expect(rowTexts()).toHaveLength(30);
+  });
+
+  it('drops an older page that lands after Mark all as read and ignores Load older meanwhile', async () => {
+    inbox = {
+      'first:ws-1': { items: range(1, 30), next_cursor: 'c1' },
+      'c1': { items: range(31, 60), next_cursor: null },
+    };
+    renderSidebar();
+    await openPanel();
+    let release: () => void = () => {};
+    gate = new Promise((resolve) => { release = resolve; });
+    await act(async () => { byId('notifications_load_older')!.click(); });
+    await act(async () => { byId('notifications_mark_all_read')!.click(); });
+    await settle();
+    gate = null;
+    release();
+    await settle();
+    expect(rowTexts()).toHaveLength(30);
+    expect(unreadDots()).toBe(0);
+    expect(byId('notifications_summary')!.textContent).toBe('All caught up');
+    expect(byId('notifications_load_older')).not.toBeNull();
+  });
+
+  it('still merges the newest page and the unread count when a reconnect walk page fails', async () => {
+    inbox = {
+      'first:ws-1': { items: range(1, 30), next_cursor: 'c1' },
+      'c1': { items: range(31, 60), next_cursor: 'c2' },
+    };
+    renderSidebar();
+    await openPanel();
+    await clickLoadOlder();
+    inbox['first:ws-1'] = { items: [row(0), ...range(1, 29)], next_cursor: 'c1', unread_count: 41 };
+    failCursor = 'c1';
+    act(() => { statusCallback?.('CLOSED'); });
+    act(() => { statusCallback?.('SUBSCRIBED'); });
+    await settle(400);
+    expect(rowTexts()).toHaveLength(61);
+    expect(listedText()).toContain('Bug 0');
+    expect(listedText()).toContain('Bug 60');
+    expect(byId('notifications_summary')!.textContent).toBe('41 unread');
   });
 });

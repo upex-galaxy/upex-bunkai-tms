@@ -62,6 +62,7 @@ export function NotificationsPanel({
   useEffect(() => {
     if (focusFoot) { footRef.current?.focus({ preventScroll: true }); }
   }, [focusFoot]);
+  const olderBusy = loadingOlder || markingAll;
   const olderLabel = loadingOlder ? 'Loading…' : olderError === null ? 'Load older notifications' : 'Try again';
 
   return (
@@ -154,7 +155,7 @@ export function NotificationsPanel({
             {hasMore && (
               <div className="flex flex-col items-center gap-2 border-t border-stroke-1 px-4 py-3">
                 {olderError !== null && (
-                  <p data-testid="notifications_older_error" className="m-0 text-center text-sm text-fg-2">
+                  <p data-testid="notifications_older_error" role="status" className="m-0 text-center text-sm text-fg-2">
                     {olderError}
                   </p>
                 )}
@@ -162,9 +163,9 @@ export function NotificationsPanel({
                   type="button"
                   size="sm"
                   data-testid="notifications_load_older"
-                  aria-disabled={loadingOlder}
+                  aria-disabled={olderBusy}
                   className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-                  onClick={loadingOlder ? undefined : onLoadOlder}
+                  onClick={olderBusy ? undefined : onLoadOlder}
                 >
                   {olderError === null ? <ArrowDown size={12} /> : <RefreshCw size={13} />}
                   {olderLabel}

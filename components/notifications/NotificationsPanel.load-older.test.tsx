@@ -92,9 +92,18 @@ describe('BK-3102 NotificationsPanel load older', () => {
     expect(loadOlderCalls).toBe(0);
   });
 
+  it('ignores the control while Mark all as read is in flight', () => {
+    render({ markingAll: true });
+    const button = byId('notifications_load_older')!;
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    act(() => { button.click(); });
+    expect(loadOlderCalls).toBe(0);
+  });
+
   it('keeps the rows, shows the inline message and Try again after a failure, not the whole-panel error', () => {
     render({ olderError: 'Could not load notifications.' });
     expect(byId('notifications_older_error')!.textContent).toBe('Could not load notifications.');
+    expect(byId('notifications_older_error')!.getAttribute('role')).toBe('status');
     expect((byId('notifications_load_older') as HTMLButtonElement).textContent).toContain('Try again');
     expect(container.querySelectorAll('[data-testid="notifications_list"] > div').length).toBeGreaterThan(0);
     expect(byId('notifications_error')).toBeNull();
