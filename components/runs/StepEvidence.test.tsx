@@ -50,6 +50,12 @@ describe('StepEvidence', () => {
     expect(html).not.toContain('disabled=""');
   });
 
+  it('names pasting in the Attach tooltip, and keeps the quota reason there when the step is full', () => {
+    expect(render()).toContain('title="Attach an image, or paste a screenshot"');
+    const ten = Array.from({ length: 10 }, (_, i) => att(`a${i}`));
+    expect(render({ attachments: ten })).toContain('title="This step already holds the maximum evidence (10 images or 50 MiB)."');
+  });
+
   it('renders nothing for a viewer with no image, and nothing on a closed Run with no image', () => {
     expect(render({ canAttach: false })).toBe('');
     expect(render({ runStatus: 'passed' })).toBe('');
