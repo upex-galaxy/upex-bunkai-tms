@@ -10,7 +10,9 @@ import { withStorableBodyGuard } from '@lib/api/json-body-guard';
 import { logRequest } from '@lib/api/logging';
 import { requireCapability, resolveIdentity } from '@lib/api/principal';
 import { isProjectReadOnlyFailure, projectReadOnlyError } from '@lib/api/project-read-only';
+import { queryStringRefusal } from '@lib/api/query-string-guard';
 import { getRequestId, REQUEST_ID_HEADER } from '@lib/api/request-id';
+import { isUnstorableTextFailure, unstorableTextError } from '@lib/api/unstorable-db-error';
 import { NextResponse } from 'next/server';
 
 // Wrap a Next 15 Route Handler so it gets:
@@ -108,6 +110,10 @@ export function withApiHandler(
         ctx.principal = principal;
         ctx.db = principal.db;
       }
+      const queryRefusal = queryStringRefusal(new URL(request.url).searchParams);
+      if (queryRefusal) {
+        throw queryRefusal;
+      }
       const response = await handler(options.rawBody === true ? request : withStorableBodyGuard(request, bodyGuard), ctx);
       response.headers.set(REQUEST_ID_HEADER, requestId);
       logRequest('info', {
@@ -140,6 +146,9 @@ export function withApiHandler(
 function toApiError(raw: unknown): ApiError {
   if (isProjectReadOnlyFailure(raw)) {
     return projectReadOnlyError();
+  }
+  if (isUnstorableTextFailure(raw)) {
+    return unstorableTextError();
   }
   if (raw instanceof ApiError) {
     return raw;
