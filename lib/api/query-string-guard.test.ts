@@ -41,6 +41,13 @@ describe('withApiHandler query guard', () => {
     expect(body.error.code).toBe('validation_failed');
   });
 
+  it('never calls the handler when the guard refuses', async () => {
+    const handler = mock(() => Response.json({ ok: true }));
+    const response = await withApiHandler(handler, { auth: 'public' })(get('?q=a%00b'));
+    expect(response.status).toBe(422);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('lets a storable query through', async () => {
     expect((await probe(get('?q=caf%C3%A9&tag=smoke'))).status).toBe(200);
   });
@@ -51,8 +58,18 @@ describe('PostgREST unstorable-text backstop', () => {
     throw error;
   }, { auth: 'public' });
 
-  it('maps a raw PGRST102 error to 422 validation_failed', async () => {
+  it('maps a raw 22P05 error to 422 validation_failed', async () => {
+    const response = await failing({ code: '22P05', message: 'untranslatable character' })(get(''));
+    expect(response.status).toBe(422);
+  });
+
+  it('keeps a generic PGRST102 invalid-json error at its own status', async () => {
     const response = await failing({ code: 'PGRST102', message: 'Empty or invalid json' })(get(''));
+    expect(response.status).toBe(500);
+  });
+
+  it('maps a PGRST102 whose details name the unicode problem', async () => {
+    const response = await failing({ code: 'PGRST102', message: 'Invalid json', details: 'unsupported Unicode escape sequence \\u0000' })(get(''));
     expect(response.status).toBe(422);
   });
 
