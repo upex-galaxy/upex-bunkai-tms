@@ -20,10 +20,7 @@ import { bulkEditAtcs } from '@lib/supabase/rpc';
 // true` runs the same evaluation without writing, for the confirmation step.
 // A no-op is a success: no version bump, no event. Each changed ATC emits its own
 // `atc.updated` event with the distinct chaining Test ids, exactly like a single
-// edit. A Project over its workspace plan's limit is read-only: the request is
-// refused up front with 422 `project_read_only`, dry run included, because the
-// write guard (0140) would otherwise fail every ATC as `write_failed` after the
-// dry run had promised a change. Auth: Bearer `atc:write` (or cookie).
+// edit. A read-only Project (0140) answers 422 `project_read_only` after the role check, dry run included. Auth: Bearer `atc:write` (or cookie).
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   const { principal, db } = getAuth(ctx);
 
@@ -36,11 +33,6 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   }
   const body = AtcBulkEditBodySchema.parse(parsed);
 
-  const { data: project } = await db.from('projects').select('workspace_id').eq('id', body.project_id).maybeSingle();
-  if (project && await isProjectReadOnly(db, project.workspace_id, body.project_id)) {
-    throw projectReadOnlyError();
-  }
-
   const { data, error } = await bulkEditAtcs(createAdminClient(), {
     actorUserId: principal.userId,
     projectId: body.project_id,
@@ -52,6 +44,10 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (error) {
     await throwIfMemberBelowWriteRole(db, { table: 'projects', id: body.project_id }, error, ATC_WRITE_ROLE_MESSAGE);
     mapAtcRpcError(error);
+  }
+  const { data: project } = await db.from('projects').select('workspace_id').eq('id', body.project_id).maybeSingle();
+  if (project && await isProjectReadOnly(db, project.workspace_id, body.project_id)) {
+    throw projectReadOnlyError();
   }
   return jsonResponse(data, { status: 200, headers: { 'Cache-Control': 'private, no-store' } });
 }, { auth: 'required', requires: ['atc:write'] });
