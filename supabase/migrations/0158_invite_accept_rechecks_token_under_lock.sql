@@ -12,10 +12,11 @@
 -- mismatch answers invite_not_found (P0002), the refusal a token that never
 -- existed gets, which the route maps to 404 "Invite token is invalid."
 --
--- The two-argument overload is dropped, so no caller can skip the check. The
--- route that passes the hash ships in the same PR: apply this migration when that
--- PR merges, not earlier. Same grants as before: service_role only, never the QA
--- roles. Idempotent: create-or-replace plus drop-if-exists.
+-- This migration only ADDS the three-argument function. The two-argument overload
+-- stays untouched so the route live on staging keeps working until the route
+-- that passes the hash is deployed; 0159 drops the overload after that deploy.
+-- Same grants as before: service_role only, never the QA roles. Idempotent:
+-- create-or-replace plus idempotent grants.
 
 create or replace function public.bunkai_accept_workspace_invite(
   p_invite_id  uuid,
@@ -148,8 +149,6 @@ begin
 end;
 $$;
 
-drop function if exists public.bunkai_accept_workspace_invite(uuid, uuid);
-
 revoke all on function public.bunkai_accept_workspace_invite(uuid, uuid, text) from public, anon, authenticated;
 grant execute on function public.bunkai_accept_workspace_invite(uuid, uuid, text) to service_role;
 
@@ -167,4 +166,3 @@ $$;
 -- Verification (run after apply):
 --   select has_function_privilege('service_role', 'public.bunkai_accept_workspace_invite(uuid,uuid,text)', 'EXECUTE');   -- true
 --   select has_function_privilege('authenticated', 'public.bunkai_accept_workspace_invite(uuid,uuid,text)', 'EXECUTE');  -- false
---   select to_regprocedure('public.bunkai_accept_workspace_invite(uuid,uuid)');                                          -- null
