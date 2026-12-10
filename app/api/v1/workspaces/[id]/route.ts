@@ -8,6 +8,7 @@ import { env } from '@lib/env';
 import { createAdminClient } from '@lib/supabase/admin';
 import { requestWorkspaceDeletion } from '@lib/supabase/rpc';
 import { sendWorkspaceDeletionEmails } from '@lib/workspace-deletion/email';
+import { WorkspaceNameSchema } from '@lib/workspaces/name';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
@@ -17,7 +18,7 @@ import { resolveNewActiveWorkspace } from './membership/response';
 const ParamsSchema = z.object({ id: z.string().uuid() });
 
 const PatchBodySchema = z.object({
-  name: z.string().trim().min(1).max(80).optional(),
+  name: WorkspaceNameSchema.optional(),
 });
 
 interface RouteContext {

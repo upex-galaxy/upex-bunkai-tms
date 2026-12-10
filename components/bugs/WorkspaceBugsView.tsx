@@ -500,7 +500,13 @@ function WorkspaceBugsSkeletonRows() {
 // that paints before the first-page read resolves (AC-16).
 export function WorkspaceBugsSkeleton() {
   return (
-    <div data-testid="workspace-bugs-skeleton" className="flex flex-1 flex-col overflow-hidden">
+    <div
+      data-testid="workspace-bugs-skeleton"
+      role="status"
+      aria-busy="true"
+      aria-label="Loading Bug Reports"
+      className="flex flex-1 flex-col overflow-hidden"
+    >
       <div className="flex-1 overflow-auto p-4">
         <div className="flex flex-col gap-3" aria-hidden="true">
           <div className="h-16 w-full animate-status-pulse rounded-3 bg-surface-3" />
@@ -513,6 +519,15 @@ export function WorkspaceBugsSkeleton() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+export function WorkspaceBugsPageHeader() {
+  return (
+    <div className="border-b border-stroke-2 px-6 py-4">
+      <h1 className="text-2xl font-bold tracking-tight text-fg-0">Bug Reports</h1>
+      <p className="text-sm text-fg-2">Every defect across the projects in this workspace.</p>
     </div>
   );
 }
