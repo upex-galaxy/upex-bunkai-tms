@@ -53,6 +53,7 @@ function byTestId<T extends HTMLElement>(id: string): T {
 async function renderView(canUpload = false) {
   await act(async () => root.render(createElement(ProjectRunsReportView, {
     projectId: PROJECT_ID,
+    projectSlug: 'storefront',
     modules: [],
     branchSuggestions: ['main'],
     initialPage: EMPTY_PAGE,

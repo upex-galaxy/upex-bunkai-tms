@@ -27,6 +27,7 @@ import {
   resolveReportEmptyStateCopy,
   resolveReportViewState,
 } from '@lib/runs/report-view';
+import { runHref, runLinkName } from '@lib/runs/run-link';
 import { executorsForMode, resolveModeFilter, RUN_MODE_LABEL } from '@lib/runs/run-mode';
 import { ArrowDown, Bot, Check, Inbox, RefreshCw, SearchX, Server, User, X } from 'lucide-react';
 import Link from 'next/link';
@@ -105,6 +106,7 @@ export interface ProjectRunsReportModule {
 
 interface ProjectRunsReportViewProps {
   projectId: string
+  projectSlug: string
   modules: ProjectRunsReportModule[]
   branchSuggestions?: string[]
   initialPage: RunReportPage
@@ -187,7 +189,7 @@ async function fetchReport(
   return { ok: true, page: (await response.json()) as RunReportPage };
 }
 
-export function ProjectRunsReportView({ projectId, modules, branchSuggestions = [], initialPage, initialError = null, canUpload = false }: ProjectRunsReportViewProps) {
+export function ProjectRunsReportView({ projectId, projectSlug, modules, branchSuggestions = [], initialPage, initialError = null, canUpload = false }: ProjectRunsReportViewProps) {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [filters, setFilters] = useState<ReportFilterState>(EMPTY_REPORT_FILTERS);
   const [branchDraft, setBranchDraft] = useState('');
@@ -698,7 +700,7 @@ export function ProjectRunsReportView({ projectId, modules, branchSuggestions = 
                       </tr>
                     </thead>
                     <tbody data-testid="report-rows">
-                      {items.map(run => <ReportRow key={run.id} run={run} highlighted={run.id === highlightId} />)}
+                      {items.map(run => <ReportRow key={run.id} run={run} projectSlug={projectSlug} highlighted={run.id === highlightId} />)}
                     </tbody>
                   </table>
                 </div>
@@ -741,7 +743,8 @@ export function ProjectRunsReportView({ projectId, modules, branchSuggestions = 
   );
 }
 
-function ReportRow({ run, highlighted = false }: { run: RunReportItem, highlighted?: boolean }) {
+function ReportRow({ run, projectSlug, highlighted = false }: { run: RunReportItem, projectSlug: string, highlighted?: boolean }) {
+  const href = runHref(projectSlug, run.id);
   const ExecutorIcon = EXECUTOR_ICON[run.executor_mode] ?? User;
 
   return (
@@ -755,7 +758,19 @@ function ReportRow({ run, highlighted = false }: { run: RunReportItem, highlight
       </td>
       <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5">
         <div className="flex max-w-[320px] flex-col items-start gap-0.5">
-          <span className="max-w-full truncate text-sm text-fg-1" title={run.test_title}>{run.test_title}</span>
+          {href === null
+            ? <span className="max-w-full truncate text-sm text-fg-1" title={run.test_title}>{run.test_title}</span>
+            : (
+                <Link
+                  href={href}
+                  data-testid={`report-row-open-${run.id}`}
+                  title={run.test_title}
+                  aria-label={runLinkName({ testTitle: run.test_title, outcomeLabel: STATUS_LABEL[run.status], startedAt: run.started_at })}
+                  className="block min-h-6 max-w-full truncate rounded-1 text-sm leading-6 text-fg-0 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                >
+                  {run.test_title}
+                </Link>
+              )}
           {run.branch && <BranchChip branch={run.branch} testId={`report-row-branch-${run.id}`} />}
         </div>
       </td>
