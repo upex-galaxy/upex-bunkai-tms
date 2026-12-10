@@ -15,7 +15,14 @@ import { NO_WORKSPACE_LABEL, roleLabel } from '@lib/account/role-label';
 import { activeProjectSection, isBugsNavActive, isProjectsNavActive, isRunsNavActive, projectSectionHref, resolveNavProjectSlug } from '@lib/navigation/shell-nav';
 import { resolveNotificationChatTarget, resolveNotificationHref } from '@lib/notifications/entity-routes';
 import { buildNotificationsChannelConfig } from '@lib/notifications/realtime-notifications-channel';
-import { formatUnreadBadgeCount, shouldResetNotificationsOnWorkspaceChange } from '@lib/notifications/view';
+import {
+  appendUniqueNotifications,
+  formatOlderLoadedAnnouncement,
+  formatUnreadBadgeCount,
+  mergeNotificationsHead,
+  NOTIFICATIONS_PAGE_SIZE,
+  shouldResetNotificationsOnWorkspaceChange,
+} from '@lib/notifications/view';
 import { createRefetchScheduler, shouldReconcileOnStatusChange } from '@lib/runs/realtime-run-channel';
 import { createClient } from '@lib/supabase/client';
 import { subscribeWithUserAuth } from '@lib/supabase/realtime-auth';
@@ -122,21 +129,22 @@ interface NotificationsApiErrorBody {
 }
 
 type NotificationsFetchResult
-  = | { ok: true, items: NotificationRpcRow[], unreadCount: number }
+  = | { ok: true, items: NotificationRpcRow[], unreadCount: number, nextCursor: string | null }
     | { ok: false, message: string };
 
 const NOTIFICATIONS_FALLBACK_ERROR = 'Could not load notifications.';
 
 // Mirrors ActivityView's own module-level `fetchActivity` helper — a plain
 // function, not a hook, since it has no state of its own beyond its args.
-async function fetchNotificationsData(workspaceId: string): Promise<NotificationsFetchResult> {
-  const response = await fetch(`/api/v1/workspaces/${workspaceId}/notifications`);
+async function fetchNotificationsData(workspaceId: string, cursor: string | null = null, signal?: AbortSignal): Promise<NotificationsFetchResult> {
+  const query = cursor === null ? '' : `?cursor=${encodeURIComponent(cursor)}`;
+  const response = await fetch(`/api/v1/workspaces/${workspaceId}/notifications${query}`, { signal });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as NotificationsApiErrorBody;
     return { ok: false, message: body.error?.message ?? NOTIFICATIONS_FALLBACK_ERROR };
   }
-  const body = (await response.json()) as { items: NotificationRpcRow[], unread_count: number };
-  return { ok: true, items: body.items, unreadCount: body.unread_count };
+  const body = (await response.json()) as { items: NotificationRpcRow[], unread_count: number, next_cursor: string | null };
+  return { ok: true, items: body.items, unreadCount: body.unread_count, nextCursor: body.next_cursor };
 }
 
 export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail, userDisplayName, userRole, initialUnreadCount, atcCount, runCount, bugCount }: AppSidebarProps) {
@@ -160,6 +168,14 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifLoading, setNotifLoading] = useState(false);
   const [notifError, setNotifError] = useState<string | null>(null);
+  const [notifCursor, setNotifCursor] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState<string | null>(null);
+  const [olderAnnouncement, setOlderAnnouncement] = useState('');
+  const [focusFoot, setFocusFoot] = useState(false);
+  const notificationsRef = useRef<NotificationRpcRow[]>([]);
+  const olderControllerRef = useRef<AbortController | null>(null);
+  const olderSeqRef = useRef(0);
   const [markingAll, setMarkingAll] = useState(false);
   const [markingIds, setMarkingIds] = useState<Set<string>>(new Set());
   // The list is fetched lazily, the first time the panel opens — not on
@@ -182,6 +198,21 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
   // (mark-one/mark-all) bumps it right before applying its own update, so
   // any earlier, still-in-flight read is retroactively marked stale.
   const notifRequestSeqRef = useRef(0);
+
+  const applyNotifications = (next: NotificationRpcRow[]) => {
+    notificationsRef.current = next;
+    setNotifications(next);
+  };
+
+  const cancelOlder = () => {
+    olderSeqRef.current += 1;
+    olderControllerRef.current?.abort();
+    olderControllerRef.current = null;
+    setLoadingOlder(false);
+    setOlderError(null);
+    setOlderAnnouncement('');
+    setFocusFoot(false);
+  };
 
   const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId) ?? workspaces[0] ?? null;
 
@@ -263,10 +294,22 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
     if (!shouldResetNotificationsOnWorkspaceChange(prevWorkspaceIdRef.current, activeWorkspaceId)) { return; }
     prevWorkspaceIdRef.current = activeWorkspaceId;
     notifLoadedRef.current = false;
-    setNotifications([]);
+    cancelOlder();
+    applyNotifications([]);
+    setNotifCursor(null);
     setNotifError(null);
     setNotifOpen(false);
   }, [activeWorkspaceId]);
+
+  useEffect(() => {
+    if (notifOpen) { return; }
+    cancelOlder();
+    if (notificationsRef.current.length > NOTIFICATIONS_PAGE_SIZE) {
+      applyNotifications([]);
+      setNotifCursor(null);
+      notifLoadedRef.current = false;
+    }
+  }, [notifOpen]);
 
   const loadNotifications = async () => {
     if (!activeWorkspaceId) { return; }
@@ -284,12 +327,49 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
     // resolved later).
     if (seq !== notifRequestSeqRef.current) { return; }
     if (result.ok) {
-      setNotifications(result.items);
+      cancelOlder();
+      applyNotifications(result.items);
+      setNotifCursor(result.nextCursor);
       setUnreadCount(result.unreadCount);
       notifLoadedRef.current = true;
     }
     else {
       setNotifError(result.message);
+    }
+  };
+
+  const loadOlder = async () => {
+    if (!activeWorkspaceId || notifCursor === null || olderControllerRef.current !== null) { return; }
+    const controller = new AbortController();
+    olderControllerRef.current = controller;
+    const seq = ++olderSeqRef.current;
+    setLoadingOlder(true);
+    setOlderError(null);
+    setOlderAnnouncement('');
+    setFocusFoot(false);
+    try {
+      const result = await fetchNotificationsData(activeWorkspaceId, notifCursor, controller.signal);
+      if (seq !== olderSeqRef.current) { return; }
+      if (!result.ok) {
+        setOlderError(result.message);
+        return;
+      }
+      const before = notificationsRef.current;
+      const next = appendUniqueNotifications(before, result.items);
+      applyNotifications(next);
+      setNotifCursor(result.nextCursor);
+      setOlderAnnouncement(formatOlderLoadedAnnouncement(next.length - before.length));
+      setFocusFoot(result.nextCursor === null);
+    }
+    catch (err) {
+      if (seq !== olderSeqRef.current) { return; }
+      setOlderError(err instanceof Error ? err.message : NOTIFICATIONS_FALLBACK_ERROR);
+    }
+    finally {
+      if (seq === olderSeqRef.current) {
+        olderControllerRef.current = null;
+        setLoadingOlder(false);
+      }
     }
   };
 
@@ -326,14 +406,44 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
     const config = buildNotificationsChannelConfig(activeWorkspaceId);
     prevRealtimeStatusRef.current = null;
 
+    let reconcileDeep = false;
+
     const refetch = async () => {
       const seq = ++notifRequestSeqRef.current;
-      const result = await fetchNotificationsData(activeWorkspaceId);
+      const depth = reconcileDeep ? notificationsRef.current.length : 0;
+      reconcileDeep = false;
+      let result = await fetchNotificationsData(activeWorkspaceId);
+      if (seq !== notifRequestSeqRef.current) { return; }
+      let walked: NotificationRpcRow[] | null = null;
+      if (result.ok && depth > NOTIFICATIONS_PAGE_SIZE) {
+        const first = result;
+        walked = first.items;
+        let cursor = first.nextCursor;
+        while (cursor !== null && walked.length < depth) {
+          const page = await fetchNotificationsData(activeWorkspaceId, cursor);
+          if (seq !== notifRequestSeqRef.current) { return; }
+          if (!page.ok) { return; }
+          walked = appendUniqueNotifications(walked, page.items);
+          cursor = page.nextCursor;
+        }
+        result = { ...first, items: walked, nextCursor: cursor };
+      }
       // Superseded by a newer read or a mutation's own optimistic apply —
       // discard rather than clobber fresher state (see loadNotifications).
-      if (seq !== notifRequestSeqRef.current) { return; }
       if (result.ok) {
-        setNotifications(result.items);
+        if (walked !== null) {
+          cancelOlder();
+          applyNotifications(result.items);
+          setNotifCursor(result.nextCursor);
+        }
+        else {
+          const merged = mergeNotificationsHead(notificationsRef.current, result.items);
+          applyNotifications(merged.items);
+          if (merged.replaced) {
+            cancelOlder();
+            setNotifCursor(result.nextCursor);
+          }
+        }
         setUnreadCount(result.unreadCount);
         notifLoadedRef.current = true;
       }
@@ -349,7 +459,14 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
       channel.on<Record<string, unknown>>(
         'postgres_changes',
         { event: binding.event, schema: binding.schema, table: binding.table, filter: binding.filter },
-        () => scheduler.trigger(),
+        (payload) => {
+          const row = payload.new as { id?: unknown, read_at?: unknown };
+          if (binding.event === 'UPDATE' && typeof row.id === 'string' && 'read_at' in row) {
+            const readAt = typeof row.read_at === 'string' ? row.read_at : null;
+            applyNotifications(notificationsRef.current.map(n => (n.id === row.id ? { ...n, read_at: readAt } : n)));
+          }
+          scheduler.trigger();
+        },
       );
     }
     // BK-1279: join as the signed-in user, never as anon.
@@ -359,6 +476,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
       callback: (status) => {
         const next = String(status) as RealtimeConnectionStatus;
         if (shouldReconcileOnStatusChange(prevRealtimeStatusRef.current, next)) {
+          reconcileDeep = true;
           scheduler.trigger();
         }
         prevRealtimeStatusRef.current = next;
@@ -387,7 +505,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
       // flight read (e.g. the Realtime "reconcile on subscribe" refetch) as
       // stale, so it can't clobber this fresher update when it resolves.
       notifRequestSeqRef.current += 1;
-      setNotifications(prev => prev.map(n => (n.id === notification.id ? { ...n, read_at: body.notification.read_at } : n)));
+      applyNotifications(notificationsRef.current.map(n => (n.id === notification.id ? { ...n, read_at: body.notification.read_at } : n)));
       setUnreadCount(prev => Math.max(0, prev - 1));
     }
     catch (err) {
@@ -405,6 +523,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
   const markAllRead = async () => {
     if (!activeWorkspaceId || markingAll || unreadCount === 0) { return; }
     setMarkingAll(true);
+    cancelOlder();
     try {
       const response = await fetch(`/api/v1/workspaces/${activeWorkspaceId}/notifications/read-all`, { method: 'POST' });
       if (!response.ok) {
@@ -414,7 +533,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
       }
       const nowIso = new Date().toISOString();
       notifRequestSeqRef.current += 1;
-      setNotifications(prev => prev.map(n => (n.read_at === null ? { ...n, read_at: nowIso } : n)));
+      applyNotifications(notificationsRef.current.map(n => (n.read_at === null ? { ...n, read_at: nowIso } : n)));
       setUnreadCount(0);
     }
     catch (err) {
@@ -593,6 +712,12 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
                     error={notifError}
                     markingAll={markingAll}
                     markingIds={markingIds}
+                    hasMore={notifCursor !== null}
+                    loadingOlder={loadingOlder}
+                    olderError={olderError}
+                    olderAnnouncement={olderAnnouncement}
+                    focusFoot={focusFoot}
+                    onLoadOlder={() => { void loadOlder(); }}
                     onRetry={() => { void loadNotifications(); }}
                     onMarkAllRead={() => { void markAllRead(); }}
                     onRowActivate={handleRowActivate}
