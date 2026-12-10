@@ -224,8 +224,8 @@ export function AtcTable({ atcs, projectSlug }: AtcTableProps) {
   });
 
   return (
-    // BK-3098: below sm the strip, the bulk bar and the table scroll as one, so the bar never squeezes the table pane.
-    <div className="flex flex-1 flex-col overflow-y-auto sm:overflow-hidden">
+    // `compact` (a phone, or any window at most 480 px tall): the strip, the bulk bar and the table pane scroll as one, and the pane is capped in height so a selection never squeezes it (BK-3098).
+    <div className="flex flex-1 flex-col overflow-hidden compact:overflow-y-auto">
       <div className="flex items-center justify-between border-b border-stroke-1 bg-surface-1 px-4 py-2">
         <div className="flex items-center gap-2 text-sm">
           <span className="font-mono text-fg-3" data-testid="atc-list-count">{visibleAtcs.length}</span>
@@ -360,7 +360,7 @@ export function AtcTable({ atcs, projectSlug }: AtcTableProps) {
           onReview={(change, moduleLabel) => setBulkReview({ change, moduleLabel })}
         />
       )}
-      <div className="flex-none overflow-x-auto sm:flex-1 sm:overflow-auto">
+      <div className="min-h-0 flex-1 overflow-auto compact:max-h-[70dvh] compact:flex-none">
         <table className="w-full border-collapse text-sm">
           <thead>
             {table.getHeaderGroups().map(hg => (

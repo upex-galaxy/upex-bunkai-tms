@@ -50,6 +50,9 @@ const config: Config = {
       padding: '1rem',
     },
     extend: {
+      screens: {
+        compact: { raw: '(max-width: 639px), (max-height: 480px)' },
+      },
       colors: withAlphaModifier({
         // Surfaces — warm-cool neutral, dark
         surface: {
