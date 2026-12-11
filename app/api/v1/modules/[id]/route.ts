@@ -3,7 +3,8 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { forbiddenRole } from '@lib/api/role-refusal';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
-import { moduleNameError } from '@lib/modules/path';
+import { archivedNameConflict } from '@lib/modules/archived-name-conflict';
+import { buildModulePath, moduleNameError } from '@lib/modules/path';
 import { modulePatchShapeError, stripHtmlTags } from '@lib/modules/validation';
 import { slugifyWithFallback } from '@lib/utils/slug';
 import { z } from 'zod';
@@ -123,7 +124,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
 
     const { data, error } = await db.rpc('bunkai_update_module', rpcArgs);
     if (error) {
-      mapRpcError(error);
+      await mapRpcError(error, async () => renameTargetConflict(db, moduleId, slug));
     }
     result = data;
   }
@@ -140,7 +141,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
 
     const { data, error } = await db.rpc('bunkai_move_module', moveArgs);
     if (error) {
-      mapRpcError(error);
+      await mapRpcError(error, async () => moveTargetConflict(db, moduleId, newParentId));
     }
     result = data;
   }
@@ -179,7 +180,7 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
     p_module_id: moduleId,
   });
   if (error) {
-    mapRpcError(error);
+    await mapRpcError(error);
   }
 
   return jsonResponse({ archived: data }, { status: 200 });
@@ -210,12 +211,15 @@ async function assertActiveModule(
 // module; a sibling/destination slug collision trips unique(project_id, path) →
 // 23505; the move function raises 45001/45002/45003 (with the reason as the
 // message) for cycle / depth / invalid-parent.
-function mapRpcError(error: { code?: string, message: string }): never {
+async function mapRpcError(
+  error: { code?: string, message: string },
+  archivedConflict?: () => Promise<ApiError | null>,
+): Promise<never> {
   if (error.code === '42501') {
     throw forbiddenRole('Changing a module requires the member role or higher.');
   }
   if (error.code === '23505') {
-    throw new ApiError('conflict', 'A module with this name already exists under the same parent.', {
+    throw (await archivedConflict?.()) ?? new ApiError('conflict', 'A module with this name already exists under the same parent.', {
       details: { reason: 'module_slug_duplicate' },
     });
   }
@@ -229,6 +233,55 @@ function mapRpcError(error: { code?: string, message: string }): never {
     });
   }
   throw new ApiError('internal_error', error.message);
+}
+
+type Db = ReturnType<typeof getAuth>['db'];
+
+function parentPathOf(path: string): string {
+  const cut = path.lastIndexOf('/');
+  return cut === -1 ? '' : path.slice(0, cut);
+}
+
+async function readModulePath(db: Db, moduleId: string): Promise<{ project_id: string, path: string } | null> {
+  const { data, error } = await db
+    .from('modules')
+    .select('project_id, path')
+    .eq('id', moduleId)
+    .maybeSingle();
+  return error ? null : data;
+}
+
+async function renameTargetConflict(db: Db, moduleId: string, slug: string | null): Promise<ApiError | null> {
+  if (slug === null) {
+    return null;
+  }
+  const current = await readModulePath(db, moduleId);
+  if (!current) {
+    return null;
+  }
+  return archivedNameConflict(db, {
+    projectId: current.project_id,
+    path: buildModulePath(parentPathOf(current.path), slug),
+  });
+}
+
+async function moveTargetConflict(db: Db, moduleId: string, newParentId: string | null): Promise<ApiError | null> {
+  const current = await readModulePath(db, moduleId);
+  if (!current) {
+    return null;
+  }
+  let destinationPath = '';
+  if (newParentId !== null) {
+    const destination = await readModulePath(db, newParentId);
+    if (!destination || destination.project_id !== current.project_id) {
+      return null;
+    }
+    destinationPath = destination.path;
+  }
+  return archivedNameConflict(db, {
+    projectId: current.project_id,
+    path: buildModulePath(destinationPath, current.path.slice(current.path.lastIndexOf('/') + 1)),
+  });
 }
 
 type MoveReason = 'move_cycle' | 'depth_exceeded' | 'parent_invalid';
