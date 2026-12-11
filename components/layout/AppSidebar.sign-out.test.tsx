@@ -2,10 +2,6 @@ import type { SessionProbe } from '@lib/account/sign-out';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
-// BK-2706 — the account menu offers "Sign out" (this browser) and "Sign out
-// everywhere and revoke tokens" (behind a confirmation). Fetch, the session
-// probe and the toast are doubles: no browser and no server are involved, so
-// this is NOT live-UI evidence.
 GlobalRegistrator.register();
 afterAll(async () => {
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -103,7 +99,21 @@ async function settle(): Promise<void> {
 }
 
 describe('account menu items (BK-2706 AC-01, AC-14)', () => {
-  it('lists Settings, Sign out, then Sign out everywhere and revoke tokens', () => {
+  it.each([['owner'], ['admin'], ['member'], ['viewer'], [null]] as const)('lists Settings, Sign out, then Sign out everywhere and revoke tokens for role %s', (role) => {
+    act(() => {
+      root.render(createElement(AppSidebar, {
+        workspaces: [],
+        activeWorkspaceId: null,
+        projects: [],
+        userEmail: 'qa@example.com',
+        userDisplayName: null,
+        userRole: role,
+        initialUnreadCount: 0,
+        atcCount: null,
+        runCount: null,
+        bugCount: null,
+      }));
+    });
     const menu = openMenu();
     const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).map(el => el.textContent);
     expect(items).toEqual(['Settings', 'Sign out', 'Sign out everywhere and revoke tokens']);
