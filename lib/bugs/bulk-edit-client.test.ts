@@ -1,6 +1,6 @@
 import type { BugBulkEditReport } from '@lib/bugs/bulk-edit';
 import type { BugBulkEditRequest } from '@lib/bugs/bulk-edit-client';
-import { runBugBulkEdit } from '@lib/bugs/bulk-edit-client';
+import { BUG_BULK_EDIT_TIMEOUT_MS, runBugBulkEdit } from '@lib/bugs/bulk-edit-client';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 // BK-2098 — the request shape and the two kinds of failure (AC23). fetch is a double.
@@ -62,5 +62,45 @@ describe('runBugBulkEdit', () => {
     expect(await runBugBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });
     stub(() => Response.json({ field: 'tags', requested: 1, changed: 1, unchanged: 0, refused: 0, outcomes: [] }));
     expect(await runBugBulkEdit(REQUEST, { dryRun: false })).toEqual({ ok: false, kind: 'unknown' });
+  });
+
+  test('a request that never answers is aborted and reported as unknown, for the write and for the preview', async () => {
+    let signal: AbortSignal | null = null;
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      signal = init?.signal ?? null;
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    })) as typeof fetch;
+    for (const dryRun of [false, true]) {
+      signal = null;
+      expect(await runBugBulkEdit(REQUEST, { dryRun, timeoutMs: 20 })).toEqual({ ok: false, kind: 'unknown' });
+      expect((signal as AbortSignal | null)?.aborted).toBe(true);
+    }
+  });
+
+  test('a body that stalls after the headers is also unknown once the timeout fires', async () => {
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const stalled = new ReadableStream({
+        start(controller) {
+          init?.signal?.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
+        },
+      });
+      return Promise.resolve(new Response(stalled, { status: 200, headers: { 'content-type': 'application/json' } }));
+    }) as typeof fetch;
+    expect(await runBugBulkEdit(REQUEST, { dryRun: false, timeoutMs: 20 })).toEqual({ ok: false, kind: 'unknown' });
+  });
+
+  test('an answer inside the timeout is returned and the timer does not abort it afterwards', async () => {
+    let signal: AbortSignal | null = null;
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      signal = init?.signal ?? null;
+      return Response.json(REPORT);
+    }) as typeof fetch;
+    expect(await runBugBulkEdit(REQUEST, { dryRun: true, timeoutMs: 20 })).toEqual({ ok: true, report: REPORT });
+    await new Promise(resolve => setTimeout(resolve, 40));
+    expect((signal as AbortSignal | null)?.aborted).toBe(false);
+  });
+
+  test('the default timeout sits between a slow 200-item write and a dialog that feels stuck', () => {
+    expect(BUG_BULK_EDIT_TIMEOUT_MS).toBe(45_000);
   });
 });
