@@ -4,6 +4,7 @@ import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { wantsArchivedRows } from '@lib/api/include-archived';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
+import { archivedNameConflict } from '@lib/modules/archived-name-conflict';
 import { loadModuleTreeListing } from '@lib/modules/archived-tree';
 import { buildModulePath, computeDepth, MAX_MODULE_DEPTH, nextPosition } from '@lib/modules/path';
 import { stripHtmlTags } from '@lib/modules/validation';
@@ -145,7 +146,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (error) {
     // SQLSTATE 23505 = unique_violation on modules(project_id, path).
     if (error.code === '23505') {
-      throw new ApiError('conflict', 'A module with this name already exists under the same parent.', {
+      throw (await archivedNameConflict(db, { projectId, path })) ?? new ApiError('conflict', 'A module with this name already exists under the same parent.', {
         details: { reason: 'module_slug_duplicate' },
       });
     }

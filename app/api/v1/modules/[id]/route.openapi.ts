@@ -64,7 +64,7 @@ registry.registerPath({
   tags: ['Modules'],
   summary: 'Rename, edit, or move a module',
   description:
-    'Member-only (role >= member). Renaming rebuilds the module path and every descendant path; `parent_module_id` moves the module (and its subtree) to a new parent or the project root. `parent_module_id` is mutually exclusive with `name`/`description` — a combined update+move request returns 422 (`combined_update_and_move`); send them as separate PATCH calls. A sibling/destination slug collision returns 409; a cycle, depth-overflow, or invalid target returns 422. An archived module reads as 404. Viewers/non-members return 403.',
+    'Member-only (role >= member). Renaming rebuilds the module path and every descendant path; `parent_module_id` moves the module (and its subtree) to a new parent or the project root. `parent_module_id` is mutually exclusive with `name`/`description` — a combined update+move request returns 422 (`combined_update_and_move`); send them as separate PATCH calls. A sibling/destination slug collision returns 409 (`module_slug_duplicate`, or `module_name_archived` with `details.archived_module_id` and `details.archived_module_name` when the sibling is archived); a cycle, depth-overflow, or invalid target returns 422. An archived module reads as 404. Viewers/non-members return 403.',
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
   parameters: [IdParam],
   request: {
@@ -82,7 +82,7 @@ registry.registerPath({
     401: { description: 'Caller is not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Module not found or archived.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    409: { description: 'The new name or move destination collides with a sibling module.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'The new name or move destination collides with a sibling module. `details.reason` is `module_slug_duplicate`, or `module_name_archived` when the sibling is archived.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed (name, description, combined update+move, or move: cycle / depth / invalid parent).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

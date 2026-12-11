@@ -485,6 +485,8 @@ Auth column legend: `Public` (no auth) · `Bearer` (any authenticated caller) ·
 | PATCH  | `/modules/{module_id}` | Update a module       | {{PROJECT_KEY}}-006                       | Bearer + role (member+) | UPDATE `modules`; recompute `path`; activity_log; Realtime broadcast              |
 | DELETE | `/modules/{module_id}` | Soft-delete (archive) | {{PROJECT_KEY}}-006 + {{PROJECT_KEY}}-039 | Bearer + role (member+) | UPDATE `archived_at`; cascade soft-delete to descendant entities; activity_log    |
 
+> **BK-601 / BK-3307, module error reasons (AI Product Owner ruling, 2026-12-11).** An archived Module keeps its name under its parent, so create (`POST /projects/{project_id}/modules`), rename and move (`PATCH /modules/{module_id}`) refuse a clash with it. When the clashing sibling is archived the answer is 409 `module_name_archived`, with `details.archived_module_id` and `details.archived_module_name` and the message `"<name>" was archived in this parent. Restore it, rename it, or show archived rows to find it.` When the sibling is active the answer stays 409 `module_slug_duplicate`. The restore-time `name_collision` refusal remains unreachable through the product and is proved at database level (AC-09 scenario 2).
+
 ### 4.5 User Stories tag (1 endpoint — see Gap #5)
 
 | Method | Path            | Summary             | FR                  | Auth                    | Side effects                                                            |
