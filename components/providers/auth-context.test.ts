@@ -15,6 +15,8 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 const USER = { id: 'u1', email: 'qa@example.test' };
 const SESSION = { user: USER, access_token: 'not-a-real-token' };
 let unsubscribed = 0;
+const signOutCalls: unknown[] = [];
+let getUserResult: () => Promise<{ data: { user: unknown }, error: { name?: string, status?: number } | null }> = async () => ({ data: { user: USER }, error: null });
 const subscription = { unsubscribe: () => { unsubscribed += 1; } };
 // One client object for the whole file, like the memoized browser client.
 const client = {
@@ -25,7 +27,8 @@ const client = {
       return { data: { subscription } };
     },
     signInWithOtp: async () => ({ error: null }),
-    signOut: async () => ({ error: null }),
+    signOut: async (options?: unknown) => { signOutCalls.push(options); return { error: null }; },
+    getUser: async () => getUserResult(),
   },
 };
 void mock.module('@lib/supabase/client', () => ({ createClient: () => client }));
@@ -50,12 +53,15 @@ afterEach(() => {
 async function renderProbes() {
   const contextValues: unknown[] = [];
   const users: Array<{ id: string } | null> = [];
+  const actions: { current: ReturnType<typeof useAuth> | null } = { current: null };
   function ContextProbe() {
     contextValues.push(use(AuthContext));
     return null;
   }
   function UserProbe() {
-    users.push(useAuth().user);
+    const auth = useAuth();
+    actions.current = auth;
+    users.push(auth.user);
     return null;
   }
   const container = document.createElement('div');
@@ -67,7 +73,7 @@ async function renderProbes() {
   });
   // Let `getSession` and the queued `INITIAL_SESSION` event land.
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
-  return { contextValues, users };
+  return { contextValues, users, actions };
 }
 
 describe('AuthProvider', () => {
@@ -91,5 +97,23 @@ describe('AuthProvider', () => {
     container.remove();
     mounted = null;
     expect(unsubscribed).toBe(before + 1);
+  });
+
+  test('signs out the browser client with the local scope only', async () => {
+    signOutCalls.length = 0;
+    const { actions } = await renderProbes();
+    await actions.current!.signOut();
+    expect(signOutCalls).toEqual([{ scope: 'local' }]);
+  });
+
+  test('probes the session with the auth server and classifies the answer', async () => {
+    const { actions } = await renderProbes();
+    expect(await actions.current!.probeSession()).toBe('alive');
+    getUserResult = async () => ({ data: { user: null }, error: { name: 'AuthSessionMissingError', status: 400 } });
+    expect(await actions.current!.probeSession()).toBe('ended');
+    getUserResult = async () => ({ data: { user: null }, error: { name: 'AuthRetryableFetchError', status: 0 } });
+    expect(await actions.current!.probeSession()).toBe('unknown');
+    getUserResult = async () => { throw new Error('offline'); };
+    expect(await actions.current!.probeSession()).toBe('unknown');
   });
 });

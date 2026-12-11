@@ -1,8 +1,10 @@
 'use client';
 
+import type { SessionProbe } from '@lib/account/sign-out';
 import type { Session, User } from '@supabase/supabase-js';
 import type { ReactNode } from 'react';
 import { handleAuthChangeRedirect } from '@lib/account/auth-redirect';
+import { classifyUserProbe } from '@lib/account/sign-out';
 import { createClient } from '@lib/supabase/client';
 import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
@@ -15,6 +17,7 @@ interface AuthState {
 interface AuthActions {
   signInWithMagicLink: (email: string, redirectTo?: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<{ error: Error | null }>
+  probeSession: () => Promise<SessionProbe>
 }
 
 interface AuthContextValue extends AuthState, AuthActions {}
@@ -112,14 +115,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [supabase],
   );
 
+  // Local scope only: its SIGNED_OUT event is what sends the other tabs of this browser to /login.
   const signOut = useCallback(async () => {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     return { error: error ?? null };
   }, [supabase]);
 
+  const probeSession = useCallback(async (): Promise<SessionProbe> => {
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      return classifyUserProbe(data, error);
+    }
+    catch {
+      return 'unknown';
+    }
+  }, [supabase]);
+
   const value = useMemo(
-    () => ({ store, signInWithMagicLink, signOut }),
-    [store, signInWithMagicLink, signOut],
+    () => ({ store, signInWithMagicLink, signOut, probeSession }),
+    [store, signInWithMagicLink, signOut, probeSession],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
@@ -130,9 +144,9 @@ export function useAuth(): AuthContextValue {
   if (!ctx) {
     throw new Error('useAuth must be used inside <AuthProvider>');
   }
-  const { store, signInWithMagicLink, signOut } = ctx;
+  const { store, signInWithMagicLink, signOut, probeSession } = ctx;
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, getServerAuthSnapshot);
-  return { ...state, signInWithMagicLink, signOut };
+  return { ...state, signInWithMagicLink, signOut, probeSession };
 }
 
 function getServerAuthSnapshot(): AuthState {

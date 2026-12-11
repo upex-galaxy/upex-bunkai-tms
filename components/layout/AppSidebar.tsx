@@ -1,17 +1,20 @@
 'use client';
 
 import type { NotificationRpcRow } from '@app/api/v1/workspaces/[id]/notifications/response';
+import type { SignOutAction } from '@lib/account/sign-out';
 import type { ProjectSection } from '@lib/navigation/shell-nav';
 import type { RealtimeConnectionStatus } from '@lib/runs/realtime-run-channel';
 import type { MemberRole } from '@lib/types';
 import type { ComponentType } from 'react';
 import { useChat } from '@components/chat/ChatProvider';
 import { CommandPalette } from '@components/layout/CommandPalette';
+import { SignOutEverywhereModal } from '@components/layout/SignOutEverywhereModal';
 import { NotificationsPanel } from '@components/notifications/NotificationsPanel';
 import { OpenInboxFromQuery } from '@components/notifications/OpenInboxFromQuery';
 import { useAuth } from '@components/providers/auth-context';
 import { emailInitials } from '@lib/account/initials';
 import { NO_WORKSPACE_LABEL, roleLabel } from '@lib/account/role-label';
+import { browserFlashStorage, postSignOut, runSignOut, SIGN_OUT_UNKNOWN_MESSAGE } from '@lib/account/sign-out';
 import { activeProjectSection, isBugsNavActive, isProjectsNavActive, isRunsNavActive, projectSectionHref, resolveNavProjectSlug } from '@lib/navigation/shell-nav';
 import { resolveNotificationChatTarget, resolveNotificationHref } from '@lib/notifications/entity-routes';
 import { buildNotificationsChannelConfig } from '@lib/notifications/realtime-notifications-channel';
@@ -45,6 +48,7 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldOff,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -150,12 +154,18 @@ async function fetchNotificationsData(workspaceId: string, cursor: string | null
 export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail, userDisplayName, userRole, initialUnreadCount, atcCount, runCount, bugCount }: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { signOut } = useAuth();
+  const { signOut, probeSession } = useAuth();
   const chat = useChat();
 
   const [wsOpen, setWsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState<SignOutAction | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const signOutInFlightRef = useRef(false);
+  const accountTriggerRef = useRef<HTMLButtonElement>(null);
+  const openingConfirmRef = useRef(false);
+  const confirmWasOpenRef = useRef(false);
 
   // BK-209 (Slice 3: UI) — notifications bell + panel state. `unreadCount`
   // seeds from the server prop, then is kept current by: (a) optimistic
@@ -610,27 +620,37 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
     }
   };
 
-  const handleSignOut = async () => {
-    if (busy) { return; }
-    setBusy(true);
+  const startSignOut = async (action: SignOutAction) => {
+    if (signOutInFlightRef.current) { return; }
+    signOutInFlightRef.current = true;
+    setSigningOut(action);
     try {
-      const { error } = await signOut();
-      if (error) {
-        toast.error(error.message || 'Could not sign out.');
-        setBusy(false);
-        return;
+      const result = await runSignOut(action, {
+        post: postSignOut,
+        probeSession,
+        signOutLocal: signOut,
+        navigate: (path) => { window.location.assign(path); },
+        storage: browserFlashStorage,
+      });
+      if (result.status === 'stayed') {
+        toast.error(result.message);
+        setConfirmOpen(false);
+        setSigningOut(null);
+        signOutInFlightRef.current = false;
       }
     }
     catch {
-      // A failed server-side revoke (e.g. an already-expired OAuth token) still
-      // clears the local session. Fall through to the redirect rather than
-      // stranding the user on a stale, signed-out page.
+      toast.error(SIGN_OUT_UNKNOWN_MESSAGE);
+      setConfirmOpen(false);
+      setSigningOut(null);
+      signOutInFlightRef.current = false;
     }
-    // Hard navigation guarantees an immediate redirect to a freshly
-    // server-rendered /login (cookies are already cleared), instead of relying on
-    // a soft client nav that can be skipped if signOut() rejects.
-    window.location.assign('/login');
   };
+
+  useEffect(() => {
+    if (confirmWasOpenRef.current && !confirmOpen) { accountTriggerRef.current?.focus(); }
+    confirmWasOpenRef.current = confirmOpen;
+  }, [confirmOpen]);
 
   const email = userEmail ?? '';
   const userInitial = emailInitials(email);
@@ -909,6 +929,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <button
+              ref={accountTriggerRef}
               type="button"
               data-testid="account-menu-trigger"
               title={email || 'Account'}
@@ -933,6 +954,12 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
               align="start"
               sideOffset={6}
               data-testid="account-menu"
+              onCloseAutoFocus={(e) => {
+                if (openingConfirmRef.current) {
+                  e.preventDefault();
+                  openingConfirmRef.current = false;
+                }
+              }}
               className="z-50 min-w-[var(--radix-dropdown-menu-trigger-width)] rounded-3 border border-stroke-2 bg-surface-1 p-2 shadow-pop"
             >
               <DropdownMenu.Label className="px-2 py-1">
@@ -959,16 +986,31 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 data-testid="account-sign-out"
-                disabled={busy}
-                onSelect={(e) => { e.preventDefault(); void handleSignOut(); }}
+                disabled={signingOut !== null}
+                onSelect={(e) => { e.preventDefault(); void startSignOut('here'); }}
                 className="flex w-full cursor-pointer items-center gap-2 rounded-2 px-2 py-1.5 text-sm text-fg-1 outline-none data-[highlighted]:bg-surface-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60"
               >
                 <LogOut size={14} className="text-fg-3" />
-                {busy ? 'Signing out…' : 'Sign out'}
+                {signingOut === 'here' ? 'Signing out…' : 'Sign out'}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item
+                data-testid="account-sign-out-everywhere"
+                disabled={signingOut !== null}
+                onSelect={() => { openingConfirmRef.current = true; setConfirmOpen(true); }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-2 px-2 py-1.5 text-sm text-fg-1 outline-none data-[highlighted]:bg-surface-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60"
+              >
+                <ShieldOff size={14} className="text-fg-3" />
+                Sign out everywhere and revoke tokens
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
+        <SignOutEverywhereModal
+          open={confirmOpen}
+          submitting={signingOut === 'everywhere'}
+          onConfirm={() => { void startSignOut('everywhere'); }}
+          onClose={() => { setConfirmOpen(false); }}
+        />
       </div>
 
       {/* Global command palette: the sidebar owns the ⌘K hotkey (single owner).
