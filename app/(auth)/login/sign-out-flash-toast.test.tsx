@@ -36,39 +36,40 @@ afterEach(() => {
   container.remove();
 });
 
-function mount(): void {
+async function mount(): Promise<void> {
   act(() => { root.render(createElement(SignOutFlashToast)); });
+  await new Promise(resolve => setTimeout(resolve, 0));
 }
 
 describe('SignOutFlashToast (BK-2706 AC-06, AC-07, AC-10, AC-11)', () => {
-  it('shows nothing when no sign-out left a flash', () => {
-    mount();
+  it('shows nothing when no sign-out left a flash', async () => {
+    await mount();
     expect(shown).toEqual([]);
   });
 
-  it('shows the counted outcome once and removes the flash, so a reload shows nothing', () => {
+  it('shows the counted outcome once and removes the flash, so a reload shows nothing', async () => {
     window.sessionStorage.setItem(SIGN_OUT_FLASH_KEY, JSON.stringify({ kind: 'everywhere', revoked: 3 }));
-    mount();
+    await mount();
     expect(shown).toEqual([{ kind: 'success', message: 'You were signed out everywhere. 3 tokens were revoked.' }]);
     expect(window.sessionStorage.getItem(SIGN_OUT_FLASH_KEY)).toBeNull();
     act(() => root.unmount());
     root = createRoot(container);
-    mount();
+    await mount();
     expect(shown).toHaveLength(1);
   });
 
-  it('shows the could-not-confirm outcomes as a plain message', () => {
+  it('shows the could-not-confirm outcomes as a plain message', async () => {
     window.sessionStorage.setItem(SIGN_OUT_FLASH_KEY, JSON.stringify({ kind: 'unconfirmed' }));
-    mount();
+    await mount();
     expect(shown[0]).toEqual({
       kind: 'plain',
       message: 'You were signed out everywhere, but Bunkai could not confirm that every token was revoked. Sign in and check Settings > Tokens.',
     });
   });
 
-  it('ignores a flash this app did not write', () => {
+  it('ignores a flash this app did not write', async () => {
     window.sessionStorage.setItem(SIGN_OUT_FLASH_KEY, '{"kind":"everywhere","revoked":"many"}');
-    mount();
+    await mount();
     expect(shown).toEqual([]);
   });
 });
