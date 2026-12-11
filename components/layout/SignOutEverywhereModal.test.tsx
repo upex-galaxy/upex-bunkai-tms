@@ -66,8 +66,9 @@ describe('SignOutEverywhereModal (BK-2706 AC-04, AC-05, AC-08, AC-13)', () => {
     expect(byId('sign-out-everywhere-cancel')?.textContent).toBe('Cancel');
   });
 
-  it('puts focus on Cancel and sends nothing on open', () => {
+  it('puts focus on Cancel and sends nothing on open', async () => {
     render(true);
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
     expect(document.activeElement).toBe(byId('sign-out-everywhere-cancel'));
     expect(confirms).toBe(0);
     expect(closes).toBe(0);
