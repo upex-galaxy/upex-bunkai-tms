@@ -10,6 +10,8 @@ interface ApiErrorBody {
   error?: { code?: string, message?: string }
 }
 
+export const BUG_BULK_EDIT_TIMEOUT_MS = 45_000;
+
 export interface BugBulkEditRequest {
   projectId: string
   items: BugBulkItem[]
@@ -33,18 +35,33 @@ function isReport(value: unknown): value is BugBulkEditReport {
     && Array.isArray(v.outcomes);
 }
 
-export async function runBugBulkEdit(request: BugBulkEditRequest, options: { dryRun: boolean }): Promise<BugBulkEditCallResult> {
+export async function runBugBulkEdit(
+  request: BugBulkEditRequest,
+  options: { dryRun: boolean, timeoutMs?: number },
+): Promise<BugBulkEditCallResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? BUG_BULK_EDIT_TIMEOUT_MS);
+  try {
+    return await send(request, options.dryRun, controller.signal);
+  }
+  finally {
+    clearTimeout(timer);
+  }
+}
+
+async function send(request: BugBulkEditRequest, dryRun: boolean, signal: AbortSignal): Promise<BugBulkEditCallResult> {
   let response: Response;
   try {
     response = await fetch('/api/v1/bugs/bulk-edit', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
+      signal,
       body: JSON.stringify({
         project_id: request.projectId,
         field: request.change.field satisfies BugBulkField,
         change: toBugBulkWireChange(request.change),
         items: request.items,
-        dry_run: options.dryRun,
+        dry_run: dryRun,
       }),
     });
   }
@@ -53,7 +70,7 @@ export async function runBugBulkEdit(request: BugBulkEditRequest, options: { dry
   }
 
   if (!response.ok) {
-    if (!options.dryRun && response.status >= 500) { return { ok: false, kind: 'unknown' }; }
+    if (!dryRun && response.status >= 500) { return { ok: false, kind: 'unknown' }; }
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     return {
       ok: false,
