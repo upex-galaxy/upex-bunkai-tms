@@ -55,7 +55,7 @@ Counts are the live census in `lib/api/route-capability-coverage.snapshot.json` 
 
 - `POST /api/v1/tokens` — a PAT must not mint a PAT (ADR-0001's deliberate exception)
 - `DELETE /api/v1/tokens/{id}` — nor revoke one
-- `POST /api/v1/auth/sign-out` — a PAT cannot sign itself out (BK-2447)
+- `POST /api/v1/auth/sign-out` — a PAT cannot sign itself out (BK-2447); the web account menu calls it for both sign-out actions (BK-2706)
 - `POST /api/v1/me/active-workspace` — browser UI state
 - `PUT` / `DELETE /api/v1/me/display-name` — identity details (BK-1949)
 - `DELETE /api/v1/workspaces/{id}/membership` — leaving a workspace
@@ -110,7 +110,7 @@ Counts are the live census in `lib/api/route-capability-coverage.snapshot.json` 
       |                          |                          |
 ```
 
-**Notes**: JWT is 1h access + 30d refresh, sliding renewal (NFR §2). The web sign-out buttons call `supabase.auth.signOut()` in the browser, which ends every session of the person (Supabase's default `global` scope). API callers sign out through `POST /api/v1/auth/sign-out` (BK-2447): it ends only the calling session, or with `{"revoke_pats": true}` revokes every active PAT of the caller and ends every session. Either way Supabase Auth deletes the session and its refresh tokens; an access JWT captured before sign-out keeps reaching the Supabase REST API until it expires, while Bunkai routes reject it at once. CSRF tokens accompany Supabase Auth flows; subsequent API calls are exempt because the cookie is `SameSite=Lax` and the API has no third-party origin (same domain as the SPA).
+**Notes**: JWT is 1h access + 30d refresh, sliding renewal (NFR §2). Both web sign-out actions go through `POST /api/v1/auth/sign-out` (BK-2447, BK-2706): the account menu's "Sign out" ends only the browser in use, and "Sign out everywhere and revoke tokens" (behind a confirmation) sends `{"revoke_pats": true}`, which revokes every active PAT of the caller and ends every session. API callers use the same route. Either way Supabase Auth deletes the session and its refresh tokens; an access JWT captured before sign-out keeps reaching the Supabase REST API until it expires, while Bunkai routes reject it at once. CSRF tokens accompany Supabase Auth flows; subsequent API calls are exempt because the cookie is `SameSite=Lax` and the API has no third-party origin (same domain as the SPA).
 
 ### 2.3 Auth flow — API operator (CLI / agent / CI, Bearer PAT)
 
