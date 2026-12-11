@@ -138,7 +138,7 @@ registry.registerPath({
   tags: ['Modules'],
   summary: 'Create a module in a project',
   description:
-    'Member-only (role >= member). Auto-derives a per-parent-unique path segment from the name. Modules nest up to 6 levels; depth >= 5 returns a soft warning, depth > 6 is rejected. Duplicate sibling path returns 409; non-members return 403.',
+    'Member-only (role >= member). Auto-derives a per-parent-unique path segment from the name. Modules nest up to 6 levels; depth >= 5 returns a soft warning, depth > 6 is rejected. Duplicate sibling path returns 409 (`module_slug_duplicate`, or `module_name_archived` with `details.archived_module_id` and `details.archived_module_name` when the sibling is archived); non-members return 403.',
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
   parameters: [IdParam],
   request: {
@@ -155,7 +155,7 @@ registry.registerPath({
     400: { description: 'Malformed project id or invalid JSON body.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Caller is not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope or not a member. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    409: { description: 'A module with this name already exists under the same parent.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'A module with this name already exists under the same parent. `details.reason` is `module_slug_duplicate`, or `module_name_archived` when the sibling is archived.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed (name, description, depth, or parent).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });
