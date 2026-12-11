@@ -22,7 +22,7 @@ A one-off session that only reports names and exit codes through a PR comment is
 
 Jira, migration apply, independent review, merge, read-backs, Slack and owner requests. A UI change still gets a look at the Vercel preview before the merge. The brief of that browser check says: never `playwright-cli fill` the password (its snapshot keeps it in plain text), sign in from a script that reads the variables in-process and keeps the session in memory, and when a cleanup is denied, report it instead of working around it.
 
-Merge order for a cloud PR: independent review (findings go back to the same session), rebuild the same trees with `git commit-tree -S` on a `-signed` branch, re-run the touched test files on the primary checkout, open the superseding PR, merge it, close the first one.
+Merge order for a cloud PR: independent review (findings go back to the same session), rebuild the same trees with `git commit-tree -S` on a `-signed` branch, re-run the touched test files on the primary checkout, open the superseding PR, merge it, close the first one. Before that push, delete the files your own launch's `wake-session.sh` left under the checkout's `.playwright/.playwright/output/`: the pre-push `format:check` fails on them (seen three times, 2026-12-04 to 2026-12-10). A worker's DONE that lists a live-database isolation file as skipped is not evidence: run that file on the Mac (scratch worktree, `.env` and `node_modules` symlinked, the guard, `--timeout=90000`) before the merge.
 
 ## Known gaps (measured, not yet closed)
 

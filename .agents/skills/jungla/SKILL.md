@@ -95,7 +95,7 @@ Small things you do yourself in the main checkout: one or two files, a Jira tran
 | --- | --- |
 | `jungla.conf` | per-project parameters (the only file a new project edits) |
 | `references/routine.md` | the daily routine: start, wait, wake-ups, close |
-| `references/ganks.md` | the four ganks plus the student blocker, with their JQL and procedures |
+| `references/ganks.md` | the four ganks plus the student blocker and the story status request, with their JQL and procedures |
 | `references/missions.md` | the proactive missions and recurring duties (initial backlog) |
 | `references/bridge.md` | your side of the tutor bridge |
 | `references/cloud-delegation.md` | the default executor: a Claude Code cloud session |

@@ -17,8 +17,9 @@ When several are waiting, in this order. One heavy worker at a time; the rest wa
 1. **G0 student blocker** (a student cannot test at all)
 2. **G2 defect** (a student's story is BLOCKED behind it)
 3. **G3 QA Approved sign-off** (cheap, unblocks the student's review)
-4. **G1 Ready For Dev story**
-5. **G4 own shift-left**
+4. **G1 Ready For Dev story with a student waiting** (a `story-status-request` is attached; owner decision 2026-12-10, D3)
+5. **G1 Ready For Dev story**
+6. **G4 own shift-left**
 
 ## G0 · Student blocker (bridge inbox)
 
@@ -29,15 +30,31 @@ A `student-blocker` file from the tutor: the app under test fails (403/5xx, a mi
 3. Answer the tutor: `scripts/bridge.sh write answer <KEY|nokey> <body> <edition> <slack_channel> <slack_thread_ts>`, the body starting with `re: <original file name>`, then what you fixed, in which commit or deploy, and what the student has to test again. Plain words: the tutor turns it into her reply.
 4. `scripts/bridge.sh done <file> done "<one line>"` (or `failed "<reason>"`), same turn.
 
+## GS · Story status request (bridge inbox)
+
+A `story-status-request` file from the tutor: a student's BK story needs a development-side move, or a move that needs your PO / Tech Lead call. The QA-side transitions (`Start Testing`, `QA Sign-Off`, `defect reported`, `back`, leaving `BLOCKED`) are the student's and never reach you. The tutor relays it whether or not the student has an active Sprint or Booster: it is product work (owner decision 2026-12-10, D4).
+
+1. **Dedupe.** Key already in `ganks`: attach `{file, slack_channel, slack_thread_ts}` to it. Same key and thread already pending: close the new file `done · duplicate of <file>`.
+2. **Re-read** Jira (status, comments, changelog) and git after `git fetch`. The status may have moved since the tutor wrote the file.
+3. **Decide by `reason`:**
+   - `ready-for-dev`: the G1 audit (step 1 of G1). Ready: queue it as G1 with a student waiting. Not ready (unmet dependency, open `NEEDS PO/DEV CONFIRMATION`, missing ACs): decline, or move it back to `Shift-Left QA` with an `AI Product Owner — Decision` comment.
+   - `dev-lag`: code already an ancestor of `origin/staging` -> walk `In Progress`, `In Review`, `Ready For QA` and read each status back (`moved`), then the Ready For QA announce (G1 step 4). Not on staging -> treat as `ready-for-dev`.
+   - `defect-fix`: the G2 path for `defect_key`, with the thread attached.
+   - `rewind` / `other`: decide as PO / Tech Lead. With `conflicts_decision: true`, your published decision stands unless the evidence changed; say so. A BK product question for the PO (scope, opening a story, a shift-left question) also arrives as `other` (owner decision 2026-12-10, D5): answer it as AI Product Owner, publish the decision on the ticket, and escalate to the owners only what touches money, accounts or something irreversible.
+4. **First answer, this wake-up:** `scripts/bridge.sh write answer <KEY> <body> <edition> <slack_channel> <slack_thread_ts> <accepted|declined|not-needed|moved>`. Body: `re: <file>`, what you decided and why in plain words, what the student does next. No dates.
+5. `scripts/bridge.sh done <file> done "<outcome · one line>"`, same turn.
+6. **Final answer** when the gank closes: `outcome: done` (merge SHA, status read back, what to test) or `failed` (why, what next).
+
 ## G1 · Story in Ready For Dev
 
 It passed shift-left and is ready. Take it and implement it.
 
 1. Audit first (`/autonomous-delivery` Phase 1): no open PR or branch for the key, not already on `origin/staging`, dependencies in `.context/dev-roadmap.md` satisfied. A dependency that is not met is a real blocker: note it in `ganks` and on the ticket, move on.
 2. Dispatch a worker in its own worktree from `origin/staging` with `/sprint-development <KEY>`. Brief: one PR per story (Bunkai rule ONE-PR-PER-STORY), merge commit into `staging` when green and reviewed, migrations per `project.yaml`, design gate per `master-design-plan.md`, report the PR and merge SHA.
-3. On `worker_done`: verify the merge commit is an ancestor of `origin/staging` (after `git fetch`) and that Jira moved it to `Ready For QA`. Jira has not moved a merged story by itself in five of five cases (BK-601, BK-223, BK-217, BK-440, BK-441): when it is still `Ready For Dev` after the merge, walk `In Progress`, `In Review`, `Ready For QA` with `acli` and read each status back. Journal line.
+3. On `worker_done`: verify the merge commit is an ancestor of `origin/staging` (after `git fetch`) and that Jira moved it to `Ready For QA`. Jira has not moved a merged story by itself in five of five cases (BK-601, BK-223, BK-217, BK-440, BK-441): when it is still `Ready For Dev` after the merge, walk `In Progress`, `In Review`, `Ready For QA` with `acli` and read each status back. Journal line. If a `story-status-request` is attached to the gank, send its final `answer` (GS step 6).
+4. **Announce it to the tester** (owner decision 2026-12-10, Aurora item 257), once `Ready For QA` is read back: `scripts/bridge.sh announce <KEY> auto <pr_url|none> "<summary>" "<what changed, one plain line>"` (`auto` reads the `{{jira.qa_assignee}}` accountId from Jira itself; a value that is not an accountId is refused) (`references/bridge.md`, "Ready For QA announce"). The tutor posts it in the tester's edition channel. Empty QA Assignee (exit 3): journal line `announce skipped · <KEY> · no QA Assignee`. Same for any GS move or the path below that lands a story in `Ready For QA`.
 
-**Advanced status with no code.** A story can sit in `In Test` (or later) with nothing on `origin/staging`, which also blocks its dependents. Confirm it from git (every ref, the source tree, the PR list), tell the owners in the channel before starting so they can veto, build it as a G1 worker, and after the merge use the transition that exists from that status instead of waiting for someone to rewind the ticket.
+**Advanced status with no code.** A story can sit in `In Test` (or later) with nothing on `origin/staging`, which also blocks its dependents. Confirm it from git (every ref, the source tree, the PR list), tell the owners in the channel before starting so they can veto, build it as a G1 worker, and after the merge use the transition that exists from that status instead of waiting for someone to rewind the ticket. If that lands it in `Ready For QA`, announce it (G1 step 4).
 
 ## G2 · New defect
 
