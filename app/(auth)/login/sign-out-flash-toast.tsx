@@ -21,12 +21,15 @@ export function SignOutFlashToast() {
       return;
     }
     const message = formatSignOutFlash(flash);
-    if (flash.kind === 'everywhere') {
-      toast.success(message, { duration: 10000 });
-    }
-    else {
-      toast(message, { duration: 15000 });
-    }
+    // The root layout's <Toaster> subscribes in its own effect, which runs after this page's; a toast raised before that is dropped.
+    setTimeout(() => {
+      if (flash.kind === 'everywhere') {
+        toast.success(message, { duration: 10000 });
+      }
+      else {
+        toast(message, { duration: 15000 });
+      }
+    }, 0);
   }, []);
 
   return null;
