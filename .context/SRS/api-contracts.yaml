@@ -249,6 +249,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Module' }
+        '409': { description: 'The name is taken under that parent. `details.reason`: module_slug_duplicate (an active sibling) or module_name_archived (an archived sibling, with `archived_module_id` and `archived_module_name`).', content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
 
   /modules/{module_id}:
     parameters: [{ $ref: '#/components/parameters/ModuleIdPath' }]
@@ -271,6 +272,7 @@ paths:
             schema: { $ref: '#/components/schemas/ModuleUpdate' }
       responses:
         '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Module' } } } }
+        '409': { description: 'The new name or move destination is taken. `details.reason`: module_slug_duplicate (an active sibling) or module_name_archived (an archived sibling, with `archived_module_id` and `archived_module_name`).', content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
     delete:
       tags: [Modules]
       summary: Soft-delete a module
