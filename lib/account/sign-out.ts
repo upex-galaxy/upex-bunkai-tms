@@ -93,25 +93,35 @@ function writeFlash(storage: FlashStorage | null, flash: SignOutFlash | null): v
     }
   }
   catch {
-    // Storage can be blocked; the outcome message is a convenience, not part of the sign-out.
   }
 }
 
-export function readSignOutFlash(storage: FlashStorage | null): SignOutFlash | null {
+export function peekSignOutFlash(storage: FlashStorage | null): SignOutFlash | null {
   if (!storage) {
     return null;
   }
   try {
     const raw = storage.getItem(SIGN_OUT_FLASH_KEY);
-    storage.removeItem(SIGN_OUT_FLASH_KEY);
     if (raw === null) {
       return null;
     }
     const parsed: unknown = JSON.parse(raw);
-    return isFlash(parsed) ? parsed : null;
+    if (isFlash(parsed)) {
+      return parsed;
+    }
+    storage.removeItem(SIGN_OUT_FLASH_KEY);
+    return null;
   }
   catch {
     return null;
+  }
+}
+
+export function clearSignOutFlash(storage: FlashStorage | null): void {
+  try {
+    storage?.removeItem(SIGN_OUT_FLASH_KEY);
+  }
+  catch {
   }
 }
 
@@ -130,7 +140,6 @@ async function leave(flash: SignOutFlash | null, deps: SignOutDeps): Promise<Sig
     await deps.signOutLocal();
   }
   catch {
-    // The server already ended the session; a failed local cleanup must not strand the person on a dead page.
   }
   deps.navigate('/login');
   return { status: 'left' };

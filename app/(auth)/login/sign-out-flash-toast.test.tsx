@@ -58,6 +58,16 @@ describe('SignOutFlashToast (BK-2706 AC-06, AC-07, AC-10, AC-11)', () => {
     expect(shown).toHaveLength(1);
   });
 
+  it('keeps the flash until the toast has been raised', async () => {
+    window.sessionStorage.setItem(SIGN_OUT_FLASH_KEY, JSON.stringify({ kind: 'everywhere', revoked: 1 }));
+    act(() => { root.render(createElement(SignOutFlashToast)); });
+    expect(shown).toEqual([]);
+    expect(window.sessionStorage.getItem(SIGN_OUT_FLASH_KEY)).not.toBeNull();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(shown).toHaveLength(1);
+    expect(window.sessionStorage.getItem(SIGN_OUT_FLASH_KEY)).toBeNull();
+  });
+
   it('shows the could-not-confirm outcomes as a plain message', async () => {
     window.sessionStorage.setItem(SIGN_OUT_FLASH_KEY, JSON.stringify({ kind: 'unconfirmed' }));
     await mount();
