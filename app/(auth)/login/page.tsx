@@ -6,6 +6,7 @@ import { EmailFirstForm } from './email-first-form';
 import { LoginErrorToast } from './login-error-toast';
 import { MagicLinkDisclosure } from './magic-link-disclosure';
 import { OAuthButtons } from './oauth-buttons';
+import { SignOutFlashToast } from './sign-out-flash-toast';
 
 const FEATURE_TICKS: Array<[string, string]> = [
   ['IQL', 'Integrated Quality Lifecycle — methodology that spans story → case → run → bug.'],
@@ -179,6 +180,7 @@ export default async function LoginPage() {
           <Suspense fallback={null}>
             <LoginErrorToast />
           </Suspense>
+          <SignOutFlashToast />
 
           <Suspense fallback={<div className="h-[120px]" aria-hidden />}>
             <EmailFirstForm />
