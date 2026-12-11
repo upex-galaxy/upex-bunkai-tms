@@ -115,9 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [supabase],
   );
 
-  // The app-owned route (POST /api/v1/auth/sign-out) ends sessions on the
-  // server; this only clears the browser client, and its SIGNED_OUT event is
-  // what sends the other tabs of this browser to /login (BK-2706, TL-1).
+  // Local scope only: its SIGNED_OUT event is what sends the other tabs of this browser to /login.
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     return { error: error ?? null };

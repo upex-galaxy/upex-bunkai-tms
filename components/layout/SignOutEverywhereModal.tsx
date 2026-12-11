@@ -13,12 +13,7 @@ interface SignOutEverywhereModalProps {
   onClose: () => void
 }
 
-// Confirmation for "Sign out everywhere and revoke tokens" (BK-2706, PO-4).
-// Same alertdialog shape as RevokeTokenModal, portaled to <body> because the
-// sidebar's <aside> clips and, on a phone, transforms its fixed children. The
-// shared dismiss hook does not move focus in on open, so Cancel takes it here
-// (a tick later, once the account menu that opened this has unmounted and its
-// focus trap has let go): the safe default on a destructive action.
+// Cancel takes focus a tick after open: the account menu that opened this is still unmounting and its focus trap would take it back.
 export function SignOutEverywhereModal({ open, submitting, onConfirm, onClose }: SignOutEverywhereModalProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);

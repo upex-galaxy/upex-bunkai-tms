@@ -2,8 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Glob } from 'bun';
 import { describe, expect, it } from 'bun:test';
 
-// BK-2706 AC-14 / TL-4 — one way to end a session. A static check over the
-// application sources, not a behaviour test.
 const ROOT = new URL('../../', import.meta.url).pathname;
 const SOURCES = ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}', 'hooks/**/*.{ts,tsx}']
   .flatMap(pattern => Array.from(new Glob(pattern).scanSync({ cwd: ROOT })))

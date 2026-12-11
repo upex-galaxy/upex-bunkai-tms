@@ -620,8 +620,6 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
     }
   };
 
-  // BK-2706 — both menu actions end the session through the app-owned route
-  // (lib/account/sign-out.ts decides the outcome); this only drives the UI.
   const startSignOut = async (action: SignOutAction) => {
     if (signOutInFlightRef.current) { return; }
     signOutInFlightRef.current = true;
@@ -923,7 +921,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
 
       <div className="flex-1" />
 
-      {/* User block — account identity, role, and the two sign-out actions (BK-86, BK-2706). The menu is
+      {/* User block — account identity, role, and sign out (BK-86). The menu is
           a Radix DropdownMenu so it gets the full ARIA contract for free:
           role="menu"/menuitem, aria-haspopup/aria-expanded on the trigger,
           focus-trap, arrow-key nav, Escape-to-close, and focus-return. */}
