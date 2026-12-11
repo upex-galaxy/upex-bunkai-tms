@@ -2,8 +2,9 @@ import type { FlashStorage, SessionProbe, SignOutDeps } from './sign-out';
 import { describe, expect, it } from 'bun:test';
 import {
   classifyUserProbe,
+  clearSignOutFlash,
   formatSignOutFlash,
-  readSignOutFlash,
+  peekSignOutFlash,
   runSignOut,
   SIGN_OUT_FLASH_KEY,
   SIGN_OUT_RETRY_MESSAGE,
@@ -190,27 +191,34 @@ describe('formatSignOutFlash (BK-2706 AC-07, AC-10, AC-11)', () => {
   });
 });
 
-describe('readSignOutFlash (BK-2706 TL-2)', () => {
-  it('returns the flash once and removes it, so a reload shows nothing', () => {
+describe('peekSignOutFlash and clearSignOutFlash (BK-2706 TL-2)', () => {
+  it('peeks without removing, and clearing makes it one-shot', () => {
     const storage = memoryStorage();
     storage.setItem(SIGN_OUT_FLASH_KEY, JSON.stringify({ kind: 'everywhere', revoked: 3 }));
-    expect(readSignOutFlash(storage)).toEqual({ kind: 'everywhere', revoked: 3 });
-    expect(readSignOutFlash(storage)).toBeNull();
+    expect(peekSignOutFlash(storage)).toEqual({ kind: 'everywhere', revoked: 3 });
+    expect(peekSignOutFlash(storage)).toEqual({ kind: 'everywhere', revoked: 3 });
+    clearSignOutFlash(storage);
+    expect(peekSignOutFlash(storage)).toBeNull();
   });
 
   it('ignores and removes anything that is not a flash this app wrote', () => {
-    for (const raw of ['not json', '{"kind":"everywhere","revoked":"3"}', '{"kind":"other"}', '42', 'null']) {
+    for (const raw of ['{"kind":"everywhere","revoked":"3"}', '{"kind":"other"}', '42', 'null']) {
       const storage = memoryStorage();
       storage.setItem(SIGN_OUT_FLASH_KEY, raw);
-      expect(readSignOutFlash(storage)).toBeNull();
+      expect(peekSignOutFlash(storage)).toBeNull();
       expect(storage.data.size).toBe(0);
     }
   });
 
-  it('returns nothing when storage is unavailable or throws', () => {
-    expect(readSignOutFlash(null)).toBeNull();
-    const throwing: FlashStorage = { getItem: () => { throw new Error('blocked'); }, setItem: () => {}, removeItem: () => {} };
-    expect(readSignOutFlash(throwing)).toBeNull();
+  it('returns nothing when storage is unavailable, throws or holds invalid JSON', () => {
+    expect(peekSignOutFlash(null)).toBeNull();
+    expect(() => clearSignOutFlash(null)).not.toThrow();
+    const throwing: FlashStorage = { getItem: () => { throw new Error('blocked'); }, setItem: () => {}, removeItem: () => { throw new Error('blocked'); } };
+    expect(peekSignOutFlash(throwing)).toBeNull();
+    expect(() => clearSignOutFlash(throwing)).not.toThrow();
+    const broken = memoryStorage();
+    broken.setItem(SIGN_OUT_FLASH_KEY, 'not json');
+    expect(peekSignOutFlash(broken)).toBeNull();
   });
 });
 
