@@ -16,6 +16,7 @@ interface FakeState {
   revokeBatches: string[][]
   updateError: { message: string } | null
   failUpdateAt: number | null
+  signOutThrows: boolean
   updateCount: number
   signOutError: { message: string } | null
   globalError: { status?: number, message: string } | null
@@ -24,7 +25,7 @@ interface FakeState {
   filters: string[]
 }
 
-const state: FakeState = { user: null, revokeBatches: [], updateError: null, failUpdateAt: null, updateCount: 0, signOutError: null, globalError: null, hasSession: true, calls: [], filters: [] };
+const state: FakeState = { user: null, revokeBatches: [], updateError: null, failUpdateAt: null, signOutThrows: false, updateCount: 0, signOutError: null, globalError: null, hasSession: true, calls: [], filters: [] };
 
 function fakeQuery(table: string) {
   const builder = {
@@ -72,6 +73,7 @@ const fakeClient = {
     },
     signOut: async ({ scope }: { scope: string }) => {
       state.calls.push(`signOut:${scope}`);
+      if (state.signOutThrows) { throw new Error('storage unavailable'); }
       return { error: state.signOutError };
     },
   },
@@ -119,6 +121,7 @@ describe('BK-2447 POST /api/v1/auth/sign-out', () => {
     state.revokeBatches = [['pat-a', 'pat-b', 'pat-c'], []];
     state.updateError = null;
     state.failUpdateAt = null;
+    state.signOutThrows = false;
     state.updateCount = 0;
     state.signOutError = null;
     state.globalError = null;
@@ -245,6 +248,7 @@ describe('BK-2447 POST /api/v1/auth/sign-out', () => {
     expect(status).toBe(500);
     expect(json.error?.code).toBe('internal_error');
     expect(JSON.stringify(json)).not.toMatch(/retry with the same session/i);
+    expect(JSON.stringify(json)).toMatch(/could not confirm that no new token was left active/);
     expect(json.revoked_pats).toBeUndefined();
     expect(state.calls).toEqual([
       'access_tokens:update:revoked_at|select:id',
@@ -252,6 +256,15 @@ describe('BK-2447 POST /api/v1/auth/sign-out', () => {
       'access_tokens:update:revoked_at|select:id',
       'signOut:local',
     ]);
+  });
+
+  it('keeps the original 500 when the local sign-out itself throws on that path', async () => {
+    state.failUpdateAt = 2;
+    state.signOutThrows = true;
+    const { status, json } = await call('{"revoke_pats": true}');
+    expect(status).toBe(500);
+    expect(json.error?.code).toBe('internal_error');
+    expect(JSON.stringify(json)).toMatch(/could not confirm that no new token was left active/);
   });
 
   it('answers 401 and keeps the session when a valid cookie arrives with an empty or malformed Bearer header', async () => {
