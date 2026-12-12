@@ -12903,7 +12903,7 @@
             }
           },
           "500": {
-            "description": "The token revoke or the session end failed. The session is still valid; retry. If the tokens were already revoked, the retry reports `revoked_pats: 0`. The exception is a failure of the second revoke pass: every session was already ended, so this session is no longer valid, a retry answers 401, and the caller must sign in again and check its tokens.",
+            "description": "The first token revoke or the session end failed: the session is still valid, so retry. If the tokens were already revoked, the retry reports `revoked_pats: 0`. A failure of the second revoke pass is different: every session was already ended, so a retry answers 401, and the caller must sign in again and check its tokens because Bunkai could not confirm that no new token was left active.",
             "content": {
               "application/json": {
                 "schema": {

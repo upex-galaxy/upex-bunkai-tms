@@ -28,9 +28,9 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   await endEverySession(db);
   // A session alive until the global sign-out could have minted a token after the first pass.
   const revokedAfter = await revokeActivePats(db, principal.userId).catch(async (error: unknown) => {
-    await db.auth.signOut({ scope: 'local' });
+    await db.auth.signOut({ scope: 'local' }).catch(() => undefined);
     throw error instanceof ApiError && error.code === 'internal_error'
-      ? new ApiError('internal_error', 'Every session was ended, but a token created meanwhile could not be revoked. Sign in again and check your tokens.')
+      ? new ApiError('internal_error', 'Every session was ended, but Bunkai could not confirm that no new token was left active. Sign in again and check your tokens.')
       : error;
   });
   await db.auth.signOut({ scope: 'local' });
