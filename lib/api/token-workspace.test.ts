@@ -102,7 +102,7 @@ describe('assertResourceTokenWorkspace', () => {
 
   test('rejects a cross-workspace scoped bearer token with 403 token_workspace_mismatch', async () => {
     const fake = fakeDb({ data: { projects: { workspace_id: WORKSPACE_B } }, error: null });
-    const error = await failure(() =>
+    const error = await failure(async () =>
       assertResourceTokenWorkspace(principal('bearer', WORKSPACE_A, fake), 'atc', RESOURCE_ID),
     );
     expect([error.status, error.code, error.details]).toEqual([
@@ -114,7 +114,7 @@ describe('assertResourceTokenWorkspace', () => {
 
   test('preserves 404 when the row is missing or hidden by RLS', async () => {
     const fake = fakeDb({ data: null, error: null });
-    const error = await failure(() =>
+    const error = await failure(async () =>
       assertResourceTokenWorkspace(principal('bearer', WORKSPACE_A, fake), 'project', RESOURCE_ID),
     );
     expect([error.status, error.code, error.message]).toEqual([404, 'not_found', 'Project not found.']);
@@ -122,7 +122,7 @@ describe('assertResourceTokenWorkspace', () => {
 
   test('returns a generic 500 without leaking raw database errors', async () => {
     const fake = fakeDb({ data: null, error: { message: 'relation internal_secret does not exist' } });
-    const error = await failure(() =>
+    const error = await failure(async () =>
       assertResourceTokenWorkspace(principal('bearer', WORKSPACE_A, fake), 'test_plan', RESOURCE_ID),
     );
     expect([error.status, error.code, error.message]).toEqual([
