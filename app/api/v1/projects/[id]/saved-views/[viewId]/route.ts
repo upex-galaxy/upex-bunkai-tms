@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { parseSavedViewInput } from '@lib/saved-views/errors';
 import { deleteSavedView, updateSavedView } from '@lib/saved-views/queries';
 import { SavedViewPatchBodySchema } from '@lib/saved-views/validation';
@@ -22,6 +23,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   const projectId = projectIdFrom(request);
   const viewId = viewIdFrom(request);
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'project', projectId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
@@ -36,6 +38,7 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
   const projectId = projectIdFrom(request);
   const viewId = viewIdFrom(request);
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'project', projectId);
 
   await deleteSavedView(db, { userId: principal.userId, projectId, viewId });
   return new NextResponse(null, { status: 204 });

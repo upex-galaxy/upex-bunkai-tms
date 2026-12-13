@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { mapMilestoneLifecycleRpcError } from '@lib/milestones/errors';
 import { restoreMilestone } from '@lib/supabase/rpc';
 
@@ -18,7 +19,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (!isUuid(milestoneId)) {
     throw new ApiError('bad_request', 'Milestone id must be a UUID.');
   }
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'milestone', milestoneId);
   const { data, error } = await restoreMilestone(db, { milestoneId });
   if (error) {
     mapMilestoneLifecycleRpcError(error);

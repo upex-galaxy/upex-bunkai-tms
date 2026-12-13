@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { markAllNotificationsRead } from './response';
 
 // POST /api/v1/workspaces/{id}/notifications/read-all — mark every VISIBLE
@@ -20,6 +21,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal, db } = getAuth(ctx);
+  assertTokenWorkspaceMatch(principal, workspaceId);
 
   const result = await markAllNotificationsRead(db, {
     workspaceId,

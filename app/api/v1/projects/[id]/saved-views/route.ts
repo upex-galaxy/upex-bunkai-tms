@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { parseSavedViewInput } from '@lib/saved-views/errors';
 import { createSavedView, listSavedViews } from '@lib/saved-views/queries';
 import { SavedViewCreateBodySchema, SavedViewListQuerySchema } from '@lib/saved-views/validation';
@@ -32,6 +33,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   const projectId = projectIdFrom(request);
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'project', projectId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');

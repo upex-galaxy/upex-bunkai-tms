@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { parseResolveBody, resolveEntityCards } from '../../entities';
 
 // POST /api/v1/workspaces/{id}/chat/entities/resolve — BK-218. Turns the
@@ -14,6 +15,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(workspaceId)) {
     throw new ApiError('bad_request', 'Workspace id must be a UUID.');
   }
+  const { principal, db } = getAuth(ctx);
+  assertTokenWorkspaceMatch(principal, workspaceId);
   let json: unknown;
   try {
     json = await request.json();
@@ -22,7 +25,6 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
   }
   const refs = parseResolveBody(json);
-  const { db } = getAuth(ctx);
   return jsonResponse(await resolveEntityCards(db, { workspaceId, refs }), { status: 200 });
 }, {
   auth: 'authenticated',

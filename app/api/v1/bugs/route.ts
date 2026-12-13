@@ -6,6 +6,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { runIdempotentCreate } from '@lib/api/idempotent-create';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { mapBugRpcError } from '@lib/bugs/errors';
 import { decodeBugsCursor } from '@lib/bugs/list-cursor';
 import { parseBugsListParams } from '@lib/bugs/list-query';
@@ -221,6 +222,13 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
   });
   const body = BugCreateBodySchema.parse(payload);
+
+  if (isRunLinkedBugBody(body)) {
+    await assertResourceTokenWorkspace(principal, 'run_step', body.run_step_id);
+  }
+  else {
+    await assertResourceTokenWorkspace(principal, 'project', body.project_id);
+  }
 
   return runIdempotentCreate({
     request,

@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { createAdminClient } from '@lib/supabase/admin';
 import { getTestAutomationStatus, setTestAutomationStatus } from '@lib/supabase/rpc';
 import { mapTestAutomationStatusError } from '@lib/tests/errors';
@@ -24,6 +25,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
 export const PUT = withApiHandler(async (request: NextRequest, ctx) => {
   const testId = extractTestId(request);
   const { principal } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'test', testId);
 
   const raw = (await request.text()).trim();
   let parsed: unknown;

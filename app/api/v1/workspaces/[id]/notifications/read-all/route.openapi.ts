@@ -25,6 +25,7 @@ registry.registerPath({
     200: { description: 'Every visible unread notification in this workspace is now marked read.', content: { 'application/json': { schema: MarkAllNotificationsReadResponseSchema } } },
     400: { description: 'The workspace id is not a UUID (`bad_request`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Bearer token is scoped to a different workspace (`token_workspace_mismatch`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });
 

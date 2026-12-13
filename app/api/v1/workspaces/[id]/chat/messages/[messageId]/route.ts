@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { deleteMessage, editMessage } from '../../response';
 
 // BK-219 — edit / delete one chat message.
@@ -16,7 +17,8 @@ const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
 export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   const { workspaceId, messageId } = extractIds(request);
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  assertTokenWorkspaceMatch(principal, workspaceId);
 
   let json: unknown;
   try {
@@ -35,7 +37,8 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
 
 export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
   const { workspaceId, messageId } = extractIds(request);
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  assertTokenWorkspaceMatch(principal, workspaceId);
   return jsonResponse(await deleteMessage(db, { workspaceId, messageId }), { status: 200 });
 }, {
   auth: 'authenticated',

@@ -3,6 +3,7 @@ import { criterionTitleMessage, mapCriterionRpcError, mapCriterionWriteError, ze
 import { criterionTitleError, MAX_CRITERION_DESCRIPTION_BYTES } from '@lib/acceptance-criteria/validation';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { byteLength } from '@lib/markdown/format';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
 import { z } from 'zod';
@@ -57,7 +58,8 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Acceptance criterion id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'acceptance_criterion', id);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
@@ -149,7 +151,8 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Acceptance criterion id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'acceptance_criterion', id);
 
   // Split 404 (not found) from 409 (already archived). RLS scopes the read.
   const { data: existing, error: readError } = await db

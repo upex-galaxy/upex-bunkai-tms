@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { mapMilestoneRpcError } from '@lib/milestones/errors';
 import { assertTargetDateBounds, MilestoneUpdateBodySchema } from '@lib/milestones/validation';
 import { updateMilestone } from '@lib/supabase/rpc';
@@ -25,7 +26,8 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Milestone id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'milestone', milestoneId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');

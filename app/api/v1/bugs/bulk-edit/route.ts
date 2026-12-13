@@ -3,6 +3,7 @@ import type { BugBulkEditBody } from '@lib/bugs/bulk-edit-validation';
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { BugBulkEditBodySchema } from '@lib/bugs/bulk-edit-validation';
 import { mapBugBulkEditError } from '@lib/bugs/errors';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -28,12 +29,7 @@ export async function performBugBulkEdit(
   if (!project) {
     throw new ApiError('not_found', 'Project not found.', { details: { reason: 'not_found' } });
   }
-  if (principal.via === 'bearer' && principal.workspaceId !== null
-    && principal.workspaceId.toLowerCase() !== project.workspace_id.toLowerCase()) {
-    throw new ApiError('forbidden', 'This token is scoped to a different workspace.', {
-      details: { reason: 'token_workspace_mismatch' },
-    });
-  }
+  assertTokenWorkspaceMatch(principal, project.workspace_id);
 
   const { data, error } = await bulkEditBugs(admin, {
     actorUserId: principal.userId,

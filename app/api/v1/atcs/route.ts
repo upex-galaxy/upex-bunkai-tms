@@ -3,6 +3,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, withApiHandler } from '@lib/api/handler';
 import { runIdempotentCreate } from '@lib/api/idempotent-create';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { sanitizeAtcAssertions, sanitizeAtcSteps } from '@lib/atcs/sanitize';
 import { AtcCreateBodySchema, stepPositionsError } from '@lib/atcs/validation';
@@ -30,6 +31,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
       details: positionError,
     });
   }
+
+  await assertResourceTokenWorkspace(principal, 'user_story', body.user_story_id);
 
   return runIdempotentCreate({
     request,

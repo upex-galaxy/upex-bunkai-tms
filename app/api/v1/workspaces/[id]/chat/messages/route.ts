@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { fetchMessagesPage, parseListParams, postMessage } from '../response';
 
 // BK-215 — workspace general channel messages.
@@ -34,6 +35,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   const workspaceId = extractWorkspaceId(request);
   const { principal, db } = getAuth(ctx);
+  assertTokenWorkspaceMatch(principal, workspaceId);
 
   let json: unknown;
   try {

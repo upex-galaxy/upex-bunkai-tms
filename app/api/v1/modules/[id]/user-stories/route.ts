@@ -3,6 +3,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { runIdempotentCreate } from '@lib/api/idempotent-create';
 import { wantsArchivedRows } from '@lib/api/include-archived';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { byteLength } from '@lib/markdown/format';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
 import { mapStoryWriteError, titleMessage } from '@lib/user-stories/errors';
@@ -34,6 +35,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'module', moduleId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');

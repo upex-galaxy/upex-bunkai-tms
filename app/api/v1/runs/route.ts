@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { beginIdempotentRequest, discardIdempotencyResult, recordIdempotencyResult } from '@lib/api/idempotency';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { parseRunStartCiContext, presentCiContext } from '@lib/runs/ci-context';
 import { mapRunRpcError } from '@lib/runs/errors';
@@ -60,6 +61,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
   });
   const body = RunCreateBodySchema.parse(payload);
+  await assertResourceTokenWorkspace(principal, 'test', body.test_id);
   const ci = parseRunStartCiContext(principal.via, payload);
 
   // Executor-mode derivation (PO-pending §4 — executor-mode derivation):

@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { forbiddenRole } from '@lib/api/role-refusal';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { hasWorkspaceJiraConnection } from '@lib/jira/credentials';
 import { runImportJob } from '@lib/jira/import-runner';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -21,7 +22,7 @@ const CreateBodySchema = z.object({
 });
 
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
@@ -41,6 +42,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (!project) {
     throw new ApiError('not_found', 'Project not found.');
   }
+  assertTokenWorkspaceMatch(principal, project.workspace_id);
 
   // BK-1170: the workspace must have its own Jira connection. Checked before
   // any job row exists, so a missing connection leaves nothing behind. Presence

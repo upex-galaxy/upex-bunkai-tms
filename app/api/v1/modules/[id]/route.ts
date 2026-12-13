@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { forbiddenRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
 import { archivedNameConflict } from '@lib/modules/archived-name-conflict';
 import { buildModulePath, moduleNameError } from '@lib/modules/path';
@@ -42,7 +43,8 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Module id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'module', moduleId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
@@ -155,7 +157,8 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Module id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'module', moduleId);
 
   // Split 404 (not found) from 409 (already archived) before the cascade. RLS
   // scopes the read; a non-visible module reads as 404.

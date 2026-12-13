@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, withApiHandler } from '@lib/api/handler';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { mapMilestonePlanRpcError } from '@lib/milestones/errors';
 import { extractMilestonePlanIds, findMilestoneInProject, isUuid } from '@lib/milestones/plans-route';
 import { detachPlanFromMilestone } from '@lib/supabase/rpc';
@@ -18,9 +19,10 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Project id, milestone id and test plan id must all be UUIDs.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
 
-  await findMilestoneInProject(db, { projectId, milestoneId });
+  const milestone = await findMilestoneInProject(db, { projectId, milestoneId });
+  assertTokenWorkspaceMatch(principal, milestone.workspace_id);
 
   // No identity parameter: the caller's own RLS-scoped client only.
   const { error } = await detachPlanFromMilestone(db, { milestoneId, testPlanId });

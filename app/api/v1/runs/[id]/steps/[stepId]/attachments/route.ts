@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { beginIdempotentRequest, discardIdempotencyResult, recordIdempotencyResult } from '@lib/api/idempotency';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { startAttachmentUpload } from '@lib/runs/attachment-upload';
 import { AttachmentInitBodySchema, extractAttachmentIds, isUuid } from '@lib/runs/attachment-validation';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -21,6 +22,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'run', runId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');

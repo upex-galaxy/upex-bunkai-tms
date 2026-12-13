@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { finishAttachmentUpload } from '@lib/runs/attachment-upload';
 import { extractAttachmentIds, isUuid } from '@lib/runs/attachment-validation';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -19,6 +20,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'run', runId);
   const result = await finishAttachmentUpload(
     { db, admin: createAdminClient(), userId: principal.userId },
     { runId, stepId, attachmentId },
