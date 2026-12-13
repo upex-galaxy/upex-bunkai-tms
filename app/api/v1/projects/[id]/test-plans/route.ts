@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { createTestPlan } from '@lib/supabase/rpc';
 import { StatusFilterSchema } from '@lib/test-plans/close-view';
 import { mapTestPlanRpcError } from '@lib/test-plans/errors';
@@ -67,7 +68,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Project id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'project', projectId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');

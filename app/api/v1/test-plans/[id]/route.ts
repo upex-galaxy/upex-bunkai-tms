@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { updateTestPlan } from '@lib/supabase/rpc';
 import { mapTestPlanRpcError } from '@lib/test-plans/errors';
 import { TestPlanUpdateBodySchema } from '@lib/test-plans/validation';
@@ -30,7 +31,8 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Test plan id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'test_plan', testPlanId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');

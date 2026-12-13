@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { removeTestFromPlan } from '@lib/supabase/rpc';
 import { mapTestPlanTestsRpcError } from '@lib/test-plans/errors';
 
@@ -16,7 +17,8 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Test plan id and test id must both be UUIDs.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'test_plan', testPlanId);
 
   // `bunkai_remove_test_from_plan` carries NO p_actor_user_id — same
   // no-actor, session-client-only contract as the add path.

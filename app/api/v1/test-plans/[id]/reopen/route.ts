@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { reopenTestPlan } from '@lib/supabase/rpc';
 import { mapTestPlanCloseRpcError } from '@lib/test-plans/errors';
 
@@ -16,7 +17,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Test plan id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'test_plan', testPlanId);
 
   const { data, error } = await reopenTestPlan(db, { testPlanId });
   if (error) {

@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { beginIdempotentRequest, discardIdempotencyResult, recordIdempotencyResult } from '@lib/api/idempotency';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { mapMilestonePlanRpcError } from '@lib/milestones/errors';
 import { extractMilestonePlanIds, findMilestoneInProject, isUuid } from '@lib/milestones/plans-route';
 import { MilestoneAttachPlansBodySchema } from '@lib/milestones/plans-validation';
@@ -35,6 +36,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   // The milestone must belong to the project in the path. Read through RLS, so a
   // milestone the caller cannot see answers the same 404 as a missing one.
   const milestone = await findMilestoneInProject(db, { projectId, milestoneId });
+  assertTokenWorkspaceMatch(principal, milestone.workspace_id);
 
   const begin = await beginIdempotentRequest({
     headers: request.headers,
