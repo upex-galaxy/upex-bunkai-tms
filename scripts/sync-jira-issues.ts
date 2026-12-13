@@ -858,7 +858,7 @@ function resolveProjectKey(): ResolvedProjectKey {
  */
 function toDisplayUrl(baseUrl: string): string {
   return baseUrl.replace(
-    /^https?:\/\/upexgalaxy\d+\.atlassian\.net/i,
+    /^https?:\/\/(?:upexgalaxy|upexguild)\d+\.atlassian\.net/i,
     'https://jira.upexgalaxy.com',
   );
 }
