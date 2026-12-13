@@ -12,7 +12,8 @@ export type WorkspaceScopedResource
     | 'test_plan'
     | 'milestone'
     | 'environment'
-    | 'run';
+    | 'run'
+    | 'run_step';
 
 export type TokenWorkspacePrincipal = Pick<Principal, 'via' | 'workspaceId'>;
 export type ResourceTokenWorkspacePrincipal = Pick<Principal, 'via' | 'workspaceId' | 'db'>;
@@ -30,6 +31,7 @@ interface ResourceSpec {
     | 'milestones'
     | 'project_environments'
     | 'runs'
+    | 'run_steps'
   select: string
   path: readonly string[]
   notFoundMessage: string
@@ -115,6 +117,14 @@ const RESOURCE_SPECS: Record<WorkspaceScopedResource, ResourceSpec> = {
     path: ['workspace_id'],
     notFoundMessage: 'Run not found.',
     resolveErrorMessage: 'Failed to resolve the Run.',
+  },
+  run_step: {
+    table: 'run_steps',
+    select: 'run_atcs!inner(runs!inner(workspace_id))',
+    path: ['run_atcs', 'runs', 'workspace_id'],
+    notFoundMessage: 'Run step not found.',
+    notFoundDetails: { reason: 'not_found' },
+    resolveErrorMessage: 'Failed to resolve the Run Step.',
   },
 };
 

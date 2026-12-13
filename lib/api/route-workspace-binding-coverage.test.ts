@@ -16,10 +16,6 @@ const DIRECT_BINDING_CALLS = [
 ] as const;
 
 const DELEGATED_BINDING_HELPERS: Record<string, { file: string, guardPattern: RegExp }> = {
-  createBugFromBody: {
-    file: 'app/api/v1/bugs/route.ts',
-    guardPattern: /\bassertResourceTokenWorkspace\s*\(/,
-  },
   performBugBulkEdit: {
     file: 'app/api/v1/bugs/bulk-edit/route.ts',
     guardPattern: /\bassertTokenWorkspaceMatch\s*\(/,

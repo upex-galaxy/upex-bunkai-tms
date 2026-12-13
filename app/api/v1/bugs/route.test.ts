@@ -1,10 +1,16 @@
-import { describe, expect, it, mock } from 'bun:test';
+import type { Principal } from '@lib/api/principal';
+import type { Mock } from 'bun:test';
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
+import { NextRequest } from 'next/server';
 
 // The route imports `@lib/supabase/admin`, which pulls in `server-only`; shim
 // it so the module graph loads under Bun, then import the testable exports.
 // Same convention as app/api/v1/runs/route.test.ts / lib/jira/import-runner.test.ts.
 void mock.module('server-only', () => ({}));
-const { assertRunLinkedStepIsFailed, locateRunStepBugContext } = await import('./route');
+const principalModule = await import('@lib/api/principal');
+const idempotencyModule = await import('@lib/api/idempotency');
+const idempotentCreateModule = await import('@lib/api/idempotent-create');
+const { assertRunLinkedStepIsFailed, locateRunStepBugContext, POST } = await import('./route');
 const { BugCreateBodySchema } = await import('@lib/bugs/validation');
 const { mapBugRpcError } = await import('@lib/bugs/errors');
 const { ApiError } = await import('@lib/api/error-envelope');
@@ -171,5 +177,133 @@ describe('mapBugRpcError — the exact mapper the route calls (ATP-N3)', () => {
     }
     expect(captured).toBeInstanceOf(ApiError);
     expect((captured as InstanceType<typeof ApiError>).status).toBe(422);
+  });
+});
+
+describe('POST /api/v1/bugs workspace-scoped token guard order', () => {
+  const WORKSPACE_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const WORKSPACE_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const USER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+  let spies: Mock<(...args: never[]) => unknown>[] = [];
+
+  afterEach(() => {
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
+    spies = [];
+  });
+
+  function fakePrincipalDb(row: unknown) {
+    const reads: string[] = [];
+    const client = {
+      from: (table: string) => ({
+        select: (columns: string) => ({
+          eq: (column: string, value: string) => {
+            reads.push(`${table}.${columns} ${column}=${value}`);
+            return { maybeSingle: async () => ({ data: row, error: null }) };
+          },
+        }),
+      }),
+    } as unknown as Principal['db'];
+    return { reads, client };
+  }
+
+  function installSpies(row: unknown) {
+    const db = fakePrincipalDb(row);
+    const principal: Principal = {
+      userId: USER_ID,
+      workspaceId: WORKSPACE_A,
+      capabilities: ['atc:write'],
+      via: 'bearer',
+      tokenId: 'tok_test',
+      db: db.client,
+    };
+    const beginSpy = spyOn(idempotencyModule, 'beginIdempotentRequest');
+    const runSpy = spyOn(idempotentCreateModule, 'runIdempotentCreate');
+    spies.push(
+      spyOn(principalModule, 'resolveIdentity').mockImplementation(async () => principal) as never,
+      beginSpy as never,
+      runSpy as never,
+    );
+    return { db, beginSpy, runSpy };
+  }
+
+  it('rejects a cross-workspace standalone bug with 403 token_workspace_mismatch before idempotency runs', async () => {
+    const { db, beginSpy, runSpy } = installSpies({ workspace_id: WORKSPACE_B });
+    const request = new NextRequest('https://app.test/api/v1/bugs', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'authorization': 'Bearer bk_pat_test',
+        'idempotency-key': 'bug-standalone-key-000001',
+      },
+      body: JSON.stringify({
+        project_id: PROJECT_ID,
+        module_id: MODULE_ID,
+        title: 'Standalone bug across workspace boundary',
+        severity: 'P2',
+      }),
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(403);
+    const body = (await response.json()) as { error: { code: string, details?: { reason?: string } } };
+    expect(body.error.code).toBe('forbidden');
+    expect(body.error.details).toEqual({ reason: 'token_workspace_mismatch' });
+    expect(db.reads).toEqual([`projects.workspace_id id=${PROJECT_ID}`]);
+    expect(runSpy).not.toHaveBeenCalled();
+    expect(beginSpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects a cross-workspace run-linked bug with 403 token_workspace_mismatch before idempotency runs', async () => {
+    const { db, beginSpy, runSpy } = installSpies({ run_atcs: { runs: { workspace_id: WORKSPACE_B } } });
+    const request = new NextRequest('https://app.test/api/v1/bugs', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'authorization': 'Bearer bk_pat_test',
+        'idempotency-key': 'bug-run-linked-key-000001',
+      },
+      body: JSON.stringify({
+        run_step_id: STEP_ID,
+        title: 'Run-linked bug across workspace boundary',
+        severity: 'P1',
+      }),
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(403);
+    const body = (await response.json()) as { error: { code: string, details?: { reason?: string } } };
+    expect(body.error.code).toBe('forbidden');
+    expect(body.error.details).toEqual({ reason: 'token_workspace_mismatch' });
+    expect(db.reads).toEqual([`run_steps.run_atcs!inner(runs!inner(workspace_id)) id=${STEP_ID}`]);
+    expect(runSpy).not.toHaveBeenCalled();
+    expect(beginSpy).not.toHaveBeenCalled();
+  });
+
+  it('preserves 404 when a run-linked step is hidden by RLS before idempotency runs', async () => {
+    const { beginSpy, runSpy } = installSpies(null);
+    const request = new NextRequest('https://app.test/api/v1/bugs', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'authorization': 'Bearer bk_pat_test',
+        'idempotency-key': 'bug-hidden-step-key-000001',
+      },
+      body: JSON.stringify({
+        run_step_id: STEP_ID,
+        title: 'Run-linked bug on hidden step',
+        severity: 'P2',
+      }),
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(404);
+    const body = (await response.json()) as { error: { code: string, details?: { reason?: string } } };
+    expect(body.error.code).toBe('not_found');
+    expect(body.error.details).toEqual({ reason: 'not_found' });
+    expect(runSpy).not.toHaveBeenCalled();
+    expect(beginSpy).not.toHaveBeenCalled();
   });
 });

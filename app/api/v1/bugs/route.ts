@@ -1,4 +1,3 @@
-import type { Principal } from '@lib/api/principal';
 import type { BugCreateBody } from '@lib/bugs/validation';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -94,7 +93,7 @@ interface RunAtcRow { run_id: string }
 
 async function createBugFromBody(
   body: BugCreateBody,
-  caller: { actorUserId: string, principal: Principal, db: SupabaseClient<Database> },
+  caller: { actorUserId: string, db: SupabaseClient<Database> },
 ): Promise<{ bug: unknown }> {
   const { actorUserId } = caller;
   const supabase = createAdminClient();
@@ -147,7 +146,6 @@ async function createBugFromBody(
     if (!context) {
       throw new ApiError('not_found', 'Run step not found.', { details: { reason: 'not_found' } });
     }
-    await assertResourceTokenWorkspace(caller.principal, 'project', context.projectId);
     // ATP-N1 backstop at the HTTP edge: "Report defect" is not available for
     // a step that isn't failed — a direct API caller gets the same rule.
     assertRunLinkedStepIsFailed(context.stepStatus);
@@ -190,7 +188,6 @@ async function createBugFromBody(
     atcId = context.atcId;
   }
   else {
-    await assertResourceTokenWorkspace(caller.principal, 'project', body.project_id);
     projectId = body.project_id;
     moduleId = body.module_id;
   }
@@ -226,12 +223,19 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   });
   const body = BugCreateBodySchema.parse(payload);
 
+  if (isRunLinkedBugBody(body)) {
+    await assertResourceTokenWorkspace(principal, 'run_step', body.run_step_id);
+  }
+  else {
+    await assertResourceTokenWorkspace(principal, 'project', body.project_id);
+  }
+
   return runIdempotentCreate({
     request,
     userId: principal.userId,
     endpoint: 'POST /api/v1/bugs',
     payload: body,
-    execute: async () => createBugFromBody(body, { actorUserId: principal.userId, principal, db }),
+    execute: async () => createBugFromBody(body, { actorUserId: principal.userId, db }),
   });
 }, { auth: 'required', requires: ['atc:write'] });
 
