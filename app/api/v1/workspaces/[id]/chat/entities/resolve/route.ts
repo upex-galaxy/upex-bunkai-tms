@@ -15,6 +15,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(workspaceId)) {
     throw new ApiError('bad_request', 'Workspace id must be a UUID.');
   }
+  const { principal, db } = getAuth(ctx);
+  assertTokenWorkspaceMatch(principal, workspaceId);
   let json: unknown;
   try {
     json = await request.json();
@@ -23,8 +25,6 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
   }
   const refs = parseResolveBody(json);
-  const { principal, db } = getAuth(ctx);
-  assertTokenWorkspaceMatch(principal, workspaceId);
   return jsonResponse(await resolveEntityCards(db, { workspaceId, refs }), { status: 200 });
 }, {
   auth: 'authenticated',

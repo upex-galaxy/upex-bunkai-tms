@@ -54,6 +54,7 @@ registry.registerPath({
     200: { description: 'Card data keyed by `{type}:{id}`.', content: { 'application/json': { schema: z.object({ cards: z.record(z.string(), EntityCardSchema) }) } } },
     400: { description: 'Workspace id not a UUID or body not JSON.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    403: { description: 'Bearer token is scoped to a different workspace (`token_workspace_mismatch`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Workspace not found or caller is not an active member.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Malformed `refs`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },

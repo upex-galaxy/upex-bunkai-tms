@@ -13133,7 +13133,7 @@
             }
           },
           "403": {
-            "description": "Missing atc:write scope or not a member with write access. A Viewer gets `details.reason = forbidden_role`.",
+            "description": "Missing atc:write scope, not a member with write access, or a token scoped to another workspace (`token_workspace_mismatch`). A Viewer gets `details.reason = forbidden_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24479,6 +24479,16 @@
               }
             }
           },
+          "403": {
+            "description": "Bearer token is scoped to a different workspace (`token_workspace_mismatch`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Workspace not found or caller is not an active member.",
             "content": {
@@ -26410,6 +26420,16 @@
           },
           "401": {
             "description": "Not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bearer token is scoped to a different workspace (`token_workspace_mismatch`).",
             "content": {
               "application/json": {
                 "schema": {
