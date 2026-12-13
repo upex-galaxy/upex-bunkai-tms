@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { discardOwnBugEvidence, extractBugEvidenceIds } from '@lib/bugs/evidence-upload';
 import { isUuid } from '@lib/runs/attachment-validation';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -16,6 +17,7 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'project', projectId);
   await discardOwnBugEvidence({ db, admin: createAdminClient(), userId: principal.userId }, { projectId, attachmentId });
   return new Response(null, { status: 204 });
 }, { auth: 'required', requires: ['atc:write'] });

@@ -1,3 +1,4 @@
+import type { Principal } from '@lib/api/principal';
 import type { BugCreateBody } from '@lib/bugs/validation';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -6,6 +7,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { runIdempotentCreate } from '@lib/api/idempotent-create';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { mapBugRpcError } from '@lib/bugs/errors';
 import { decodeBugsCursor } from '@lib/bugs/list-cursor';
 import { parseBugsListParams } from '@lib/bugs/list-query';
@@ -92,7 +94,7 @@ interface RunAtcRow { run_id: string }
 
 async function createBugFromBody(
   body: BugCreateBody,
-  caller: { actorUserId: string, db: SupabaseClient<Database> },
+  caller: { actorUserId: string, principal: Principal, db: SupabaseClient<Database> },
 ): Promise<{ bug: unknown }> {
   const { actorUserId } = caller;
   const supabase = createAdminClient();
@@ -145,6 +147,7 @@ async function createBugFromBody(
     if (!context) {
       throw new ApiError('not_found', 'Run step not found.', { details: { reason: 'not_found' } });
     }
+    await assertResourceTokenWorkspace(caller.principal, 'project', context.projectId);
     // ATP-N1 backstop at the HTTP edge: "Report defect" is not available for
     // a step that isn't failed — a direct API caller gets the same rule.
     assertRunLinkedStepIsFailed(context.stepStatus);
@@ -187,6 +190,7 @@ async function createBugFromBody(
     atcId = context.atcId;
   }
   else {
+    await assertResourceTokenWorkspace(caller.principal, 'project', body.project_id);
     projectId = body.project_id;
     moduleId = body.module_id;
   }
@@ -227,7 +231,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     userId: principal.userId,
     endpoint: 'POST /api/v1/bugs',
     payload: body,
-    execute: async () => createBugFromBody(body, { actorUserId: principal.userId, db }),
+    execute: async () => createBugFromBody(body, { actorUserId: principal.userId, principal, db }),
   });
 }, { auth: 'required', requires: ['atc:write'] });
 
