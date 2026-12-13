@@ -101,7 +101,7 @@ export const qaConfig: QaConfig = {
   },
   credentialsSource: {
     label: 'BK-29 en Jira',
-    url: 'https://upexgalaxy74.atlassian.net/browse/BK-29',
+    url: 'https://upexguild1.atlassian.net/browse/BK-29',
   },
   prerequisites: [
     'Tu repo de QA (el que trae `.mcp.json`, `dbhub.toml` y `scripts/api-login.ts`), con `bun install` hecho. Si no lo tenés, pedíselo a tu mentor.',

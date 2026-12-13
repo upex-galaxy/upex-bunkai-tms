@@ -13,7 +13,7 @@
    mcp-config-files=.mcp.json,.codex/config.toml,opencode.jsonc,.pi/mcp.json
    language=es
    publisher=jira-epic
-   credentials-source=https://upexgalaxy74.atlassian.net/browse/BK-29
+   credentials-source=https://upexguild1.atlassian.net/browse/BK-29
    default-branch=main
    adr=ADR-0007
    generated=2026-11-27
