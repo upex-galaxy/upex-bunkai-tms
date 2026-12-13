@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { mapEnvironmentRpcError } from '@lib/environments/errors';
 import { EnvironmentRenameBodySchema } from '@lib/environments/validation';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -25,6 +26,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'environment', environmentId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
@@ -51,6 +53,7 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'environment', environmentId);
 
   const supabase = createAdminClient();
   const { data, error } = await deleteEnvironment(supabase, {
