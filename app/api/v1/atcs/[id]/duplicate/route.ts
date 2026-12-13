@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { AtcDuplicateBodySchema } from '@lib/atcs/validation';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -22,6 +23,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'atc', sourceAtcId);
 
   // Body is optional: an empty body duplicates with the default `(copy)` title.
   const raw = (await request.text()).trim();

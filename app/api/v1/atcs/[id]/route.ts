@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { parseAtcExpand } from '@lib/atcs/expand';
 import { fetchLatestResults, latestResultOf, withAtcLatestResult, withLatestResult } from '@lib/atcs/latest-run-result';
@@ -124,6 +125,7 @@ export const PATCH = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'atc', atcId);
 
   const raw = (await request.text()).trim();
   const supabase = createAdminClient();
@@ -240,6 +242,7 @@ export const DELETE = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'ATC id must be a UUID.');
   }
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'atc', atcId);
   const { error } = await archiveAtc(createAdminClient(), { actorUserId: principal.userId, atcId });
   if (error) {
     await throwIfMemberBelowWriteRole(db, { table: 'atcs', id: atcId }, error, ATC_WRITE_ROLE_MESSAGE);

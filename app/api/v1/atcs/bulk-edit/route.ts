@@ -3,6 +3,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { projectReadOnlyError } from '@lib/api/project-read-only';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { AtcBulkEditBodySchema } from '@lib/atcs/bulk-edit-validation';
 import { ATC_WRITE_ROLE_MESSAGE, mapAtcRpcError } from '@lib/atcs/errors';
 import { isProjectReadOnly } from '@lib/billing/read-only-projects';
@@ -32,6 +33,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
   }
   const body = AtcBulkEditBodySchema.parse(parsed);
+  await assertResourceTokenWorkspace(principal, 'project', body.project_id);
 
   const { data, error } = await bulkEditAtcs(createAdminClient(), {
     actorUserId: principal.userId,
