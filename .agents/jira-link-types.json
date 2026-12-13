@@ -1,6 +1,6 @@
 {
   "blocking": {
-    "id": "10012",
+    "id": "10009",
     "name": "Blocking",
     "outward": "blocks",
     "inward": "is blocked by",
@@ -11,13 +11,6 @@
     "name": "Blocks",
     "outward": "blocks",
     "inward": "is blocked by",
-    "exists_in_workspace": true
-  },
-  "causes": {
-    "id": "10009",
-    "name": "Problem/Incident",
-    "outward": "causes",
-    "inward": "is caused by",
     "exists_in_workspace": true
   },
   "cloners": {
@@ -35,7 +28,7 @@
     "exists_in_workspace": true
   },
   "dependencies": {
-    "id": "10010",
+    "id": "10008",
     "name": "Dependencies",
     "outward": "depends on",
     "inward": "is dependency for",
@@ -49,7 +42,7 @@
     "exists_in_workspace": true
   },
   "problem_incident": {
-    "id": "10009",
+    "id": "10011",
     "name": "Problem/Incident",
     "outward": "causes",
     "inward": "is caused by",
@@ -77,28 +70,21 @@
     "exists_in_workspace": true
   },
   "test_design": {
-    "id": "10008",
+    "id": "10012",
     "name": "Test Design",
     "outward": "designs",
     "inward": "is designed by",
     "exists_in_workspace": true
   },
   "test_execute": {
-    "id": "10011",
+    "id": "10013",
     "name": "Test Execute",
     "outward": "executes",
     "inward": "is executed by",
     "exists_in_workspace": true
   },
-  "tested_by": {
-    "id": "",
-    "name": "",
-    "outward": "tested by",
-    "inward": "tests",
-    "exists_in_workspace": false
-  },
   "xray_defect": {
-    "id": "10013",
+    "id": "10010",
     "name": "Xray Defect",
     "outward": "created",
     "inward": "created by",
