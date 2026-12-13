@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { restoreErrorFrom } from '@lib/modules/restore-errors';
 
 // POST /api/v1/modules/{id}/restore — bring an archived Module back with exactly
@@ -15,7 +16,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Module id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'module', moduleId);
 
   // Split a stranger (404) from a viewer (the function's 403), as DELETE does: RLS
   // scopes this read, and it does not filter archived rows.

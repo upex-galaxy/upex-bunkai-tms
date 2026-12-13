@@ -3,6 +3,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { wantsArchivedRows } from '@lib/api/include-archived';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
 import { archivedNameConflict } from '@lib/modules/archived-name-conflict';
 import { loadModuleTreeListing } from '@lib/modules/archived-tree';
@@ -42,7 +43,8 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Project id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'project', projectId);
 
   const payload: unknown = await request.json().catch(() => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
