@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { withLatestResults } from '@lib/atcs/latest-run-result';
 import { readVersionPrecondition } from '@lib/atcs/optimistic-lock';
 import { createAdminClient } from '@lib/supabase/admin';
@@ -32,6 +33,7 @@ export const PUT = withApiHandler(async (request: NextRequest, ctx) => {
   }
 
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'test', testId);
 
   const raw = (await request.text()).trim();
   let parsed: unknown;

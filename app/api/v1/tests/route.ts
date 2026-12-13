@@ -3,6 +3,7 @@ import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { beginIdempotentRequest, discardIdempotencyResult, recordIdempotencyResult } from '@lib/api/idempotency';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertTokenWorkspaceMatch } from '@lib/api/token-workspace';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { createAdminClient } from '@lib/supabase/admin';
 import { createTest, filterTestsByTag } from '@lib/supabase/rpc';
@@ -103,6 +104,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
   if (!workspaceId) {
     throw new ApiError('validation_failed', 'workspace_id is required for token-authenticated calls.');
   }
+  assertTokenWorkspaceMatch(principal, workspaceId);
 
   const begin = await beginIdempotentRequest({
     headers: request.headers,

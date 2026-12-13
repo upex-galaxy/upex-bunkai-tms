@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
+import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { createAdminClient } from '@lib/supabase/admin';
 import { restoreTest } from '@lib/supabase/rpc';
 import { mapTestRpcError, TEST_WRITE_ROLE_MESSAGE } from '@lib/tests/errors';
@@ -17,6 +18,7 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Test id must be a UUID.');
   }
   const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'test', testId);
   const { data, error } = await restoreTest(createAdminClient(), { actorUserId: principal.userId, testId });
   if (error) {
     await throwIfMemberBelowWriteRole(db, { table: 'tests', id: testId }, error, TEST_WRITE_ROLE_MESSAGE);
