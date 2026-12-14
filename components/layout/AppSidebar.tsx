@@ -771,6 +771,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
       <div className="relative px-2 pb-2.5">
         <button
           type="button"
+          data-testid="workspace-switcher-trigger"
           onClick={() => { setWsOpen(p => !p); }}
           className="flex w-full items-center justify-between gap-2 rounded-2 border border-stroke-1 px-2 py-1.5 text-sm hover:bg-surface-2"
         >
@@ -778,7 +779,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
             <span className="inline-flex size-4 items-center justify-center rounded-1 bg-gradient-to-br from-[#3a4252] to-[#1f2330] text-2xs font-bold text-fg-1">
               {activeWorkspace ? initials(activeWorkspace.name) : '··'}
             </span>
-            <span className="truncate font-semibold text-fg-1">
+            <span data-testid="workspace-switcher-active-name" className="truncate font-semibold text-fg-1">
               {activeWorkspace?.name ?? 'No workspace'}
             </span>
           </span>
@@ -788,7 +789,7 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
         {wsOpen && (
           <>
             <div className="fixed inset-0 z-40" aria-hidden onClick={() => setWsOpen(false)} />
-            <div className="absolute left-2 right-2 top-full z-50 mt-1 rounded-3 border border-stroke-2 bg-surface-1 p-2 shadow-pop">
+            <div data-testid="workspace-switcher-dropdown" className="absolute left-2 right-2 top-full z-50 mt-1 rounded-3 border border-stroke-2 bg-surface-1 p-2 shadow-pop">
               <div className="px-2 py-1 font-mono text-2xs font-semibold uppercase tracking-widest text-fg-4">
                 Switch workspace
               </div>
@@ -797,6 +798,8 @@ export function AppSidebar({ workspaces, activeWorkspaceId, projects, userEmail,
                   <li key={w.id}>
                     <button
                       type="button"
+                      data-testid={`workspace-switcher-item-${w.id}`}
+                      aria-current={w.id === activeWorkspaceId ? 'true' : undefined}
                       onClick={() => { void switchWorkspace(w.id); }}
                       className="flex w-full items-center justify-between rounded-2 px-2 py-1.5 text-sm text-fg-1 hover:bg-surface-2"
                     >
