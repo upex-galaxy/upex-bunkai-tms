@@ -132,3 +132,53 @@ describe('AppSidebar shell omissions (BK-2258, master-design-plan §5 D76)', () 
     }
   });
 });
+
+describe('AppSidebar workspace switcher test hooks', () => {
+  const WORKSPACES = [
+    { id: 'ws-1', slug: 'alpha-ws', name: 'Alpha Workspace' },
+    { id: 'ws-2', slug: 'beta-ws', name: 'Beta Workspace' },
+  ];
+
+  function renderWithWorkspaces(activeWorkspaceId: string | null): void {
+    act(() => {
+      root.render(createElement(AppSidebar, {
+        workspaces: WORKSPACES,
+        activeWorkspaceId,
+        projects: [],
+        userEmail: EMAIL,
+        userDisplayName: null,
+        userRole: 'member',
+        initialUnreadCount: 0,
+        atcCount: null,
+        runCount: null,
+        bugCount: null,
+      }));
+    });
+  }
+
+  it('exposes trigger, active name, dropdown, per-workspace items, and aria-current only on the active item', () => {
+    renderWithWorkspaces('ws-2');
+
+    const trigger = container.querySelector<HTMLButtonElement>('[data-testid="workspace-switcher-trigger"]');
+    expect(trigger).not.toBeNull();
+
+    const activeName = trigger?.querySelector<HTMLElement>('[data-testid="workspace-switcher-active-name"]');
+    expect(activeName?.textContent).toBe('Beta Workspace');
+
+    expect(container.querySelector('[data-testid="workspace-switcher-dropdown"]')).toBeNull();
+
+    act(() => {
+      trigger!.click();
+    });
+
+    const dropdown = container.querySelector<HTMLElement>('[data-testid="workspace-switcher-dropdown"]');
+    expect(dropdown).not.toBeNull();
+
+    const item1 = dropdown?.querySelector<HTMLButtonElement>('[data-testid="workspace-switcher-item-ws-1"]');
+    const item2 = dropdown?.querySelector<HTMLButtonElement>('[data-testid="workspace-switcher-item-ws-2"]');
+    expect(item1).not.toBeNull();
+    expect(item2).not.toBeNull();
+    expect(item1?.getAttribute('aria-current')).toBeNull();
+    expect(item2?.getAttribute('aria-current')).toBe('true');
+  });
+});
