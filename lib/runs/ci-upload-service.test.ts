@@ -19,6 +19,7 @@ const OTHER_WS = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 interface FakeState {
   test: { id: string, title: string, workspace_id: string, archived_at: string | null } | null
+  membership: { role: string } | null
   steps: { position: number, atc_id: string, atcs: { title: string, project_id: string } | null }[]
   environments: { name: string }[]
   rpcCalls: { fn: string, args: Record<string, unknown> }[]
@@ -29,6 +30,7 @@ function fakeDb(state: FakeState) {
   const table = (name: string) => {
     const result = () => {
       if (name === 'tests') { return { data: state.test, error: null }; }
+      if (name === 'workspace_members') { return { data: state.membership, error: null }; }
       if (name === 'test_steps') { return { data: state.steps, error: null }; }
       return { data: state.environments, error: null };
     };
@@ -53,6 +55,7 @@ function fakeDb(state: FakeState) {
 function state(overrides: Partial<FakeState> = {}): FakeState {
   return {
     test: { id: TEST_ID, title: 'Checkout', workspace_id: WS, archived_at: null },
+    membership: { role: 'member' },
     steps: [1, 2].map(position => ({ position, atc_id: `atc-${position}`, atcs: { title: `ATC ${position}`, project_id: 'p1' } })),
     environments: [{ name: 'Staging' }],
     rpcCalls: [],
@@ -266,6 +269,40 @@ describe('previewUpload', () => {
   it('refuses a token not bound to a workspace', async () => {
     const error = await apiError(async () => previewUpload(caller(state(), 'bearer', null), query(), xml('<testcase name="a"/>')));
     expect(error.status).toBe(403);
+  });
+
+  it('refuses a workspace viewer (cookie or bearer) before archived or XML checks', async () => {
+    const cookieErr = await apiError(async () =>
+      previewUpload(caller(state({ membership: { role: 'viewer' } })), query(), xml('<testcase name="a"/>')),
+    );
+    expect(cookieErr.status).toBe(403);
+    expect(cookieErr.details).toEqual({ reason: 'insufficient_permissions' });
+
+    const bearerErr = await apiError(async () =>
+      previewUpload(caller(state({ membership: { role: 'viewer' } }), 'bearer', WS), query(), xml('<testcase name="a"/>')),
+    );
+    expect(bearerErr.status).toBe(403);
+    expect(bearerErr.details).toEqual({ reason: 'insufficient_permissions' });
+
+    const archivedViewerErr = await apiError(async () =>
+      previewUpload(
+        caller(state({
+          membership: { role: 'viewer' },
+          test: { id: TEST_ID, title: 't', workspace_id: WS, archived_at: '2026-01-01' },
+        })),
+        query(),
+        new TextEncoder().encode('<html/>'),
+      ),
+    );
+    expect(archivedViewerErr.status).toBe(403);
+    expect(archivedViewerErr.details).toEqual({ reason: 'insufficient_permissions' });
+  });
+
+  it('allows owner, admin, and member roles to preview', async () => {
+    for (const role of ['owner', 'admin', 'member']) {
+      const preview = await previewUpload(caller(state({ membership: { role } })), query(), xml('<testcase name="a"/>'));
+      expect(preview.test.id).toBe(TEST_ID);
+    }
   });
 
   it('refuses a report with no testcase, a DTD and non-JUnit XML with an inline message (Scenarios 2.3, 4.3, 4.4)', async () => {

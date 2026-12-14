@@ -12,8 +12,9 @@ const hasEnv = Boolean(url && serviceKey && anonKey && jwtSecret);
 const describeOrSkip = hasEnv ? describe : describe.skip;
 
 void mock.module('server-only', () => ({}));
+const { POST: previewRoute } = await import('@app/api/v1/runs/uploads/preview/route');
 const { POST: uploadRoute } = await import('@app/api/v1/runs/uploads/route');
-const { executeUpload, parseUploadCiContext, parseUploadQuery } = await import('@lib/runs/ci-upload-service');
+const { executeUpload, parseUploadCiContext, parseUploadQuery, previewUpload } = await import('@lib/runs/ci-upload-service');
 const { mintPat } = await import('@lib/api/pat');
 const { mintUserJwt } = await import('@lib/api/user-jwt');
 
@@ -284,10 +285,31 @@ describeOrSkip('BK-226 — CI results upload through bunkai_submit_automated_run
     expect(run.report!.unmapped.map(u => [u.index, u.name])).toEqual([[3, 'case 3'], [4, 'case 4']]);
   });
 
-  it('a viewer is refused and nothing is recorded', async () => {
+  it('a viewer is refused on both preview and upload and nothing is recorded', async () => {
     if (!ready()) { return; }
     const db = service();
     const before = await runCount(db);
+    const viewerDb = await impersonate(viewerId);
+    let previewErr: { status?: number, details?: unknown } | null = null;
+    try {
+      await previewUpload({ userId: viewerId, workspaceId: null, via: 'cookie', tokenId: null, db: viewerDb as never }, query(), report(cases(2)));
+    }
+    catch (error) {
+      previewErr = error as { status?: number, details?: unknown };
+    }
+    expect(previewErr?.status).toBe(403);
+    expect(previewErr?.details).toEqual({ reason: 'insufficient_permissions' });
+
+    const viewerPat = (await mint(db, viewerId, `${PREFIX}-viewer`, anchor.workspaceId)).token;
+    const previewRes = await previewRoute(new NextRequest(`http://localhost/api/v1/runs/uploads/preview?test_id=${testId}&environment=${encodeURIComponent(anchor.environmentName)}`, {
+      method: 'POST',
+      headers: { 'authorization': `Bearer ${viewerPat}`, 'content-type': 'application/xml' },
+      body: reportText(cases(2)),
+    }));
+    expect(previewRes.status).toBe(403);
+    const previewBody = await previewRes.json() as { error: { details?: { reason?: string } } };
+    expect(previewBody.error.details?.reason).toBe('insufficient_permissions');
+
     expect(await status(async () => asSession(viewerId, '', report(cases(2))))).toBe(403);
     expect(await runCount(db)).toBe(before);
   });

@@ -31,6 +31,7 @@ const GUNZIP_CHUNK = 16 * 1024;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FINGERPRINT_RE = /^[0-9a-f]{64}$/;
+const WRITER_ROLES = new Set(['member', 'admin', 'owner']);
 // eslint-disable-next-line no-control-regex -- control characters never belong in a stored file name
 const UNSAFE_NAME_CHARS = /[\u0000-\u001F\u007F]/g;
 
@@ -195,6 +196,21 @@ async function loadTestChain(caller: UploadCaller, testId: string, environment: 
     .maybeSingle();
   if (!test || (caller.via === 'bearer' && test.workspace_id !== caller.workspaceId)) {
     return testNotFound();
+  }
+  const { data: membership, error: membershipError } = await caller.db
+    .from('workspace_members')
+    .select('role')
+    .eq('workspace_id', test.workspace_id)
+    .eq('user_id', caller.userId)
+    .eq('status', 'active')
+    .maybeSingle();
+  if (membershipError) {
+    throw new ApiError('internal_error', 'Could not verify workspace membership.');
+  }
+  if (!membership || !WRITER_ROLES.has(membership.role)) {
+    throw new ApiError('forbidden', 'You do not have permission to submit runs in this workspace.', {
+      details: { reason: 'insufficient_permissions' },
+    });
   }
   if (test.archived_at !== null) {
     throw new ApiError('conflict', 'This Test is archived. Restore it before uploading results.', {
