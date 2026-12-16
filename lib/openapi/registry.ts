@@ -117,7 +117,7 @@ export function buildOpenApiDocument() {
       version: '0.1.0',
       description:
         'Bunkai TMS public API. Wraps Supabase auth, ATC authoring, and run execution behind a versioned `/api/v1` surface. Designed to be operated by humans, scripts, CI/CD, and AI agents.',
-      contact: { name: 'Bunkai', url: 'https://bunkai.io' },
+      contact: { name: 'Bunkai', url: 'https://bunkai.upexgalaxy.com' },
     },
     servers: [
       { url: APP_URLS.local, description: 'Local dev' },

@@ -121,7 +121,7 @@ With `--json`, stdout carries only this object (stdout stays empty when the star
 ```json
 {
   "id": "…",
-  "url": "https://upexbunkai.vercel.app/projects/checkout-v2/runs/…",
+  "url": "https://bunkai.upexgalaxy.com/projects/checkout-v2/runs/…",
   "status": "running",
   "replayed": false,
   "test_id": "…",

@@ -30,7 +30,7 @@ export function MockFrame({
           <span className="inline-flex size-4 items-center justify-center rounded-1 bg-accent font-jp text-[9px] font-bold leading-none text-white">
             分
           </span>
-          <span className="font-mono text-2xs text-fg-4">bunkai.io</span>
+          <span className="font-mono text-2xs text-fg-4">bunkai.upexgalaxy.com</span>
         </span>
       </div>
 

@@ -3,7 +3,7 @@ import { CliError } from './errors';
 // The public API the CLI talks to. A pure HTTP client: nothing here imports the
 // app's server code, so the package can be published on its own later.
 
-export const DEFAULT_API_URL = 'https://upexbunkai.vercel.app';
+export const DEFAULT_API_URL = 'https://bunkai.upexgalaxy.com';
 export const REQUEST_TIMEOUT_MS = 30_000;
 
 export interface ApiErrorEnvelope {

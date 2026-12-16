@@ -9,7 +9,7 @@
 export const APP_URLS = {
   local: 'http://localhost:3000',
   staging: 'https://staging-upexbunkai.vercel.app',
-  production: 'https://upexbunkai.vercel.app',
+  production: 'https://bunkai.upexgalaxy.com',
 } as const;
 
 export type AppEnvironment = keyof typeof APP_URLS;
