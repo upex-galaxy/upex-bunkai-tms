@@ -644,6 +644,24 @@ export interface Database {
           },
         ]
       }
+      bunkai_test_user_failpoints: {
+        Row: {
+          created_at: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       chat_channels: {
         Row: {
           created_at: string
