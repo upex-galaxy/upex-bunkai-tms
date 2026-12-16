@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
-import { afterAll, describe, expect, it, mock } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { NextRequest } from 'next/server';
 
 // Throwaway users only: a global sign-out here must never reach the shared QA identity.
@@ -29,8 +29,18 @@ function ssrClientFor(jar: Jar) {
 }
 
 void mock.module('server-only', () => ({}));
+let beforeGlobalSignOut: (() => Promise<void>) | null = null;
+
 void mock.module('@lib/supabase/server', () => ({
-  createClient: async () => ssrClientFor(boundJar),
+  createClient: async () => {
+    const client = ssrClientFor(boundJar);
+    const original = client.auth.admin.signOut.bind(client.auth.admin);
+    client.auth.admin.signOut = async (jwt, scope) => {
+      await beforeGlobalSignOut?.();
+      return original(jwt, scope);
+    };
+    return client;
+  },
 }));
 
 const { POST } = await import('./route');
@@ -42,6 +52,7 @@ const { requireBearerToken } = await import('@lib/api/middleware/bearer');
 const ROUTE = 'http://localhost/api/v1/auth/sign-out';
 const PASSWORD = `Bk2447-SignOut-${crypto.randomUUID()}`;
 const createdUserIds: string[] = [];
+let failpointSkipReason: string | null = null;
 
 function service() {
   return createClient(url!, serviceKey!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -136,10 +147,43 @@ async function json(response: Response): Promise<{ revoked_pats?: number, error?
   return response.json() as Promise<{ revoked_pats?: number, error?: { code?: string } }>;
 }
 
+function failpointsReady() {
+  if (failpointSkipReason) {
+    throw new Error(`precondition not met: ${failpointSkipReason}`);
+  }
+}
+
+async function armUserFailpoint(name: string, userId: string) {
+  const { error } = await service().from('bunkai_test_user_failpoints').insert({ name, user_id: userId });
+  if (error) {
+    throw new Error(`Failed to arm ${name}: ${error.message}`);
+  }
+}
+
+async function clearUserFailpoint(name: string, userId: string) {
+  const { error } = await service().from('bunkai_test_user_failpoints').delete().eq('name', name).eq('user_id', userId);
+  if (error) {
+    throw new Error(`Failed to clear ${name}: ${error.message}`);
+  }
+}
+
 describeOrSkip('BK-2447 POST /api/v1/auth/sign-out (database)', () => {
+  beforeAll(async () => {
+    const probe = await service().from('bunkai_test_user_failpoints').select('name', { head: true, count: 'exact' });
+    if (probe.error) {
+      failpointSkipReason = `bunkai_test_user_failpoints is not readable (${probe.error.code ?? 'unknown'}: ${probe.error.message}). Apply migration 0160.`;
+    }
+  });
+
+  afterEach(() => {
+    beforeGlobalSignOut = null;
+  });
+
   afterAll(async () => {
     if (!hasEnv) { return; }
     const admin = service();
+    const { count: failpointsArmed } = await admin.from('bunkai_test_user_failpoints').select('name', { count: 'exact', head: true }).in('user_id', createdUserIds);
+    await admin.from('bunkai_test_user_failpoints').delete().in('user_id', createdUserIds);
     const { data: tokens } = await admin.from('access_tokens').select('id').in('user_id', createdUserIds);
     const ids = (tokens ?? []).map(row => row.id as string);
     if (ids.length > 0) {
@@ -152,9 +196,10 @@ describeOrSkip('BK-2447 POST /api/v1/auth/sign-out (database)', () => {
       if (error) { failedDeletes.push(id); }
     }
     const { count } = await admin.from('access_tokens').select('id', { count: 'exact', head: true }).in('user_id', createdUserIds);
-    console.log(`[bk2447] cleanup: ${createdUserIds.length - failedDeletes.length}/${createdUserIds.length} users deleted, ${count ?? 'unknown'} tokens left`);
-    if (failedDeletes.length > 0 || count !== 0) {
-      throw new Error(`BK-2447 cleanup left ${failedDeletes.length} users and ${count ?? 'unknown'} tokens behind.`);
+    const { count: failpointsLeft } = await admin.from('bunkai_test_user_failpoints').select('name', { count: 'exact', head: true }).in('user_id', createdUserIds);
+    console.log(`[bk2447] cleanup: ${createdUserIds.length - failedDeletes.length}/${createdUserIds.length} users deleted, ${count ?? 'unknown'} tokens left, ${failpointsLeft ?? 'unknown'} failpoints left (${failpointsArmed ?? 'unknown'} still armed before cleanup)`);
+    if (failedDeletes.length > 0 || count !== 0 || failpointsLeft !== 0 || (failpointsArmed ?? 0) !== 0) {
+      throw new Error(`BK-2447 cleanup left ${failedDeletes.length} users, ${count ?? 'unknown'} tokens and ${failpointsLeft ?? 'unknown'} failpoints behind (${failpointsArmed ?? 'unknown'} still armed before cleanup).`);
     }
   });
 
@@ -319,4 +364,88 @@ describeOrSkip('BK-2447 POST /api/v1/auth/sign-out (database)', () => {
     expect(await sessionAlive(s1.jar)).toBe(false);
     expect(await sessionAlive(s1b.jar)).toBe(false);
   }, 20_000);
+
+  it('revokes a token minted while the global sign-out is in flight', async () => {
+    const u1 = await newUser('late');
+    const early = [await mint(u1.id, 'pat-1'), await mint(u1.id, 'pat-2')];
+    const s1 = await signIn(u1.email);
+    let late: Awaited<ReturnType<typeof mint>> | null = null;
+    beforeGlobalSignOut = async () => {
+      late = await mint(u1.id, 'pat-late');
+    };
+
+    const response = await send(s1.jar, { body: '{"revoke_pats": true}' });
+    expect(response.status).toBe(200);
+    expect(await json(response)).toEqual({ revoked_pats: 3 });
+    expect(late).not.toBeNull();
+    expect(await revokedAt(late!.id)).not.toBeNull();
+    expect(await patAuthenticates(late!.token)).toBe(false);
+    for (const pat of early) {
+      expect(await revokedAt(pat.id)).not.toBeNull();
+    }
+  }, 20_000);
+
+  it('sign_out.revoke_pats armed answers 500, revokes nothing and keeps the session, for that user only', async () => {
+    failpointsReady();
+    const ua = await newUser('fp-revoke-a');
+    const ub = await newUser('fp-revoke-b');
+    const patsA = [await mint(ua.id, 'pat-a1'), await mint(ua.id, 'pat-a2')];
+    const patsB = [await mint(ub.id, 'pat-b1'), await mint(ub.id, 'pat-b2'), await mint(ub.id, 'pat-b3')];
+    const sa = await signIn(ua.email);
+    const sb = await signIn(ub.email);
+    const sessionACopy = new Map(sa.jar);
+
+    await armUserFailpoint('sign_out.revoke_pats', ua.id);
+    try {
+      const armed = await send(sa.jar, { body: '{"revoke_pats": true}' });
+      expect(armed.status).toBe(500);
+      const armedJson = await json(armed);
+      expect(armedJson.error?.code).toBe('internal_error');
+      expect(armedJson.revoked_pats).toBeUndefined();
+      for (const pat of patsA) {
+        expect(await revokedAt(pat.id)).toBeNull();
+      }
+      expect(await sessionAlive(sessionACopy)).toBe(true);
+
+      const other = await send(sb.jar, { body: '{"revoke_pats": true}' });
+      expect(other.status).toBe(200);
+      expect(await json(other)).toEqual({ revoked_pats: 3 });
+      for (const pat of patsB) {
+        expect(await revokedAt(pat.id)).not.toBeNull();
+      }
+    }
+    finally {
+      await clearUserFailpoint('sign_out.revoke_pats', ua.id);
+    }
+  }, 30_000);
+
+  it('sign_out.end_sessions armed answers 500 after the revoke, keeps the session, and the retry answers 200 with 0', async () => {
+    failpointsReady();
+    const ua = await newUser('fp-end');
+    const pats = [await mint(ua.id, 'pat-1'), await mint(ua.id, 'pat-2')];
+    const sa = await signIn(ua.email);
+    const jarCopy = new Map(sa.jar);
+
+    await armUserFailpoint('sign_out.end_sessions', ua.id);
+    try {
+      const armed = await send(sa.jar, { body: '{"revoke_pats": true}' });
+      expect(armed.status).toBe(500);
+      const armedJson = await json(armed);
+      expect(armedJson.error?.code).toBe('internal_error');
+      expect(armedJson.revoked_pats).toBeUndefined();
+      for (const pat of pats) {
+        expect(await revokedAt(pat.id)).not.toBeNull();
+        expect(await patAuthenticates(pat.token)).toBe(false);
+      }
+      expect(await sessionAlive(jarCopy)).toBe(true);
+    }
+    finally {
+      await clearUserFailpoint('sign_out.end_sessions', ua.id);
+    }
+
+    const retry = await send(sa.jar, { body: '{"revoke_pats": true}' });
+    expect(retry.status).toBe(200);
+    expect(await json(retry)).toEqual({ revoked_pats: 0 });
+    expect(await sessionAlive(jarCopy)).toBe(false);
+  }, 30_000);
 });
