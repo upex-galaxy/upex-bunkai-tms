@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { armedUserFailpoints } from '@lib/test-failpoints';
 import { isAuthSessionMissingError } from '@supabase/supabase-js';
 import { z } from 'zod';
 
@@ -24,7 +25,14 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     return jsonResponse({ revoked_pats: 0 });
   }
 
+  const failpoints = await armedUserFailpoints(principal.userId);
+  if (failpoints.has('sign_out.revoke_pats')) {
+    throw new ApiError('internal_error', 'Your tokens could not be revoked. Retry with the same session.');
+  }
   const revokedBefore = await revokeActivePats(db, principal.userId);
+  if (failpoints.has('sign_out.end_sessions')) {
+    throw new ApiError('internal_error', 'The sessions could not be ended. Retry with the same session.');
+  }
   await endEverySession(db);
   // A session alive until the global sign-out could have minted a token after the first pass.
   const revokedAfter = await revokeActivePats(db, principal.userId).catch(async (error: unknown) => {
