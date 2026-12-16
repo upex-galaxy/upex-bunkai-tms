@@ -36,7 +36,12 @@ void mock.module('@lib/supabase/server', () => ({
     const client = ssrClientFor(boundJar);
     const original = client.auth.admin.signOut.bind(client.auth.admin);
     client.auth.admin.signOut = async (jwt, scope) => {
-      await beforeGlobalSignOut?.();
+      // auth.signOut({ scope: 'local' }) also goes through admin.signOut, so only the global call opens the window.
+      if (scope === 'global' && beforeGlobalSignOut) {
+        const hook = beforeGlobalSignOut;
+        beforeGlobalSignOut = null;
+        await hook();
+      }
       return original(jwt, scope);
     };
     return client;
@@ -383,6 +388,8 @@ describeOrSkip('BK-2447 POST /api/v1/auth/sign-out (database)', () => {
     for (const pat of early) {
       expect(await revokedAt(pat.id)).not.toBeNull();
     }
+    const { count: stillActive } = await service().from('access_tokens').select('id', { count: 'exact', head: true }).eq('user_id', u1.id).is('revoked_at', null);
+    expect(stillActive).toBe(0);
   }, 20_000);
 
   it('sign_out.revoke_pats armed answers 500, revokes nothing and keeps the session, for that user only', async () => {
