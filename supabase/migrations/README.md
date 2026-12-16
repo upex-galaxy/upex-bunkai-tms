@@ -19,6 +19,10 @@ to the remote Supabase project (`fmbpikzpkafptqximhxn`) via the Supabase MCP
 4. **`statements` holds the file content as applied.** After a ledger repair it
    is reset to the final file content; treat it as a mirror of the repo file,
    not an apply-by-apply history.
+5. **Before a drop, rename or signature change, search `origin/main` too**
+   (`git grep <name> origin/main`). Production runs that code against this same
+   database, so what `staging` no longer calls may still be live. Ship the removal
+   after the promotion that stops calling it.
 
 The Supabase CLI matches migrations by `version` (timestamp), not `name`, and
 this repo's `NNNN_` file prefixes are not timestamp versions — so ledger `name`
