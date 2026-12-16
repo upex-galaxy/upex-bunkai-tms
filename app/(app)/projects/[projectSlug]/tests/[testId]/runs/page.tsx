@@ -88,6 +88,7 @@ async function RunHistorySection({ testId, testTitle, projectSlug, projectId, ou
         projectSlug={projectSlug}
         repositoryUrl={repositoryUrl}
         initialOutcome={outcome}
+        renderedAt={crypto.randomUUID()}
         initialPage={{
           items: payload.items ?? [],
           totals: payload.totals ?? EMPTY_TOTALS,
