@@ -100,8 +100,13 @@ void mock.module('@lib/supabase/server', () => ({
       }),
 }));
 
+const { armedUserFailpoints: realArmedUserFailpoints } = await import('@lib/test-failpoints');
+
 void mock.module('@lib/test-failpoints', () => ({
-  armedUserFailpoints: async () => {
+  armedUserFailpoints: async (userId: string) => {
+    if (!fakesActive) {
+      return realArmedUserFailpoints(userId);
+    }
     state.failpointReads += 1;
     return new Set(state.armed);
   },

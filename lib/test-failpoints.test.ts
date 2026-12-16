@@ -1,6 +1,11 @@
-import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { createClient } from '@supabase/supabase-js';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 void mock.module('server-only', () => ({}));
+
+let fakesActive = false;
+beforeAll(() => { fakesActive = true; });
+afterAll(() => { fakesActive = false; });
 
 interface State {
   rows: Array<{ name: string, user_id: string }>
@@ -13,6 +18,11 @@ const state: State = { rows: [], error: null, createThrows: false, filters: [] }
 
 void mock.module('@lib/supabase/admin', () => ({
   createAdminClient: () => {
+    if (!fakesActive) {
+      return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+    }
     if (state.createThrows) {
       throw new Error('missing service role key');
     }
