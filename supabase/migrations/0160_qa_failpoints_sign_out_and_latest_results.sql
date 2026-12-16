@@ -1,61 +1,22 @@
--- ============================================================================
--- 0160_qa_failpoints_sign_out_and_latest_results.sql (BK-3348; BK-3195, BK-3205, BK-3206)
--- ============================================================================
--- Three QA failpoints, the pattern of ADR-0022 point 5 (table created in 0114,
--- read by 0114, 0116, 0117, 0124 and 0126). Each forces a failure that nothing
--- else could cause on the shared database, so the failure paths can be tested.
+-- Test failpoints. Only the service role can arm or clear them.
 --
--- WHAT CHANGES.
---   1. A new table public.bunkai_test_user_failpoints, keyed by (name, user_id).
---      Sign-out is account-scoped and has no workspace, so its failpoints are
---      keyed by user. A nullable user_id on public.bunkai_test_failpoints was
---      rejected: its primary key (name, workspace_id) has workspace_id not null.
---      Same access model as 0114: RLS on with no policy, no privilege for any
---      user role or QA database role, only service_role can read, arm or clear.
---      The sign-out route reads it with the service-role client.
---   2. public.bunkai_atc_latest_results gets one block, and only that. The body
---      below is the 0148 definition byte for byte (no later migration redefines
---      this function), plus a read of public.bunkai_test_failpoints for the name
---      'atc_latest_results.read' scoped to the Project's workspace. It sits right
---      after the membership check, so a non-member still gets P0002 and never
---      learns whether a failpoint is armed. The error is the house shape of every
---      failpoint reader: 'test_failpoint', SQLSTATE P0001.
---
--- ARMING. Only the service role can arm or clear them.
---
---   sign_out.revoke_pats (per user). A sign-out with revoke_pats true answers
---   500 internal_error before any token is touched: nothing is revoked and the
---   session is kept.
+--   sign_out.revoke_pats (per user):
 --     insert into public.bunkai_test_user_failpoints (name, user_id)
 --     values ('sign_out.revoke_pats', '<user-id>');
 --     delete from public.bunkai_test_user_failpoints
 --      where name = 'sign_out.revoke_pats' and user_id = '<user-id>';
 --
---   sign_out.end_sessions (per user). A sign-out with revoke_pats true answers
---   500 internal_error after the first revoke pass: the tokens stay revoked, the
---   session is kept. After the row is cleared, the retry answers 200 with
---   revoked_pats 0.
+--   sign_out.end_sessions (per user):
 --     insert into public.bunkai_test_user_failpoints (name, user_id)
 --     values ('sign_out.end_sessions', '<user-id>');
 --     delete from public.bunkai_test_user_failpoints
 --      where name = 'sign_out.end_sessions' and user_id = '<user-id>';
 --
---   atc_latest_results.read (per workspace). Every read of the latest Run
---   results for any Project of that workspace raises, so the workbench shows its
---   "could not load" state and no ATC is shown as Unrun.
+--   atc_latest_results.read (per workspace):
 --     insert into public.bunkai_test_failpoints (name, workspace_id)
 --     values ('atc_latest_results.read', '<workspace-id>');
 --     delete from public.bunkai_test_failpoints
 --      where name = 'atc_latest_results.read' and workspace_id = '<workspace-id>';
---
--- With no row armed everything behaves exactly as before; the cost is one
--- primary-key lookup per call.
---
--- UNCHANGED. SECURITY DEFINER, set search_path = '', stable, the actor bind, the
--- P0002 non-disclosure answers and the grants of 0148, restated below.
--- Additive and idempotent (create table if not exists, create or replace,
--- guarded revokes).
--- ============================================================================
 
 create table if not exists public.bunkai_test_user_failpoints (
   name       text not null,

@@ -1,13 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 
-// BK-3348: the latest Run results read can be forced to fail for one workspace
-// (migration 0160, ADR-0022 point 5), so the workbench "could not load" state can
-// be tested. Against the real database: a mocked rpc proves nothing about a
-// DEFINER function. Fixtures are throwaway and carry PREFIX; afterAll fails the
-// file if any workspace, failpoint or user with it remains. Shared-DB test: run it
-// alone, after migration 0160 is applied.
-
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const hasEnv = Boolean(url && serviceKey);
