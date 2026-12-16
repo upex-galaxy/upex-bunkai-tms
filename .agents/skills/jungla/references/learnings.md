@@ -446,3 +446,14 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - An Aurora reply that says "go with A" is not the owner's yes when no Orca item backs it. Ask Aurora to open the item, read the Owner event with `orca bot item show <n>`, and only then launch. It came back as item 474 within minutes.
 - A tutor blocker with many subtasks mixes data seeds (need the throwaway workspace or the QA user from the student), existing failpoints (arm with DML from the migration header), and cases that need new code. Triage in the first answer, close the file the same turn, and queue the code part.
 - The guarded sign-out route test (18 pass) is supporting evidence for deferred QA cases, never a PASSED.
+
+## 2026-12-16 · One database serves production: a dropped function broke it for six days
+- Migration 0159 dropped the two-argument invite function that `main` still called, so accepting an invite on production failed from 2026-12-10 until the promotion. Found only while writing the release PR. Before any drop, rename or signature change, `git grep <name> origin/main` (now convention 5 in `supabase/migrations/README.md`).
+- A release needs the same two-minute check in reverse: list what `main` calls that the live database no longer has.
+
+## 2026-12-16 · Wednesday run (production release, a domain move, four QA sign-offs or blockers)
+- Promotion that worked: owner answer read in `orca bot item show`, `git push origin <reviewed sha>:refs/heads/main` (no checkout, the shared tree stays put), then the deployment status by SHA and a browser smoke with a throwaway invite.
+- A config redirect takes effect only after it reaches `main`. Redirect pages only: a cross-host redirect of `/api` drops `Authorization`.
+- `orca bot item comment` is refused from a non-bot session; send a status to `bot:Aurora`. An Aurora handoff arrives in the run mailbox of the last Run and is answered with `orchestration reply`.
+- Jira results can live only as attachments (ATR description empty): read them through REST under the varlock loader before holding a sign-off.
+- Back in the App Router restores stale server props. A client list that ignores later props records every server render id and re-reads when mounted with a seen one (BK-3354).
