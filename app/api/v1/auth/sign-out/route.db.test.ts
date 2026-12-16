@@ -455,4 +455,34 @@ describeOrSkip('BK-2447 POST /api/v1/auth/sign-out (database)', () => {
     expect(await json(retry)).toEqual({ revoked_pats: 0 });
     expect(await sessionAlive(jarCopy)).toBe(false);
   }, 30_000);
+
+  it('neither an anonymous nor a signed-in client can read or arm a user failpoint', async () => {
+    failpointsReady();
+    const ua = await newUser('fp-acl');
+    const sa = await signIn(ua.email);
+    const signedIn = ssrClientFor(sa.jar);
+    const anon = createClient(url!, anonKey!, { auth: { persistSession: false } });
+
+    for (const db of [anon, signedIn]) {
+      const armed = await db.from('bunkai_test_user_failpoints').insert({ name: 'sign_out.revoke_pats', user_id: ua.id });
+      expect(armed.error).not.toBeNull();
+    }
+    const { count: afterInserts } = await service().from('bunkai_test_user_failpoints').select('name', { count: 'exact', head: true }).eq('user_id', ua.id);
+    expect(afterInserts).toBe(0);
+
+    await armUserFailpoint('sign_out.end_sessions', ua.id);
+    try {
+      for (const db of [anon, signedIn]) {
+        const read = await db.from('bunkai_test_user_failpoints').select('name').eq('user_id', ua.id);
+        expect(read.data ?? []).toEqual([]);
+        const cleared = await db.from('bunkai_test_user_failpoints').delete().eq('user_id', ua.id).select('name');
+        expect(cleared.data ?? []).toEqual([]);
+      }
+      const { count: stillArmed } = await service().from('bunkai_test_user_failpoints').select('name', { count: 'exact', head: true }).eq('user_id', ua.id);
+      expect(stillArmed).toBe(1);
+    }
+    finally {
+      await clearUserFailpoint('sign_out.end_sessions', ua.id);
+    }
+  }, 30_000);
 });
