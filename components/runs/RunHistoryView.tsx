@@ -82,6 +82,7 @@ interface RunHistoryViewProps {
   // Set when the SERVER-side first-page read failed; the client renders the
   // error block with a Retry that re-queries through the API route.
   initialError?: string | null
+  renderedAt?: string
 }
 
 interface ApiErrorBody {
@@ -91,6 +92,8 @@ interface ApiErrorBody {
 // Only used when a response carries no `error.message` at all (a proxy 502, a
 // truncated body). Any message the server DOES send is rendered verbatim.
 const FALLBACK_ERROR_MESSAGE = 'Could not load this Test\'s run history.';
+
+const seenRenders = new Set<string>();
 
 // The API's terminal statuses -> the live `.status-chip` / `.dot` data-status
 // tokens. The CSS keys differ from the API verbs for pass/fail; `aborted` keeps
@@ -143,7 +146,7 @@ async function fetchRunHistory(
   return { ok: true, page: (await response.json()) as RunHistoryPage };
 }
 
-export function RunHistoryView({ testId, testTitle, projectSlug, repositoryUrl = null, initialPage, initialOutcome, initialError = null }: RunHistoryViewProps) {
+export function RunHistoryView({ testId, testTitle, projectSlug, repositoryUrl = null, initialPage, initialOutcome, initialError = null, renderedAt }: RunHistoryViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   // The Test detail route renders inside the project shell, which owns the
@@ -164,6 +167,11 @@ export function RunHistoryView({ testId, testTitle, projectSlug, repositoryUrl =
   const [appendError, setAppendError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  // Back restores this route from the router cache, so a server render already shown once is stale.
+  const [restored] = useState(() => renderedAt !== undefined && seenRenders.has(renderedAt));
+  useEffect(() => {
+    if (renderedAt !== undefined) { seenRenders.add(renderedAt); }
+  }, [renderedAt]);
 
   // At most one history request is ever useful: a newer one always supersedes
   // whatever is in flight. Holding its controller in a ref lets both the filter
@@ -233,12 +241,12 @@ export function RunHistoryView({ testId, testTitle, projectSlug, repositoryUrl =
   useEffect(() => {
     if (!hydrated.current) {
       hydrated.current = true;
-      return;
+      if (!restored) { return; }
     }
     const controller = startRequest();
     void loadFirstPage(outcome, controller);
     return () => controller.abort();
-  }, [outcome, loadFirstPage, startRequest]);
+  }, [outcome, restored, loadFirstPage, startRequest]);
 
   // Move focus off the load-older button when the FINAL append unmounts it.
   // Activating a control that then disappears drops focus to <body>, which
