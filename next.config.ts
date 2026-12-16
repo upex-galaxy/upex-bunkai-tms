@@ -8,6 +8,13 @@ const config: NextConfig = {
   images: {
     remotePatterns: [],
   },
+  redirects: async () => ['/', '/:path((?!api/|_next/).+)'].map(source => ({
+    source,
+    has: [{ type: 'host' as const, value: 'upexbunkai.vercel.app' }],
+    destination: `https://bunkai.upexgalaxy.com${source === '/' ? '/' : '/:path'}`,
+    // Temporary (307) until the new domain has proven itself; /api stays put because a cross-host redirect drops Authorization.
+    permanent: false,
+  })),
 };
 
 export default config;
