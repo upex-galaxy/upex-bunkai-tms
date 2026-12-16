@@ -47,14 +47,14 @@ info:
 
   contact:
     name: Bunkai
-    url: https://bunkai.io
+    url: https://bunkai.upexgalaxy.com
 
 servers:
   - url: http://localhost:3000/api/v1
     description: Local development
   - url: https://staging-bunkai.vercel.app/api/v1
     description: Staging
-  - url: https://bunkai.io/api/v1
+  - url: https://bunkai.upexgalaxy.com/api/v1
     description: Production (Bunkai Cloud)
 
 # No global `security:` requirement — the live spec declares none either.

@@ -329,7 +329,7 @@ When you need answers, in priority order:
 - **`.context/`** — every foundation doc lives here. `PRD/` for product intent, `SRS/` for engineering contracts, `business/` for entity/feature/api maps and this guide, `PBI/` (created when stories land) for per-story plans and evidence.
 - **`AGENTS.md`** — the AI memory file. Critical Rules, Behavioral Layer, Orchestration Mode, Context Loading Map, Skills Registry, Tool Resolution. Loaded into every AI session by default.
 - **`DESIGN.md`** — the visual contract. Color tokens, type ramp, component vocabulary, accessibility floor.
-- **`.agents/project.yaml`** — the single source of truth for project variables (`project_name`, `project_key=BK`, `webapp_domain=bunkai.io`, env-scoped URLs and MCP names). Load once per session; cache the values.
+- **`.agents/project.yaml`** — the single source of truth for project variables (`project_name`, `project_key=BK`, `webapp_domain=bunkai.upexgalaxy.com`, env-scoped URLs and MCP names). Load once per session; cache the values.
 - **`.agents/jira-fields.json`** / **`jira-workflows.json`** / **`jira-required.yaml`** — Jira catalog references. Always go through these instead of hardcoding field IDs.
 - **`package.json`** — script inventory. Read directly. Critical Rule #10.
 - **`README.md`** — repo-level README (currently inherited from the boilerplate; will be refreshed by `/sync-ai-memory` as the product matures).

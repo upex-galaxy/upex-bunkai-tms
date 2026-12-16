@@ -10,7 +10,7 @@
 project:
   project_name: Bunkai # Brand name for the product (kanji 分解 — "the art of breaking down a kata into its applications").
   project_key: BK # Issue tracker key (Jira project key prefix).
-  webapp_domain: bunkai.io # Primary production domain. Defensive domain bankai.io redirects here.
+  webapp_domain: bunkai.upexgalaxy.com # Primary production domain.
 
 backend:
   backend_repo: . # Monorepo — backend lives in `app/api/` of the Next.js project for MVP. Spin out to a NestJS service when self-hosted Docker Compose lands (see SRS/architecture-specs.md).
@@ -167,8 +167,8 @@ environments:
     api_url: https://staging-upexbunkai.vercel.app/api # Same host as staging web; API mounted under /api
     db_project_ref: fmbpikzpkafptqximhxn # Same Supabase project as local/prod for MVP (single-project tenancy)
   production:
-    web_url: https://upexbunkai.vercel.app # Vercel production alias (defensive bunkai.io to be wired post-MVP)
-    api_url: https://upexbunkai.vercel.app/api # Same host as production web; API mounted under /api
+    web_url: https://bunkai.upexgalaxy.com # Production domain on the Vercel project
+    api_url: https://bunkai.upexgalaxy.com/api # Same host as production web; API mounted under /api
     db_project_ref: fmbpikzpkafptqximhxn # Same Supabase project as local/staging for MVP
 
 # Git workflow for THIS project — the SOURCE OF TRUTH read by the git-flow-master skill
