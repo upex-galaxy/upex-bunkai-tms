@@ -23,9 +23,11 @@ interface FakeState {
   hasSession: boolean
   calls: string[]
   filters: string[]
+  armed: string[]
+  failpointReads: number
 }
 
-const state: FakeState = { user: null, revokeBatches: [], updateError: null, failUpdateAt: null, signOutThrows: false, updateCount: 0, signOutError: null, globalError: null, hasSession: true, calls: [], filters: [] };
+const state: FakeState = { user: null, revokeBatches: [], updateError: null, failUpdateAt: null, signOutThrows: false, updateCount: 0, signOutError: null, globalError: null, hasSession: true, calls: [], filters: [], armed: [], failpointReads: 0 };
 
 function fakeQuery(table: string) {
   const builder = {
@@ -98,6 +100,18 @@ void mock.module('@lib/supabase/server', () => ({
       }),
 }));
 
+const { armedUserFailpoints: realArmedUserFailpoints } = await import('@lib/test-failpoints');
+
+void mock.module('@lib/test-failpoints', () => ({
+  armedUserFailpoints: async (userId: string) => {
+    if (!fakesActive) {
+      return realArmedUserFailpoints(userId);
+    }
+    state.failpointReads += 1;
+    return new Set(state.armed);
+  },
+}));
+
 const { POST } = await import('./route');
 
 interface Body { revoked_pats?: number, error?: { code?: string } }
@@ -128,6 +142,8 @@ describe('BK-2447 POST /api/v1/auth/sign-out', () => {
     state.hasSession = true;
     state.calls = [];
     state.filters = [];
+    state.armed = [];
+    state.failpointReads = 0;
   });
 
   it('ends only the calling session and touches no token when the body is empty', async () => {
@@ -293,5 +309,40 @@ describe('BK-2447 POST /api/v1/auth/sign-out', () => {
     const { status } = await call();
     expect(status).toBe(500);
     expect(state.calls).toEqual(['signOut:local']);
+  });
+
+  it('answers 500 and touches nothing when sign_out.revoke_pats is armed', async () => {
+    state.armed = ['sign_out.revoke_pats'];
+    const { status, json } = await call('{"revoke_pats": true}');
+    expect(status).toBe(500);
+    expect(json.error?.code).toBe('internal_error');
+    expect(json.revoked_pats).toBeUndefined();
+    expect(state.calls).toEqual([]);
+  });
+
+  it('answers 500 after the first revoke pass and keeps the session when sign_out.end_sessions is armed', async () => {
+    state.armed = ['sign_out.end_sessions'];
+    const { status, json } = await call('{"revoke_pats": true}');
+    expect(status).toBe(500);
+    expect(json.error?.code).toBe('internal_error');
+    expect(json.revoked_pats).toBeUndefined();
+    expect(state.calls).toEqual(['access_tokens:update:revoked_at|select:id']);
+  });
+
+  it('does not read the failpoints on the default path', async () => {
+    state.armed = ['sign_out.revoke_pats', 'sign_out.end_sessions'];
+    const { status, json } = await call();
+    expect(status).toBe(200);
+    expect(json).toEqual({ revoked_pats: 0 });
+    expect(state.failpointReads).toBe(0);
+    expect(state.calls).toEqual(['signOut:local']);
+  });
+
+  it('ignores an armed name the route does not know', async () => {
+    state.armed = ['sign_out.unknown'];
+    const { status, json } = await call('{"revoke_pats": true}');
+    expect(status).toBe(200);
+    expect(json).toEqual({ revoked_pats: 3 });
+    expect(state.failpointReads).toBe(1);
   });
 });
