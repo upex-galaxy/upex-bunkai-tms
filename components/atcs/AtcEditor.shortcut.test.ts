@@ -94,6 +94,7 @@ const ATC: Atc = {
 type SaveResult = { ok: true, affectedTestCount: number } | { ok: false, error: string };
 let saves: string[] = [];
 let release: (result: SaveResult) => void = () => {};
+let failSave: (reason: Error) => void = () => {};
 let pending: Promise<SaveResult>;
 const onSave = async (input: { title: string }) => {
   saves.push(input.title);
@@ -135,7 +136,7 @@ function setTitle(value: string) {
 beforeEach(() => {
   events.length = 0;
   saves = [];
-  pending = new Promise<SaveResult>((resolve) => { release = resolve; });
+  pending = new Promise<SaveResult>((resolve, reject) => { release = resolve; failSave = reject; });
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -212,6 +213,19 @@ describe('saved ATC: save shortcut', () => {
     expect(events).toEqual(['error Boom.']);
     expect((container.querySelector('input') as HTMLInputElement).value).toBe('Pay with a stored card');
     expect(saves).toHaveLength(1);
+    pending = new Promise<SaveResult>((resolve) => { release = resolve; });
+    await pressKey({ ctrlKey: true });
+    expect(saves).toHaveLength(2);
+  });
+
+  test('a save that throws keeps the draft on the editor and allows one retry', async () => {
+    await mount([AC_ONE]);
+    await act(async () => { setTitle('Pay with a stored card'); });
+    await pressKey({ ctrlKey: true });
+    expect(saves).toHaveLength(1);
+    await act(async () => { failSave(new Error('503')); });
+    expect(events).toEqual(['error Could not save the ATC. Your edits are kept, try again.']);
+    expect((container.querySelector('input') as HTMLInputElement).value).toBe('Pay with a stored card');
     pending = new Promise<SaveResult>((resolve) => { release = resolve; });
     await pressKey({ ctrlKey: true });
     expect(saves).toHaveLength(2);
