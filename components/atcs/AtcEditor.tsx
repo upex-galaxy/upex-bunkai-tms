@@ -188,6 +188,9 @@ export function AtcEditor({
         toast.success(atcSaveConfirmation(result.affectedTestCount, result.archivedTestCount ?? 0));
         router.refresh();
       }
+      catch {
+        toast.error('Could not save the ATC. Your edits are kept, try again.');
+      }
       finally {
         saveInFlight.current = false;
       }
