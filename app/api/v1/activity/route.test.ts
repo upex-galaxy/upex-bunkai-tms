@@ -718,3 +718,68 @@ async function expectApiError(promise: Promise<unknown>, code: ApiErrorCode, sta
     expect((err as ApiError).status).toBe(status);
   }
 }
+
+describe('BK-3217 narrowing the feed by person', () => {
+  const EMPTY_LIST = { data: { items: [], next_cursor: null }, error: null };
+  const MEMBER = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+
+  it('sends the person to the RPC only when one is chosen', async () => {
+    const calls: RpcCall[] = [];
+    const db = fakeRpcDb({ list: EMPTY_LIST }, calls);
+
+    await fetchActivityPage(db, { workspaceId: WS, limit: 30, cursorCreatedAt: null, cursorId: null, person: MEMBER });
+    await fetchActivityPage(db, { workspaceId: WS, limit: 30, cursorCreatedAt: null, cursorId: null, person: null });
+    await fetchActivityPage(db, { workspaceId: WS, limit: 30, cursorCreatedAt: null, cursorId: null });
+
+    expect((calls[0].args as { p_person?: string }).p_person).toBe(MEMBER);
+    expect('p_person' in (calls[1].args as object)).toBe(false);
+    expect('p_person' in (calls[2].args as object)).toBe(false);
+  });
+
+  it('keeps the kind actions and the cursor beside the person', async () => {
+    const calls: RpcCall[] = [];
+    const db = fakeRpcDb({ list: EMPTY_LIST }, calls);
+
+    await fetchActivityPage(db, { workspaceId: WS, limit: 30, cursorCreatedAt: '2026-01-01T00:00:00Z', cursorId: ROW_1, kind: 'runs', person: MEMBER });
+
+    expect(calls[0].args).toMatchObject({
+      p_workspace_id: WS,
+      p_person: MEMBER,
+      p_cursor_created_at: '2026-01-01T00:00:00Z',
+      p_cursor_id: ROW_1,
+      p_actions: [...ACTIVITY_KIND_ACTIONS.runs],
+    });
+  });
+
+  it('parses one person id and lower-cases it', () => {
+    expect(parseActivityParams(new URLSearchParams(`person=${MEMBER}`)).person).toBe(MEMBER);
+    expect(parseActivityParams(new URLSearchParams(`person=${MEMBER.toUpperCase()}`)).person).toBe(MEMBER);
+    expect(parseActivityParams(new URLSearchParams('')).person).toBeUndefined();
+  });
+
+  it('rejects a malformed, padded, empty or repeated person', () => {
+    const queries = [
+      'person=leo@kata.test',
+      'person=not-an-id',
+      `person=%20${MEMBER}`,
+      `person=${MEMBER}%20`,
+      'person=',
+      `person=${MEMBER}&person=${MEMBER}`,
+      `person=${MEMBER}&person=${USER_A}`,
+      `person=${MEMBER}'%20or%20'1'='1`,
+    ];
+    for (const query of queries) {
+      expect(() => parseActivityParams(new URLSearchParams(query))).toThrow();
+    }
+  });
+
+  it('keeps the kind and the person together', () => {
+    const parsed = parseActivityParams(new URLSearchParams(`kind=bugs&person=${MEMBER}`));
+    expect(parsed.kind).toBe('bugs');
+    expect(parsed.person).toBe(MEMBER);
+  });
+
+  it('hands the parsed person to the page fetch in the route source', () => {
+    expect(readFileSync(new URL('./route.ts', import.meta.url), 'utf8')).toMatch(/person:\s*query\.person \?\? null/);
+  });
+});
