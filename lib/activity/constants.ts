@@ -100,3 +100,13 @@ export function isBillingActivityAction(action: string): boolean {
 }
 
 export type ActivityAction = (typeof ACTIVITY_ALLOWED_ACTIONS)[number];
+
+export const LINKABLE_ACTIVITY_ENTITY_TYPES = ['atc', 'test', 'run', 'bug', 'milestone'] as const;
+
+export type LinkableActivityEntityType = (typeof LINKABLE_ACTIVITY_ENTITY_TYPES)[number];
+
+export const ITEM_UNAVAILABLE_NOTE = '(no longer available)';
+
+export function isLinkableActivityEntity(entityType: string): entityType is LinkableActivityEntityType {
+  return (LINKABLE_ACTIVITY_ENTITY_TYPES as readonly string[]).includes(entityType);
+}

@@ -1,22 +1,14 @@
+import type { LinkableActivityEntityType } from '@lib/activity/constants';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isLinkableActivityEntity } from '@lib/activity/constants';
 import { ApiError } from '@lib/api/error-envelope';
 import { buildEntityHref } from '@lib/notifications/entity-routes';
 import { isTestChainInProject } from '@lib/tests/project-scope';
 
-export const LINKABLE_ACTIVITY_ENTITY_TYPES = ['atc', 'test', 'run', 'bug', 'milestone'] as const;
-
-export type LinkableActivityEntityType = (typeof LINKABLE_ACTIVITY_ENTITY_TYPES)[number];
-
 export interface ActivityItemRef {
   entityType: string
   entityId: string | null
-}
-
-export const ITEM_UNAVAILABLE_NOTE = '(no longer available)';
-
-export function isLinkableActivityEntity(entityType: string): entityType is LinkableActivityEntityType {
-  return (LINKABLE_ACTIVITY_ENTITY_TYPES as readonly string[]).includes(entityType);
 }
 
 export function activityItemKey(entityType: string, entityId: string): string {
