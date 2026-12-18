@@ -100,6 +100,7 @@ async function ActivitySection({ searchParams }: ActivityPageProps) {
       cursorId: null,
       kind,
       person,
+      withItemHrefs: true,
     });
 
     return (

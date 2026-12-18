@@ -6,12 +6,13 @@ import type { ActivityMember } from '@lib/activity/person';
 import { Button } from '@components/ui/button';
 import { Card } from '@components/ui/card';
 import { Select } from '@components/ui/select';
-import { ACTIVITY_PAGE_SIZE } from '@lib/activity/constants';
+import { ACTIVITY_PAGE_SIZE, isLinkableActivityEntity, ITEM_UNAVAILABLE_NOTE } from '@lib/activity/constants';
 import { ACTIVITY_KIND_LABELS, ALL_ACTIVITY_LABEL, isActivityKind, visibleActivityKinds } from '@lib/activity/kinds';
 import { buildActivityHref, EVERYONE_ACTIVITY_LABEL, sortActivityMembers } from '@lib/activity/person';
 import { extractRunVerdict, formatActivityTime, formatAffectedTests, resolveActivityViewState, resolveActorLabel } from '@lib/activity/view';
 import { formatModuleRestored } from '@lib/modules/restore-copy';
 import { Activity as ActivityIcon, ArrowDown, RefreshCw } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
@@ -361,8 +362,9 @@ export function ActivityView({ initialPage, initialError = null, kind = null, pe
   );
 }
 
-// One activity row. NOT clickable — a drill-through into the source entity
-// is not in this story's scope (implementation-plan.md, out-of-scope.md).
+// One activity row. Only the item name opens anything: a native link to the
+// item's page when the feed carries an address, plain text otherwise (with a
+// note when the entry is about a kind that has a page and the item is gone).
 function ActivityRow({ item }: { item: ActivityItem }) {
   const verdict = extractRunVerdict(item.action, item.payload);
   const affectedTests = formatAffectedTests(item.action, item.payload);
@@ -388,7 +390,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
         </span>
       </td>
       <td className="max-w-[320px] truncate border-t border-stroke-1 px-3 py-1.5">
-        <span className="text-sm text-fg-2">{item.item.label}</span>
+        <ActivityItemName item={item} />
         {restoredCounts !== null && (
           <span
             data-testid={`activity-restored-${item.id}`}
@@ -414,6 +416,30 @@ function ActivityRow({ item }: { item: ActivityItem }) {
         </span>
       </td>
     </tr>
+  );
+}
+
+function ActivityItemName({ item }: { item: ActivityItem }) {
+  if (item.item.href !== null) {
+    return (
+      <Link
+        href={item.item.href}
+        data-testid={`activity-item-link-${item.id}`}
+        className="text-sm text-accent hover:underline"
+      >
+        {item.item.label}
+      </Link>
+    );
+  }
+  return (
+    <>
+      <span className="text-sm text-fg-2">{item.item.label}</span>
+      {isLinkableActivityEntity(item.entity_type) && (
+        <span data-testid={`activity-item-unavailable-${item.id}`} className="ml-1 text-xs text-fg-3">
+          {ITEM_UNAVAILABLE_NOTE}
+        </span>
+      )}
+    </>
   );
 }
 

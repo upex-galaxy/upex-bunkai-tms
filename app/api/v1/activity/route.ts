@@ -83,6 +83,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     cursorId,
     kind,
     person: query.person ?? null,
+    withItemHrefs: true,
   });
 
   return jsonResponse(page, { status: 200 });

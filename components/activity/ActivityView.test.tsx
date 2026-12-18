@@ -22,7 +22,7 @@ function item(n: number): ActivityItem {
     action: 'project.created',
     action_label: 'Created project',
     actor: { user_id: null, email: null },
-    item: { label: `Project ${n}`, entity_id: null },
+    item: { label: `Project ${n}`, entity_id: null, href: null },
     payload: {},
     created_at: '2026-11-27T12:00:00.000Z',
   };
@@ -341,5 +341,90 @@ describe('BK-3217 ActivityView narrows the feed to one teammate', () => {
     act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null } })));
 
     expect([...personControl().options].map(option => option.textContent)).toEqual(['Everyone']);
+  });
+});
+
+function entry(id: string, entityType: string, action: string, label: string, href: string | null, payload: Record<string, unknown> = {}): ActivityItem {
+  return {
+    id,
+    entity_type: entityType,
+    action,
+    action_label: action,
+    actor: { user_id: null, email: null },
+    item: { label, entity_id: 'aa000000-0000-4000-8000-000000000001', href },
+    payload,
+    created_at: '2026-12-18T10:00:00.000Z',
+  };
+}
+
+const itemLink = (id: string) => byTestId(`activity-item-link-${id}`) as HTMLAnchorElement | null;
+
+function renderEntries(items: ActivityItem[]) {
+  act(() => root.render(createElement(ActivityView, { initialPage: { items, next_cursor: null } })));
+}
+
+describe('BK-3218 ActivityView opens the item an entry is about', () => {
+  it('links the item name of each kind that has a page to its address', () => {
+    renderEntries([
+      entry('e-atc', 'atc', 'atc.created', 'Pay with a saved card', '/projects/checkout/atcs/a1'),
+      entry('e-test', 'test', 'test.renamed', 'Checkout works', '/projects/checkout/tests/t1'),
+      entry('e-run', 'run', 'run.finished', 'a run', '/projects/checkout/runs/r1'),
+      entry('e-bug', 'bug', 'bug.status_changed', 'a bug', '/projects/checkout/bugs/b1'),
+      entry('e-ms', 'milestone', 'milestone.archived', 'Release 2', '/projects/checkout/milestones/m1'),
+    ]);
+
+    expect(itemLink('e-atc')?.getAttribute('href')).toBe('/projects/checkout/atcs/a1');
+    expect(itemLink('e-atc')?.textContent).toBe('Pay with a saved card');
+    expect(itemLink('e-test')?.getAttribute('href')).toBe('/projects/checkout/tests/t1');
+    expect(itemLink('e-run')?.getAttribute('href')).toBe('/projects/checkout/runs/r1');
+    expect(itemLink('e-bug')?.getAttribute('href')).toBe('/projects/checkout/bugs/b1');
+    expect(itemLink('e-bug')?.textContent).toBe('a bug');
+    expect(itemLink('e-ms')?.getAttribute('href')).toBe('/projects/checkout/milestones/m1');
+  });
+
+  it('opens by keyboard because the name is a real anchor, in the same tab', () => {
+    renderEntries([entry('e-atc', 'atc', 'atc.created', 'Pay with a saved card', '/projects/checkout/atcs/a1')]);
+
+    const link = itemLink('e-atc')!;
+    expect(link.tagName).toBe('A');
+    expect(link.tabIndex).not.toBe(-1);
+    expect(link.getAttribute('target')).toBeNull();
+  });
+
+  it('keeps the name as plain text with a note when the item of a kind with a page is gone', () => {
+    renderEntries([entry('e-bug', 'bug', 'bug.status_changed', 'a bug', null)]);
+
+    expect(itemLink('e-bug')).toBeNull();
+    expect(byTestId('activity-row-e-bug')?.querySelector('a')).toBeNull();
+    expect(byTestId('activity-row-e-bug')?.textContent).toContain('a bug');
+    expect(byTestId('activity-item-unavailable-e-bug')?.textContent).toBe('(no longer available)');
+  });
+
+  it('shows plain text and no note for entries without a page of their own', () => {
+    renderEntries([
+      entry('e-mod', 'module', 'module.renamed', 'Payments', null),
+      entry('e-mem', 'workspace_member', 'member.role_changed', 'leo@example.com', null),
+      entry('e-exp', 'workspace', 'export.requested', 'a workspace', null),
+    ]);
+
+    for (const id of ['e-mod', 'e-mem', 'e-exp']) {
+      expect(itemLink(id)).toBeNull();
+      expect(byTestId(`activity-item-unavailable-${id}`)).toBeNull();
+      expect(byTestId(`activity-row-${id}`)?.querySelector('a')).toBeNull();
+    }
+  });
+
+  it('keeps the affected Tests of an ATC update as plain text', () => {
+    renderEntries([
+      entry('e-upd', 'atc', 'atc.updated', 'Pay with a saved card', '/projects/checkout/atcs/a1', {
+        affected_test_count: 1,
+        affected_tests: [{ title: 'Checkout works' }],
+      }),
+    ]);
+
+    const affected = byTestId('activity-affected-e-upd')!;
+    expect(affected.textContent).toBe('Checkout works');
+    expect(affected.querySelector('a')).toBeNull();
+    expect(byTestId('activity-row-e-upd')?.querySelectorAll('a').length).toBe(1);
   });
 });

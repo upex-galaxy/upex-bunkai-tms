@@ -253,7 +253,7 @@ describe('deriveItemLabel / buildActivityItem (payload projection table)', () =>
     });
     expect(item.action_label).toBe('created an ATC');
     expect(item.actor).toEqual({ user_id: USER_A, email: 'alice@example.com' });
-    expect(item.item).toEqual({ label: 'Login succeeds', entity_id: 'aa000000-0000-0000-0000-000000000000' });
+    expect(item.item).toEqual({ label: 'Login succeeds', entity_id: 'aa000000-0000-0000-0000-000000000000', href: null });
     expect(item.payload).toEqual({ title: 'Login succeeds' });
   });
 
@@ -465,7 +465,7 @@ describe('fetchActivityPage (API design steps 4-6)', () => {
     expect((resolveCalls[0].args as { p_user_ids: string[] }).p_user_ids).toEqual([USER_A, USER_B]);
     expect(page.items[0].actor.email).toBe('ana.owner@example.com');
     expect(page.items[0].action_label).toBe('removed a teammate');
-    expect(page.items[0].item).toEqual({ label: 'leo@example.com', entity_id: USER_B });
+    expect(page.items[0].item).toEqual({ label: 'leo@example.com', entity_id: USER_B, href: null });
     expect(page.items[0].payload).toEqual({ removed_user_id: USER_B, removed_role: 'member' });
   });
 
@@ -488,7 +488,7 @@ describe('fetchActivityPage (API design steps 4-6)', () => {
     expect(resolveCalls).toHaveLength(1);
     expect((resolveCalls[0].args as { p_user_ids: string[] }).p_user_ids).toEqual([USER_A, USER_B]);
     expect(page.items[0].action_label).toBe('changed a teammate\'s role');
-    expect(page.items[0].item).toEqual({ label: 'leo@example.com', entity_id: USER_B });
+    expect(page.items[0].item).toEqual({ label: 'leo@example.com', entity_id: USER_B, href: null });
     expect(page.items[0].payload).toEqual({ user_id: USER_B, previous_role: 'viewer', role: 'member' });
   });
 
@@ -510,7 +510,7 @@ describe('fetchActivityPage (API design steps 4-6)', () => {
     expect(calls.filter(c => c.fn === 'bunkai_resolve_activity_actors')).toHaveLength(0);
     expect(page.items[0].actor).toEqual({ user_id: null, email: null });
     expect(page.items[0].action_label).toBe('scheduled the subscription cancellation');
-    expect(page.items[0].item).toEqual({ label: 'ends 2027-01-04 14:04 UTC', entity_id: WS });
+    expect(page.items[0].item).toEqual({ label: 'ends 2027-01-04 14:04 UTC', entity_id: WS, href: null });
   });
 
   it('BK-3100: the billing allowlist reaches the RPC and each billing item label falls back safely', () => {
@@ -781,5 +781,99 @@ describe('BK-3217 narrowing the feed by person', () => {
 
   it('hands the parsed person to the page fetch in the route source', () => {
     expect(readFileSync(new URL('./route.ts', import.meta.url), 'utf8')).toMatch(/person:\s*query\.person \?\? null/);
+  });
+});
+
+describe('BK-3218 the address of the item an entry is about', () => {
+  const ATC_ID = 'aa000000-0000-4000-8000-000000000001';
+  const BUG_ID = 'aa000000-0000-4000-8000-000000000002';
+  const GONE_BUG_ID = 'aa000000-0000-4000-8000-000000000003';
+  const PROJECT = 'bb000000-0000-4000-8000-000000000001';
+  const MODULE_ID = 'cc000000-0000-4000-8000-000000000001';
+
+  function row(id: string, entityType: string, entityId: string | null, action: string, payload: Record<string, unknown>) {
+    return { id, entity_type: entityType, entity_id: entityId, action, actor_user_id: null, created_at: '2026-12-18T10:00:00+00:00', payload };
+  }
+
+  const ROWS = [
+    row(ROW_1, 'atc', ATC_ID, 'atc.created', { title: 'Pay with a saved card' }),
+    row(ROW_2, 'bug', BUG_ID, 'bug.status_changed', { to_status: 'closed' }),
+    row('66666666-6666-4666-8666-666666666666', 'bug', GONE_BUG_ID, 'bug.status_changed', { to_status: 'closed' }),
+    row('77777777-7777-4777-8777-777777777777', 'module', MODULE_ID, 'module.renamed', { name: 'Payments' }),
+  ];
+
+  function dbWithTables(calls: string[]): SupabaseClient<Database> {
+    const rpcDb = fakeRpcDb({ list: { data: { items: ROWS, next_cursor: null }, error: null } });
+    const tables: Record<string, unknown[]> = {
+      atcs: [{ id: ATC_ID, project_id: PROJECT }],
+      bugs: [{ id: BUG_ID, project_id: PROJECT }],
+      projects: [{ id: PROJECT, slug: 'checkout' }],
+    };
+    return {
+      rpc: (rpcDb as unknown as { rpc: unknown }).rpc,
+      from(table: string) {
+        calls.push(table);
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          in: () => chain,
+          then: (resolve: (value: unknown) => void) => resolve({ data: tables[table] ?? [], error: null }),
+        };
+        return chain;
+      },
+    } as unknown as SupabaseClient<Database>;
+  }
+
+  it('carries the page of each item, and none for a Module or a deleted Bug', async () => {
+    const tables: string[] = [];
+    const page = await fetchActivityPage(dbWithTables(tables), {
+      workspaceId: WS,
+      limit: 30,
+      cursorCreatedAt: null,
+      cursorId: null,
+      withItemHrefs: true,
+    });
+
+    expect(page.items.map(item => item.item.href)).toEqual([
+      `/projects/checkout/atcs/${ATC_ID}`,
+      `/projects/checkout/bugs/${BUG_ID}`,
+      null,
+      null,
+    ]);
+  });
+
+  it('resolves the whole page together: one read per item type and one for the Projects', async () => {
+    const tables: string[] = [];
+    await fetchActivityPage(dbWithTables(tables), {
+      workspaceId: WS,
+      limit: 30,
+      cursorCreatedAt: null,
+      cursorId: null,
+      withItemHrefs: true,
+    });
+
+    expect(tables.sort()).toEqual(['atcs', 'bugs', 'projects']);
+  });
+
+  it('leaves every address empty and reads no table when the caller does not ask for them', async () => {
+    const tables: string[] = [];
+    const page = await fetchActivityPage(dbWithTables(tables), {
+      workspaceId: WS,
+      limit: 30,
+      cursorCreatedAt: null,
+      cursorId: null,
+    });
+
+    expect(page.items.every(item => item.item.href === null)).toBe(true);
+    expect(tables).toEqual([]);
+  });
+
+  it('asks for the addresses from the route and from the Activity page', () => {
+    expect(readFileSync(new URL('./route.ts', import.meta.url), 'utf8')).toMatch(/withItemHrefs:\s*true/);
+    expect(readFileSync(new URL('../../../(app)/activity/page.tsx', import.meta.url), 'utf8')).toMatch(/withItemHrefs:\s*true/);
+  });
+
+  it('documents item.href in the OpenAPI schema', () => {
+    expect(readFileSync(new URL('./route.openapi.ts', import.meta.url), 'utf8')).toMatch(/href:\s*z\.string\(\)\.nullable\(\)/);
   });
 });
