@@ -258,6 +258,15 @@ describe('BK-3217 ActivityView narrows the feed to one teammate', () => {
     expect(pushed.at(-1)).toBe(`/activity?kind=runs&person=${ANA.user_id}`);
   });
 
+  it('keeps the person just chosen when the kind changes before the page catches up', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, members: ROSTER })));
+
+    await choosePerson(ANA.user_id);
+    await chooseKind('runs');
+
+    expect(pushed.at(-1)).toBe(`/activity?kind=runs&person=${ANA.user_id}`);
+  });
+
   it('removes only the person from the address when Everyone is chosen', async () => {
     act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, members: ROSTER, kind: 'bugs', person: ANA.user_id })));
 

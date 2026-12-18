@@ -170,14 +170,14 @@ export function ActivityView({ initialPage, initialError = null, kind = null, pe
   const chooseKind = (next: ActivityKind | null) => {
     setChosenKind(next);
     startNavigation(() => {
-      router.push(buildActivityHref({ kind: next, person }));
+      router.push(buildActivityHref({ kind: next, person: chosenPerson }));
     });
   };
 
   const choosePerson = (next: string | null) => {
     setChosenPerson(next);
     startNavigation(() => {
-      router.push(buildActivityHref({ kind, person: next }));
+      router.push(buildActivityHref({ kind: chosenKind, person: next }));
     });
   };
 

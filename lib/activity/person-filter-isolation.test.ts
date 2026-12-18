@@ -2,13 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 
-// BK-3217 — database check of migration 0161 (the person argument of
-// bunkai_list_activity) through REAL signed-in sessions of throwaway users: the
-// function is SECURITY INVOKER, so only a caller's own session proves what a
-// member, a former member and an outsider can read. It creates a workspace of
-// its own, four users and a handful of Activity rows, and deletes all of it
-// afterwards. Without the environment, or before 0161 is applied, it says why
-// and passes.
+// SECURITY INVOKER: only a caller's own session proves what a member, a former member and an outsider can read.
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
