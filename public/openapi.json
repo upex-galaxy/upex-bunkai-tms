@@ -560,9 +560,13 @@
           "entity_id": {
             "type": ["string", "null"],
             "format": "uuid"
+          },
+          "href": {
+            "type": ["string", "null"],
+            "description": "The page of the ATC, Test, Run, Bug or Milestone the entry is about, relative to the app; null when there is no page to open (a Module, Member, Workspace or Billing entry, or an item that no longer exists)."
           }
         },
-        "required": ["label", "entity_id"]
+        "required": ["label", "entity_id", "href"]
       },
       "ActivityPayloadModuleRenamed": {
         "type": "object",

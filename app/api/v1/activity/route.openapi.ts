@@ -23,6 +23,7 @@ const ActivityItemLabelSchema = z
   .object({
     label: z.string().describe('Payload-derived where a usable field exists (e.g. a title, a path); the generic "a <entity_type>" fallback otherwise.'),
     entity_id: z.string().uuid().nullable(),
+    href: z.string().nullable().describe('The page of the ATC, Test, Run, Bug or Milestone the entry is about, relative to the app; null when there is no page to open (a Module, Member, Workspace or Billing entry, or an item that no longer exists).'),
   })
   .openapi('ActivityItemLabel');
 

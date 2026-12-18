@@ -22,7 +22,7 @@ function item(n: number): ActivityItem {
     action: 'project.created',
     action_label: 'Created project',
     actor: { user_id: null, email: null },
-    item: { label: `Project ${n}`, entity_id: null },
+    item: { label: `Project ${n}`, entity_id: null, href: null },
     payload: {},
     created_at: '2026-11-27T12:00:00.000Z',
   };

@@ -5,6 +5,7 @@ import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ACTIVITY_ALLOWED_ACTIONS } from '@lib/activity/constants';
 import { encodeActivityCursor } from '@lib/activity/history-validation';
+import { activityItemKey, resolveActivityItemHrefs } from '@lib/activity/item-href';
 import { ACTIVITY_KIND_ACTIONS } from '@lib/activity/kinds';
 import { resolveActionLabel } from '@lib/activity/labels';
 import { formatActivityTime } from '@lib/activity/view';
@@ -152,7 +153,7 @@ export interface ActivityItemResponse {
   action: string
   action_label: string
   actor: { user_id: string | null, email: string | null }
-  item: { label: string, entity_id: string | null }
+  item: { label: string, entity_id: string | null, href: string | null }
   payload: Record<string, unknown>
   created_at: string
 }
@@ -261,6 +262,7 @@ export interface BuildActivityItemParams {
   // BK-572 — the removed teammate's email for `member.removed`, resolved in
   // the same batch; omitted / null for every other action.
   removedMemberEmail?: string | null
+  href?: string | null
 }
 
 // Maps one RPC row + its already-resolved actor/assignee email (or null —
@@ -269,7 +271,7 @@ export interface BuildActivityItemParams {
 // UNCHANGED from the RPC row — this function does not re-derive or re-filter
 // it; the allowlist projection is owned entirely by migration 0045's SQL
 // (single source of truth, not duplicated in TypeScript).
-export function buildActivityItem({ row, actorEmail, assigneeEmail, removedMemberEmail = null }: BuildActivityItemParams): ActivityItemResponse {
+export function buildActivityItem({ row, actorEmail, assigneeEmail, removedMemberEmail = null, href = null }: BuildActivityItemParams): ActivityItemResponse {
   const label = row.action === 'member.removed' || row.action === 'member.role_changed'
     ? (removedMemberEmail ?? UNRESOLVED_REMOVED_MEMBER_LABEL)
     : deriveItemLabel(row);
@@ -279,7 +281,7 @@ export function buildActivityItem({ row, actorEmail, assigneeEmail, removedMembe
     action: row.action,
     action_label: resolveActionLabel({ action: row.action, payload: row.payload, assigneeEmail }),
     actor: { user_id: row.actor_user_id, email: row.actor_user_id ? actorEmail : null },
-    item: { label, entity_id: row.entity_id },
+    item: { label, entity_id: row.entity_id, href },
     payload: row.payload,
     created_at: row.created_at,
   };
@@ -296,6 +298,7 @@ export interface FetchActivityPageParams {
   cursorId: string | null
   kind?: ActivityKind | null
   person?: string | null
+  withItemHrefs?: boolean
 }
 
 export interface ActivityPageResponse {
@@ -350,6 +353,13 @@ export async function fetchActivityPage(
     }
   }
 
+  const hrefs = params.withItemHrefs
+    ? await resolveActivityItemHrefs(db, {
+        workspaceId: params.workspaceId,
+        refs: rows.map(row => ({ entityType: row.entity_type, entityId: row.entity_id })),
+      })
+    : new Map<string, string>();
+
   const items = rows.map((row) => {
     const assigneeUserId = resolveAssigneeUserId(row);
     const removedUserId = resolveRemovedMemberUserId(row);
@@ -358,6 +368,7 @@ export async function fetchActivityPage(
       actorEmail: row.actor_user_id ? (emailById.get(row.actor_user_id) ?? null) : null,
       assigneeEmail: assigneeUserId ? (emailById.get(assigneeUserId) ?? null) : null,
       removedMemberEmail: removedUserId ? (emailById.get(removedUserId) ?? null) : null,
+      href: row.entity_id === null ? null : (hrefs.get(activityItemKey(row.entity_type, row.entity_id)) ?? null),
     });
   });
 
