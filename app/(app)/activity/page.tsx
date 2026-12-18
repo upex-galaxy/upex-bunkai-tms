@@ -1,8 +1,10 @@
 import type { ActivityPage } from '@components/activity/ActivityView';
+import type { ActivityMember } from '@lib/activity/person';
 import { fetchActivityPage } from '@app/api/v1/activity/response';
 import { ActivitySkeleton, ActivityView } from '@components/activity/ActivityView';
 import { ACTIVITY_PAGE_SIZE } from '@lib/activity/constants';
 import { resolveActivityKind } from '@lib/activity/kinds';
+import { resolveActivityPerson } from '@lib/activity/person';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { createClient } from '@lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@lib/workspaces/active';
@@ -16,7 +18,7 @@ import { Suspense } from 'react';
 // every later query (load older, retry) through the API route — mirrors
 // `runs/page.tsx` (BK-37) and `projects/[projectSlug]/runs/page.tsx` (BK-38).
 interface ActivityPageProps {
-  searchParams: Promise<{ kind?: string | string[] }>
+  searchParams: Promise<{ kind?: string | string[], person?: string | string[] }>
 }
 
 export default function ActivityPageRoute({ searchParams }: ActivityPageProps) {
@@ -34,6 +36,10 @@ export default function ActivityPageRoute({ searchParams }: ActivityPageProps) {
 }
 
 const EMPTY_PAGE: ActivityPage = { items: [], next_cursor: null };
+
+function viewKey(kind: string | null, person: string | null): string {
+  return `${kind ?? 'all'}:${person ?? 'everyone'}`;
+}
 
 // The first-page read, isolated in its own async component so it streams
 // inside the `<Suspense>` boundary above (the `RunHistorySection` / BK-37
@@ -56,9 +62,11 @@ const EMPTY_PAGE: ActivityPage = { items: [], next_cursor: null };
 // resolution below is NOT reused from `response.ts` — that part IS trivial
 // and stays independently derived, matching every other page in this app.
 async function ActivitySection({ searchParams }: ActivityPageProps) {
-  const { kind: rawKind } = await searchParams;
+  const { kind: rawKind, person: rawPerson } = await searchParams;
   let canSeeBilling = false;
   let kind = resolveActivityKind(rawKind, canSeeBilling);
+  let members: ActivityMember[] = [];
+  let person: string | null = null;
   try {
     const supabase = await createClient();
 
@@ -74,12 +82,16 @@ async function ActivitySection({ searchParams }: ActivityPageProps) {
     // failure — the honest answer is the same empty state a genuinely-quiet
     // workspace would show (AC3 3.1), not an error block.
     if (activeWorkspaceId === null) {
-      return <ActivityView key="all" initialPage={EMPTY_PAGE} />;
+      return <ActivityView key={viewKey(null, null)} initialPage={EMPTY_PAGE} />;
     }
 
     const { data: isOwner } = await supabase.rpc('bunkai_is_workspace_owner', { ws_id: activeWorkspaceId });
     canSeeBilling = isOwner === true;
     kind = resolveActivityKind(rawKind, canSeeBilling);
+
+    const { data: roster } = await supabase.rpc('bunkai_chat_roster', { p_workspace_id: activeWorkspaceId });
+    members = (roster ?? []).map(row => ({ user_id: row.user_id, email: row.email }));
+    person = resolveActivityPerson(rawPerson, members);
 
     const page = await fetchActivityPage(supabase, {
       workspaceId: activeWorkspaceId,
@@ -87,15 +99,27 @@ async function ActivitySection({ searchParams }: ActivityPageProps) {
       cursorCreatedAt: null,
       cursorId: null,
       kind,
+      person,
     });
 
-    return <ActivityView key={kind ?? 'all'} initialPage={page} kind={kind} canSeeBilling={canSeeBilling} />;
+    return (
+      <ActivityView
+        key={viewKey(kind, person)}
+        initialPage={page}
+        kind={kind}
+        person={person}
+        members={members}
+        canSeeBilling={canSeeBilling}
+      />
+    );
   }
   catch {
     return (
       <ActivityView
-        key={kind ?? 'all'}
+        key={viewKey(kind, person)}
         kind={kind}
+        person={person}
+        members={members}
         canSeeBilling={canSeeBilling}
         initialPage={EMPTY_PAGE}
         initialError="Could not load the activity feed."

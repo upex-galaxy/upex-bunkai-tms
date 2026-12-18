@@ -14,6 +14,11 @@ import { z } from 'zod';
 //   limit         1..50, default ACTIVITY_PAGE_SIZE (30); out of range is
 //                 rejected (422) — the RPC additionally clamps for direct
 //                 callers.
+//   person        optional member user id (any 8-4-4-4-12 hex id, case
+//                 insensitive, lower-cased here). A malformed, empty or
+//                 repeated value is rejected (422); a well-formed id that is
+//                 not a current member is answered by the RPC with an empty
+//                 page, never an error.
 //   cursor        optional opaque page token from a previous response's
 //                 `next_cursor`. Decoded + validated server-side; a
 //                 malformed cursor is a 400, never a silent full list.
@@ -37,6 +42,7 @@ export const ActivityQuerySchema = z.object({
     .default(ACTIVITY_PAGE_SIZE),
   cursor: z.string().min(1).optional(),
   kind: z.enum(ACTIVITY_KINDS).optional(),
+  person: z.guid().transform(value => value.toLowerCase()).optional(),
 });
 
 export type ActivityQuery = z.infer<typeof ActivityQuerySchema>;
@@ -59,6 +65,13 @@ export function parseActivityParams(params: URLSearchParams): ActivityQuery {
   }
   else if (kinds.length > 1) {
     raw.kind = kinds;
+  }
+  const people = params.getAll('person');
+  if (people.length === 1) {
+    raw.person = people[0]!;
+  }
+  else if (people.length > 1) {
+    raw.person = people;
   }
   return ActivityQuerySchema.parse(raw);
 }

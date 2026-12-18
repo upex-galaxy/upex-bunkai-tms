@@ -209,3 +209,137 @@ describe('BK-3101 ActivityView narrows the feed by kind', () => {
     expect(kindControl().value).toBe('tests');
   });
 });
+
+const ANA = { user_id: '3f2504e0-4f89-41d3-9a0c-0305e82c3301', email: 'ana@kata.test' };
+const LEO = { user_id: '6ba7b810-9dad-41d1-80b4-00c04fd430c8', email: 'leo@kata.test' };
+const ME = { user_id: '9b2f1c52-7a3e-4d8b-a1f0-5c6e7d8f9a0b', email: 'me@kata.test' };
+const ROSTER = [ME, LEO, ANA];
+
+const personControl = () => byTestId('activity-person-filter') as HTMLSelectElement;
+
+async function choosePerson(value: string) {
+  await act(async () => {
+    personControl().value = value;
+    personControl().dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+describe('BK-3217 ActivityView narrows the feed to one teammate', () => {
+  it('starts on Everyone and offers every member sorted A to Z by email', () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, members: ROSTER })));
+
+    expect(personControl().value).toBe('');
+    expect([...personControl().options].map(option => option.textContent)).toEqual([
+      'Everyone',
+      'ana@kata.test',
+      'leo@kata.test',
+      'me@kata.test',
+    ]);
+    expect(personControl().labels?.[0]?.textContent).toBe('Person');
+  });
+
+  it('writes the chosen person into the address and keeps the control on them', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, members: ROSTER })));
+
+    await choosePerson(LEO.user_id);
+
+    expect(pushed).toEqual([`/activity?person=${LEO.user_id}`]);
+    expect(personControl().value).toBe(LEO.user_id);
+  });
+
+  it('keeps the kind in the address when the person changes, and the person when the kind changes', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, members: ROSTER, kind: 'bugs' })));
+
+    await choosePerson(ANA.user_id);
+    expect(pushed.at(-1)).toBe(`/activity?kind=bugs&person=${ANA.user_id}`);
+
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, members: ROSTER, kind: 'bugs', person: ANA.user_id })));
+    await chooseKind('runs');
+    expect(pushed.at(-1)).toBe(`/activity?kind=runs&person=${ANA.user_id}`);
+  });
+
+  it('keeps the person just chosen when the kind changes before the page catches up', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, members: ROSTER })));
+
+    await choosePerson(ANA.user_id);
+    await chooseKind('runs');
+
+    expect(pushed.at(-1)).toBe(`/activity?kind=runs&person=${ANA.user_id}`);
+  });
+
+  it('removes only the person from the address when Everyone is chosen', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null }, members: ROSTER, kind: 'bugs', person: ANA.user_id })));
+
+    expect(personControl().value).toBe(ANA.user_id);
+    await choosePerson('');
+
+    expect(pushed).toEqual(['/activity?kind=bugs']);
+  });
+
+  it('keeps the person and the kind when loading older entries', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: 'cursor-1' }, members: ROSTER, kind: 'bugs', person: ANA.user_id })));
+    nextPage = { items: [item(2)], next_cursor: null };
+
+    await loadOlder();
+
+    const params = new URL(fetched[0], 'http://localhost').searchParams;
+    expect(params.get('person')).toBe(ANA.user_id);
+    expect(params.get('kind')).toBe('bugs');
+    expect(params.get('cursor')).toBe('cursor-1');
+  });
+
+  it('sends no person while everyone is shown', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: 'cursor-1' }, members: ROSTER })));
+    nextPage = { items: [item(2)], next_cursor: null };
+
+    await loadOlder();
+
+    expect(new URL(fetched[0], 'http://localhost').searchParams.has('person')).toBe(false);
+  });
+
+  it('says a person has nothing and offers the way back to everyone, keeping the kind', async () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [], next_cursor: null }, members: ROSTER, kind: 'milestones', person: LEO.user_id })));
+
+    expect(byTestId('activity-empty')?.textContent).toContain('No activity by this person yet');
+    expect(byTestId('activity-show-all')).toBeNull();
+    expect(personControl().value).toBe(LEO.user_id);
+
+    await act(async () => { byTestId('activity-show-everyone')!.click(); });
+
+    expect(pushed).toEqual(['/activity?kind=milestones']);
+  });
+
+  it('keeps the other empty copies when no person is chosen', () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [], next_cursor: null }, members: ROSTER, kind: 'milestones' })));
+
+    expect(byTestId('activity-empty')?.textContent).toContain('No activity of this kind yet');
+    expect(byTestId('activity-show-everyone')).toBeNull();
+  });
+
+  it('keeps the control on the person and retries within it when the load fails', async () => {
+    act(() => root.render(createElement(ActivityView, {
+      initialPage: { items: [], next_cursor: null },
+      initialError: 'Could not load the activity feed.',
+      members: ROSTER,
+      person: ANA.user_id,
+    })));
+
+    expect(byTestId('activity-error')).not.toBeNull();
+    expect(personControl().value).toBe(ANA.user_id);
+
+    nextPage = { items: [item(1)], next_cursor: null };
+    await act(async () => { byTestId('activity-retry')!.click(); });
+
+    const params = new URL(fetched[0], 'http://localhost').searchParams;
+    expect(params.get('person')).toBe(ANA.user_id);
+    expect(params.has('cursor')).toBe(false);
+    expect(document.querySelectorAll('[data-testid="activity-rows"] tr').length).toBe(1);
+    expect(personControl().value).toBe(ANA.user_id);
+  });
+
+  it('offers only Everyone when the roster could not be read', () => {
+    act(() => root.render(createElement(ActivityView, { initialPage: { items: [item(1)], next_cursor: null } })));
+
+    expect([...personControl().options].map(option => option.textContent)).toEqual(['Everyone']);
+  });
+});
