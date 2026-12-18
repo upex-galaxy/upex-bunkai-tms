@@ -1290,16 +1290,21 @@ export interface ListActivityArgs {
   cursorCreatedAt?: string | null
   cursorId?: string | null
   actions: readonly string[]
+  person?: string | null
 }
 
 export async function listActivity(supabase: Client, args: ListActivityArgs) {
-  return supabase.rpc('bunkai_list_activity', {
+  const feed = {
     p_workspace_id: args.workspaceId,
     p_limit: args.limit ?? undefined,
     p_cursor_created_at: args.cursorCreatedAt ?? undefined,
     p_cursor_id: args.cursorId ?? undefined,
     p_actions: [...args.actions],
-  });
+  };
+  if (args.person) {
+    return supabase.rpc('bunkai_list_activity', { ...feed, p_person: args.person });
+  }
+  return supabase.rpc('bunkai_list_activity', feed);
 }
 
 // BK-264 — assign / reassign / unassign a bug via the SECURITY DEFINER RPC

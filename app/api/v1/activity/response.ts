@@ -295,6 +295,7 @@ export interface FetchActivityPageParams {
   cursorCreatedAt: string | null
   cursorId: string | null
   kind?: ActivityKind | null
+  person?: string | null
 }
 
 export interface ActivityPageResponse {
@@ -321,6 +322,7 @@ export async function fetchActivityPage(
     cursorCreatedAt: params.cursorCreatedAt,
     cursorId: params.cursorId,
     actions: params.kind ? ACTIVITY_KIND_ACTIONS[params.kind] : ACTIVITY_ALLOWED_ACTIONS,
+    person: params.person ?? null,
   });
   if (error) {
     mapActivityRpcError(error);

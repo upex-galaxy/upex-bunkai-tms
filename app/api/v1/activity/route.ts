@@ -21,6 +21,11 @@ import { fetchActivityPage, resolveActivityWorkspaceId, resolveCallerActivityKin
 //                         known open gap this route inherits, not something
 //                         it re-solves).
 //   ?limit=<1..50>        optional, default 30 (out of range → 422).
+//   ?person=<user id>     optional: only entries performed by that current
+//                         member. Malformed, empty or repeated → 422. An id
+//                         that is not a current member of the workspace →
+//                         200 with no items, indistinguishable from a member
+//                         with nothing to show.
 //   ?cursor=<opaque>      optional page token from a previous `next_cursor`;
 //                         malformed → 400, never a silent first page.
 //
@@ -77,6 +82,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     cursorCreatedAt,
     cursorId,
     kind,
+    person: query.person ?? null,
   });
 
   return jsonResponse(page, { status: 200 });
