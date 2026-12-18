@@ -457,3 +457,9 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - `orca bot item comment` is refused from a non-bot session; send a status to `bot:Aurora`. An Aurora handoff arrives in the run mailbox of the last Run and is answered with `orchestration reply`.
 - Jira results can live only as attachments (ATR description empty): read them through REST under the varlock loader before holding a sign-off.
 - Back in the App Router restores stale server props. A client list that ignores later props records every server render id and re-reads when mounted with a seen one (BK-3354).
+
+## 2026-12-17
+
+- **Relaunching the watcher before closing the inbox file re-fires the same INBOX event.** The watcher reads `inbox/` at start, so a file still pending when it starts makes it exit 0 at once with that same file. Seen three times on this date (BK-3206 and BK-3351). Handle the file, move it to `done/` with `bridge.sh done`, and only then relaunch, or expect one wasted wake-up that you recognize by the file name already being in `done/`.
+- **A defect on a saved-ATC save path: check the server-action failure case.** A thrown request inside `startTransition` with try/finally and no catch reaches the project error boundary and drops the draft (BK-3374, PR #563). The create screen already caught it; the edit screen did not.
+- **A QA claim that code cannot explain is not a fix yet.** BK-3376 (three pending POSTs on repeated Ctrl+S) contradicts a sound guard and a unit test; ask QA for the request list with the Next-Action ids and run a live repro before changing code.
