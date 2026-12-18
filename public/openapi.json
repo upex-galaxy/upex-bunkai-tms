@@ -11332,6 +11332,17 @@
               ]
             },
             "description": "Narrow the feed to one kind of item, lower case, one value. Omit it for the full feed. An unknown, mixed-case or repeated value is a 422. `billing` is Owner only: asked by anyone else it is ignored and the full feed is returned. The narrowing applies to every page, so pass the same `kind` with each `cursor`."
+          },
+          {
+            "name": "person",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "description": "Narrow the feed to the entries performed by one current member of the workspace, given as the member's user id (any case). Omit it for every member. It combines with `kind`. A malformed, empty or repeated value is a 422. A well-formed id that is not a current member of the workspace (a former member, a member of another workspace, an unknown id) returns 200 with no items, the same answer as a member with nothing to show. Entries with no performer (billing events sent by the payment provider, runs closed automatically for inactivity) never match a person. The narrowing applies to every page, so pass the same `person` with each `cursor`."
           }
         ],
         "responses": {
@@ -11376,7 +11387,7 @@
             }
           },
           "422": {
-            "description": "Validation failed — `workspace_id` missing for a Bearer/PAT caller, `limit` outside 1..50, or a `kind` that is unknown, mixed-case or repeated (`validation_failed`).",
+            "description": "Validation failed — `workspace_id` missing for a Bearer/PAT caller, `limit` outside 1..50, a `kind` that is unknown, mixed-case or repeated, or a `person` that is malformed, empty or repeated (`validation_failed`).",
             "content": {
               "application/json": {
                 "schema": {
