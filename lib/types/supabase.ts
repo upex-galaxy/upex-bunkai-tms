@@ -3051,16 +3051,28 @@ export interface Database {
         Args: { p_workspace_id: string }
         Returns: undefined
       }
-      bunkai_list_activity: {
-        Args: {
-          p_actions?: string[]
-          p_cursor_created_at?: string
-          p_cursor_id?: string
-          p_limit?: number
-          p_workspace_id: string
+      bunkai_list_activity:
+        | {
+          Args: {
+            p_actions?: string[]
+            p_cursor_created_at?: string
+            p_cursor_id?: string
+            p_limit?: number
+            p_workspace_id: string
+          }
+          Returns: Json
         }
-        Returns: Json
-      }
+        | {
+          Args: {
+            p_actions?: string[]
+            p_cursor_created_at?: string
+            p_cursor_id?: string
+            p_limit?: number
+            p_person: string
+            p_workspace_id: string
+          }
+          Returns: Json
+        }
       bunkai_list_bugs: {
         Args: {
           p_cursor_created_at?: string
