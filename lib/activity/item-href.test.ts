@@ -1,10 +1,10 @@
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'bun:test';
+import { isLinkableActivityEntity } from './constants';
 import {
   activityItemKey,
   buildActivityItemHref,
-  isLinkableActivityEntity,
   resolveActivityItemHrefs,
 } from './item-href';
 
