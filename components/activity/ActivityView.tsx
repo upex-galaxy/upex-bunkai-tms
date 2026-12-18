@@ -2,11 +2,13 @@
 
 import type { ActivityItemResponse, ActivityPageResponse } from '@app/api/v1/activity/response';
 import type { ActivityKind } from '@lib/activity/kinds';
+import type { ActivityMember } from '@lib/activity/person';
 import { Button } from '@components/ui/button';
 import { Card } from '@components/ui/card';
 import { Select } from '@components/ui/select';
 import { ACTIVITY_PAGE_SIZE } from '@lib/activity/constants';
 import { ACTIVITY_KIND_LABELS, ALL_ACTIVITY_LABEL, isActivityKind, visibleActivityKinds } from '@lib/activity/kinds';
+import { buildActivityHref, EVERYONE_ACTIVITY_LABEL, sortActivityMembers } from '@lib/activity/person';
 import { extractRunVerdict, formatActivityTime, formatAffectedTests, resolveActivityViewState, resolveActorLabel } from '@lib/activity/view';
 import { formatModuleRestored } from '@lib/modules/restore-copy';
 import { Activity as ActivityIcon, ArrowDown, RefreshCw } from 'lucide-react';
@@ -35,6 +37,8 @@ interface ActivityViewProps {
   // error block with a Retry that re-queries through the API route.
   initialError?: string | null
   kind?: ActivityKind | null
+  person?: string | null
+  members?: readonly ActivityMember[]
   canSeeBilling?: boolean
 }
 
@@ -46,12 +50,13 @@ const FALLBACK_ERROR_MESSAGE = 'Could not load the activity feed.';
 
 async function fetchActivity(
   cursor: string | null,
-  kind: ActivityKind | null,
+  filters: { kind: ActivityKind | null, person: string | null },
   signal: AbortSignal,
 ): Promise<{ ok: true, page: ActivityPage } | { ok: false, message: string }> {
   const params = new URLSearchParams({ limit: String(ACTIVITY_PAGE_SIZE) });
   if (cursor !== null) { params.set('cursor', cursor); }
-  if (kind !== null) { params.set('kind', kind); }
+  if (filters.kind !== null) { params.set('kind', filters.kind); }
+  if (filters.person !== null) { params.set('person', filters.person); }
 
   const response = await fetch(`/api/v1/activity?${params}`, { signal });
   if (!response.ok) {
@@ -62,10 +67,12 @@ async function fetchActivity(
   return { ok: true, page: (await response.json()) as ActivityPage };
 }
 
-export function ActivityView({ initialPage, initialError = null, kind = null, canSeeBilling = false }: ActivityViewProps) {
+export function ActivityView({ initialPage, initialError = null, kind = null, person = null, members = [], canSeeBilling = false }: ActivityViewProps) {
   const router = useRouter();
   const [navigating, startNavigation] = useTransition();
   const [chosenKind, setChosenKind] = useState<ActivityKind | null>(kind);
+  const [chosenPerson, setChosenPerson] = useState<string | null>(person);
+  const sortedMembers = sortActivityMembers(members);
   const [items, setItems] = useState<ActivityItem[]>(initialPage.items);
   const [cursor, setCursor] = useState<string | null>(initialPage.next_cursor);
   // First-page error (whole-view block) vs. append error (inline, load-older
@@ -105,7 +112,7 @@ export function ActivityView({ initialPage, initialError = null, kind = null, ca
     setRetrying(true);
     setError(null);
     try {
-      const result = await fetchActivity(null, kind, signal);
+      const result = await fetchActivity(null, { kind, person }, signal);
       if (signal.aborted) { return; }
       if (!result.ok) {
         setError(result.message);
@@ -134,7 +141,7 @@ export function ActivityView({ initialPage, initialError = null, kind = null, ca
     setLoadingOlder(true);
     setAppendError(null);
     try {
-      const result = await fetchActivity(cursor, kind, signal);
+      const result = await fetchActivity(cursor, { kind, person }, signal);
       if (signal.aborted) { return; }
       if (!result.ok) {
         // Inline, NOT the whole-view error: the rows already on screen stay.
@@ -163,7 +170,14 @@ export function ActivityView({ initialPage, initialError = null, kind = null, ca
   const chooseKind = (next: ActivityKind | null) => {
     setChosenKind(next);
     startNavigation(() => {
-      router.push(next === null ? '/activity' : `/activity?kind=${next}`);
+      router.push(buildActivityHref({ kind: next, person }));
+    });
+  };
+
+  const choosePerson = (next: string | null) => {
+    setChosenPerson(next);
+    startNavigation(() => {
+      router.push(buildActivityHref({ kind, person: next }));
     });
   };
 
@@ -197,6 +211,22 @@ export function ActivityView({ initialPage, initialError = null, kind = null, ca
                 <option key={option} value={option}>{ACTIVITY_KIND_LABELS[option]}</option>
               ))}
             </Select>
+            <label htmlFor="activity-person-filter" className="ml-2 text-2xs font-medium uppercase tracking-[0.06em] text-fg-3">
+              Person
+            </label>
+            <Select
+              id="activity-person-filter"
+              data-testid="activity-person-filter"
+              size="sm"
+              value={chosenPerson ?? ''}
+              onChange={e => choosePerson(e.target.value === '' ? null : e.target.value)}
+              className="min-w-[200px]"
+            >
+              <option value="">{EVERYONE_ACTIVITY_LABEL}</option>
+              {sortedMembers.map(member => (
+                <option key={member.user_id} value={member.user_id}>{member.email}</option>
+              ))}
+            </Select>
           </div>
           <Card className="overflow-hidden" aria-busy={navigating}>
             {state === 'error' && (
@@ -221,29 +251,41 @@ export function ActivityView({ initialPage, initialError = null, kind = null, ca
                 className="flex flex-col items-center gap-2 px-4 py-8 text-center"
               >
                 <ActivityIcon size={18} className="text-fg-3" />
-                {kind === null
-                  ? (
-                      <>
-                        <span className="text-md font-semibold text-fg-1">No activity yet</span>
-                        <span className="max-w-[46ch] text-sm text-fg-3">
-                          Nothing has happened in this workspace yet. Actions like creating a Test or
-                          finishing a run will show up here.
-                        </span>
-                      </>
-                    )
-                  : (
-                      <>
-                        <span className="text-md font-semibold text-fg-1">No activity of this kind yet</span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          data-testid="activity-show-all"
-                          onClick={() => chooseKind(null)}
-                        >
-                          Show all activity
-                        </Button>
-                      </>
-                    )}
+                {person !== null && (
+                  <>
+                    <span className="text-md font-semibold text-fg-1">No activity by this person yet</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      data-testid="activity-show-everyone"
+                      onClick={() => choosePerson(null)}
+                    >
+                      Show everyone
+                    </Button>
+                  </>
+                )}
+                {person === null && kind === null && (
+                  <>
+                    <span className="text-md font-semibold text-fg-1">No activity yet</span>
+                    <span className="max-w-[46ch] text-sm text-fg-3">
+                      Nothing has happened in this workspace yet. Actions like creating a Test or
+                      finishing a run will show up here.
+                    </span>
+                  </>
+                )}
+                {person === null && kind !== null && (
+                  <>
+                    <span className="text-md font-semibold text-fg-1">No activity of this kind yet</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      data-testid="activity-show-all"
+                      onClick={() => chooseKind(null)}
+                    >
+                      Show all activity
+                    </Button>
+                  </>
+                )}
               </div>
             )}
 
