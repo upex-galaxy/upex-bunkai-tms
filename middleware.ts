@@ -7,7 +7,7 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 // Exported (not just module-private) so middleware.test.ts can assert the
 // gate directly, without spinning up a NextRequest/NextResponse round-trip.
-export const PROTECTED_PREFIXES = ['/home', '/projects', '/onboarding', '/settings', '/activity', '/atcs', '/workspaces'];
+export const PROTECTED_PREFIXES = ['/home', '/projects', '/onboarding', '/settings', '/activity', '/atcs', '/workspaces', '/runs', '/bugs'];
 const PUBLIC_PREFIXES = ['/login', '/auth', '/api/auth'];
 // Public pages that sit under a protected prefix. The workspace-restore
 // landing (`app/workspaces/[id]/restore`, BK-512) is reached from the
