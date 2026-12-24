@@ -14,6 +14,7 @@ import { RunModeBadge } from '@components/runs/RunModeBadge';
 import { RunSubmissionProvenance } from '@components/runs/RunSubmissionProvenance';
 import { StepEvidence } from '@components/runs/StepEvidence';
 import { Button, buttonVariants } from '@components/ui/button';
+import { Textarea } from '@components/ui/textarea';
 import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { compareHref, shouldShowCompareControl } from '@lib/runs/compare-view';
 import { UPLOAD_FAILED } from '@lib/runs/evidence-upload';
@@ -1248,7 +1249,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                                 >
                                   Note (optional)
                                 </label>
-                                <textarea
+                                <Textarea
                                   id={`mark-note-${s.id}`}
                                   data-testid={`runner-step-mark-note-input-${atc.position}-${s.position}`}
                                   value={markNote}
@@ -1260,7 +1261,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                                   rows={2}
                                   disabled={markSubmitting}
                                   placeholder="What did you observe?"
-                                  className="w-full resize-none rounded-2 border border-stroke-2 bg-surface-2 px-2 py-1.5 text-xs text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
+                                  className="resize-none text-xs"
                                 />
                               </div>
                               <div>
@@ -1405,7 +1406,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
             <label htmlFor="runner-abort-reason-input" className="mb-1.5 block text-xs text-fg-2">
               Reason
             </label>
-            <textarea
+            <Textarea
               id="runner-abort-reason-input"
               data-testid="runner-abort-reason-input"
               value={reason}
@@ -1417,7 +1418,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
               rows={3}
               disabled={submitting}
               placeholder="Why are you aborting this run?"
-              className="w-full resize-none rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
+              className="resize-none"
             />
 
             <div className="mt-1.5 flex items-center justify-between">
