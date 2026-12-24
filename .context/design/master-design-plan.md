@@ -101,7 +101,9 @@ Mockup `styles.css` defines ~13 atom classes. `.dot`, `.kbd`, `.layer-chip`, `.s
 
 > Decided (BK-1558, §5 D55): atoms are React components in `components/ui/` mapped 1:1 to the mockup specs, not literal `.btn`-style classes. The *visual output* must match the mockup atoms.
 
-> Adoption (BK-2255): the atoms exist, but screens built before them still hand-roll look-alikes with their own values (the hand-styled `<textarea>` fields, the segmented view switchers, the progress tracks in `Meter`, `ActiveRuns` and `ProjectCoverageView`, the caret in `WorkspaceBugsView`). Moving those call sites onto the atoms is a per-screen fidelity pass, not part of the atom port. `components/ui/atoms.test.ts` pins every ported rule to `styles.css`, so a change to one of them fails the test.
+> Adoption (BK-2255): the atoms exist, but screens built before them still hand-roll look-alikes with their own values (the segmented view switchers, the progress tracks in `Meter`, `ActiveRuns` and `ProjectCoverageView`, the caret in `WorkspaceBugsView`). Moving those call sites onto the atoms is a per-screen fidelity pass, not part of the atom port. `components/ui/atoms.test.ts` pins every ported rule to `styles.css`, so a change to one of them fails the test.
+
+> Adoption (BK-3438): every form and dialog text area renders through `Textarea`, overriding only `resize-none`, `font-mono` or the runner note's `text-xs`; `MentionTextarea` and `markdown-editor` keep their own `<textarea>`, and `components/ui/atoms.test.ts` pins that list.
 
 ---
 
