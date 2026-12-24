@@ -88,7 +88,7 @@ Mockup `styles.css` defines ~13 atom classes. `.dot`, `.kbd`, `.layer-chip`, `.s
 | `.status-chip` | 18px h, 1px colored border, 10.5px sans | same, plus the `.chip` base tone for a chip with no status (BK-2252) | ✅ |
 | `.layer-chip` | 18px h, sans, 1px colored border | same, plus the `.chip` base tone (BK-2252); `data-layer` stays lowercase to match component output | ✅ |
 | `.btn` | default 12px / 26px, `sm` 11.5px / ~22px, `lg` 13px / 33px, variants default / primary / ghost / danger | ✅ mapped onto `components/ui/button.tsx` in px (BK-1558); `sm` is 24px, not ~22px (D55) | ✅ |
-| `.input` | 12.5px, `7px 9px` padding (~33px), bg-2, stroke-2, accent focus | `components/ui/input.tsx`: same tokens at 26px (`h-8` under the 13px root), 12px | ⚠️ height ratified at 26px (D55) |
+| `.input` | 12.5px, `7px 9px` padding (~33px), bg-2, stroke-2, accent focus | `components/ui/input.tsx`: same tokens and 12.5px text as `Textarea` (BK-3439), at 26px (`h-8` under the 13px root) | ⚠️ height ratified at 26px (D55) |
 | `.select` | as `.input` plus chevron | `components/ui/select.tsx`, a native `<select>` on the same tokens with the `.select-chevron` utility; every app select uses it (BK-1558) | ✅ |
 | `.textarea` | `.input` tokens (12.5px, `7px 9px`, bg-2, stroke-2, r-2, accent focus on bg-3) plus `resize: vertical`, `min-height: 60px` | `components/ui/textarea.tsx` (`Textarea`) on the same tokens, computed styles identical to the mockup; renders `display: block` instead of the mockup's default `inline-block` so it leaves no baseline gap under the field (BK-2255) | ✅ |
 | `.seg` | inline-flex, bg-2, 1px stroke-2, r-2, 2px padding/gap; buttons 11.5px/500, `5px 9px`, 3px radius, `aria-pressed="true"` bg-4 + fg-0 + inset highlight | same, global class in `app/globals.css` (BK-2255) | ✅ |
@@ -103,7 +103,9 @@ Mockup `styles.css` defines ~13 atom classes. `.dot`, `.kbd`, `.layer-chip`, `.s
 
 > Adoption (BK-2255): the atoms exist, but screens built before them still hand-roll look-alikes with their own values (the segmented view switchers, the progress tracks in `Meter`, `ActiveRuns` and `ProjectCoverageView`, the caret in `WorkspaceBugsView`). Moving those call sites onto the atoms is a per-screen fidelity pass, not part of the atom port. `components/ui/atoms.test.ts` pins every ported rule to `styles.css`, so a change to one of them fails the test.
 
-> Adoption (BK-3438): every form and dialog text area renders through `Textarea`, overriding only `resize-none`, `font-mono` or the runner note's `text-xs`; `MentionTextarea` and `markdown-editor` keep their own `<textarea>`, and `components/ui/atoms.test.ts` pins that list.
+> Adoption (BK-3438): every form and dialog text area renders through `Textarea`, overriding only `resize-none` or `font-mono`; `MentionTextarea` and `markdown-editor` keep their own `<textarea>`, and `components/ui/atoms.test.ts` pins that list.
+
+> Adoption (BK-3439): the bug form title and read-only module, the bug correction title and the runner evidence link render through `Input`, and `components/ui/atoms.test.ts` pins those three files.
 
 ---
 

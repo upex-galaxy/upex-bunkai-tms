@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it, mock } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { Input } from './input';
 import { Textarea } from './textarea';
 
 const router = { push: () => {} };
@@ -80,6 +81,49 @@ describe('mockup atoms ported to app/globals.css', () => {
   });
 });
 
+describe('input atom', () => {
+  const classesOf = (className?: string) => {
+    const html = renderToStaticMarkup(createElement(Input, { className }));
+    return /class="([^"]*)"/.exec(html)?.[1].split(/\s+/) ?? [];
+  };
+  const classes = classesOf();
+
+  it('takes the mockup .input tokens at the ratified 26px height', () => {
+    expect(classes).toEqual(expect.arrayContaining([
+      'h-8',
+      'text-[12.5px]',
+      'leading-[1.4]',
+      'px-[9px]',
+      'bg-surface-2',
+      'border',
+      'border-stroke-2',
+      'rounded-2',
+      'text-fg-0',
+      'placeholder:text-fg-4',
+    ]));
+  });
+
+  it('shares its type, color and surface tokens with the textarea atom', () => {
+    const html = renderToStaticMarkup(createElement(Textarea));
+    const textarea = /class="([^"]*)"/.exec(html)?.[1].split(/\s+/) ?? [];
+    const shared = ['text-[12.5px]', 'leading-[1.4]', 'px-[9px]', 'text-fg-0', 'bg-surface-2', 'border-stroke-2', 'rounded-2'];
+    expect(classes).toEqual(expect.arrayContaining(shared));
+    expect(textarea).toEqual(expect.arrayContaining(shared));
+  });
+
+  it('keeps the custom tokens and swaps only the overridden classes', () => {
+    const merged = classesOf('text-fg-3 disabled:opacity-100');
+    const kept = classes.filter(name => !['text-fg-0', 'disabled:opacity-50'].includes(name));
+    expect(merged).toEqual([...kept, 'text-fg-3', 'disabled:opacity-100']);
+  });
+
+  it('lets an error border replace the resting and hover borders', () => {
+    const merged = classesOf('border-signal-fail hover:border-signal-fail');
+    const kept = classes.filter(name => !['border-stroke-2', 'hover:border-stroke-3'].includes(name));
+    expect(merged).toEqual([...kept, 'border-signal-fail', 'hover:border-signal-fail']);
+  });
+});
+
 describe('textarea atom', () => {
   const html = renderToStaticMarkup(createElement(Textarea, { placeholder: 'Notes' }));
   const classes = /class="([^"]*)"/.exec(html)?.[1].split(/\s+/) ?? [];
@@ -141,6 +185,22 @@ describe('textarea adoption', () => {
     );
     expect(owners.sort()).toEqual(RAW_TEXTAREA_OWNERS);
   });
+});
+
+describe('input adoption', () => {
+  const ADOPTERS = [
+    'components/bugs/BugCorrectionDialog.tsx',
+    'components/bugs/BugFormDialog.tsx',
+    'components/runs/RunnerView.tsx',
+  ];
+
+  for (const file of ADOPTERS) {
+    it(`renders the text fields of ${file} through Input`, () => {
+      const source = readFileSync(join(ROOT, file), 'utf8');
+      expect(source).toMatch(/<Input\b/);
+      expect(source).not.toMatch(/<input\b/);
+    });
+  }
 });
 
 describe('.seg adoption', () => {

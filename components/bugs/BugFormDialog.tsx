@@ -5,6 +5,7 @@ import type { DraftEvidence } from '@lib/bugs/evidence-draft';
 import { revalidateAfterBugFiled } from '@app/(app)/bugs/actions';
 import { BugEvidenceField, discardDraftUpload } from '@components/bugs/BugEvidenceField';
 import { Button } from '@components/ui/button';
+import { Input } from '@components/ui/input';
 import { Select } from '@components/ui/select';
 import { Textarea } from '@components/ui/textarea';
 import {
@@ -253,7 +254,7 @@ export function BugFormDialog({
         <label htmlFor="bug-title-input" className="mb-1.5 block text-xs text-fg-2">
           Title
         </label>
-        <input
+        <Input
           id="bug-title-input"
           data-testid="bug-title-input"
           type="text"
@@ -263,7 +264,6 @@ export function BugFormDialog({
             if (error) { setError(null); }
           }}
           disabled={submitting}
-          className="w-full rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
         />
 
         <span className="mb-1.5 mt-3 block text-xs text-fg-2">Severity</span>
@@ -299,14 +299,14 @@ export function BugFormDialog({
               // Decision 7), never client-supplied. Shown for the filer's own
               // confidence only; the value is display-only and is never part
               // of the request body.
-              <input
+              <Input
                 id="bug-module-input"
                 data-testid="bug-module-input"
                 type="text"
                 value={context.moduleLabel}
                 readOnly
                 disabled
-                className="w-full rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-3"
+                className="text-fg-3 disabled:opacity-100"
               />
             )
           : (
