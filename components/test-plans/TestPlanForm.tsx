@@ -2,6 +2,7 @@
 
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
+import { Textarea } from '@components/ui/textarea';
 import {
   normalizeTestPlanText,
   TEST_PLAN_DESCRIPTION_MAX,
@@ -214,7 +215,7 @@ export function TestPlanForm({
             {TEST_PLAN_DESCRIPTION_MAX}
           </span>
         </span>
-        <textarea
+        <Textarea
           data-testid={`${testIdPrefix}-description`}
           value={description}
           onChange={(e) => {
@@ -223,7 +224,6 @@ export function TestPlanForm({
           }}
           placeholder="What this plan covers and when it should run"
           rows={3}
-          className="w-full rounded-2 border border-stroke-2 bg-surface-1 px-3 py-2 text-sm text-fg-0 outline-none transition-colors duration-token ease-token placeholder:text-fg-4 focus-visible:border-accent"
         />
         {descriptionTooLong && (
           <span className="mt-1 block text-xs text-signal-fail" data-testid={`${testIdPrefix}-description-hint`}>
