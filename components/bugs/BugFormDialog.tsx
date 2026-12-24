@@ -6,6 +6,7 @@ import { revalidateAfterBugFiled } from '@app/(app)/bugs/actions';
 import { BugEvidenceField, discardDraftUpload } from '@components/bugs/BugEvidenceField';
 import { Button } from '@components/ui/button';
 import { Select } from '@components/ui/select';
+import { Textarea } from '@components/ui/textarea';
 import {
   BUG_SEVERITY_LABEL,
   BUG_SEVERITY_VALUES,
@@ -332,7 +333,7 @@ export function BugFormDialog({
         <label htmlFor="bug-description-input" className="mb-1.5 mt-3 block text-xs text-fg-2">
           Description (optional)
         </label>
-        <textarea
+        <Textarea
           id="bug-description-input"
           data-testid="bug-description-input"
           value={description}
@@ -340,20 +341,20 @@ export function BugFormDialog({
           rows={2}
           disabled={submitting}
           placeholder="What went wrong?"
-          className="w-full resize-none rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
+          className="resize-none"
         />
 
         <label htmlFor="bug-steps-input" className="mb-1.5 mt-3 block text-xs text-fg-2">
           Steps to reproduce
         </label>
-        <textarea
+        <Textarea
           id="bug-steps-input"
           data-testid="bug-steps-input"
           value={stepsToReproduce}
           onChange={e => setStepsToReproduce(e.target.value)}
           rows={3}
           disabled={submitting}
-          className="w-full resize-none rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
+          className="resize-none"
         />
 
         <BugEvidenceField

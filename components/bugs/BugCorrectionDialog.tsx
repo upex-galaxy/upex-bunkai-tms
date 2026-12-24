@@ -2,6 +2,7 @@
 
 import type { CorrectableBug, CorrectionDraft } from '@lib/bugs/correction-view';
 import { Button } from '@components/ui/button';
+import { Textarea } from '@components/ui/textarea';
 import { BUG_SEVERITY_LABEL, BUG_SEVERITY_VALUES } from '@lib/bugs/constants';
 import {
   buildCorrectionBody,
@@ -218,7 +219,7 @@ function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) 
         <label htmlFor="bug-correction-description" className="mb-1.5 mt-3 block text-xs text-fg-2">
           Description (optional)
         </label>
-        <textarea
+        <Textarea
           id="bug-correction-description"
           data-testid="bug-correction-description"
           value={draft.description}
@@ -226,20 +227,19 @@ function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) 
           rows={3}
           disabled={submitting}
           placeholder="What went wrong?"
-          className={`${FIELD_CLASS} resize-y`}
         />
 
         <label htmlFor="bug-correction-steps" className="mb-1.5 mt-3 block text-xs text-fg-2">
           Steps to reproduce
         </label>
-        <textarea
+        <Textarea
           id="bug-correction-steps"
           data-testid="bug-correction-steps"
           value={draft.stepsToReproduce}
           onChange={e => update({ stepsToReproduce: e.target.value })}
           rows={5}
           disabled={submitting}
-          className={`${FIELD_CLASS} resize-y font-mono`}
+          className="font-mono"
         />
         <p className="m-0 mt-1.5 text-xs text-fg-3">One step per line. Evidence, status and assignee are not changed here.</p>
 

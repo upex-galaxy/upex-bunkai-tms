@@ -2,6 +2,7 @@
 
 import type { PlanVerdict } from '@lib/test-plans/close-validation';
 import { Button } from '@components/ui/button';
+import { Textarea } from '@components/ui/textarea';
 import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { normalizePlanSummary, PLAN_SUMMARY_MAX, PLAN_VERDICTS, planSummaryLength } from '@lib/test-plans/close-validation';
 import { notRunWarning, verdictChipToken, verdictLabel } from '@lib/test-plans/close-view';
@@ -197,7 +198,7 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
               {PLAN_SUMMARY_MAX}
             </span>
           </span>
-          <textarea
+          <Textarea
             data-testid="close-plan-summary"
             value={summary}
             onChange={(e) => {
@@ -207,7 +208,6 @@ export function CloseTestPlanDialog({ open, onClose, planId, planName, notRunCou
             disabled={submitting}
             rows={5}
             placeholder="What the cycle found, known gaps, who accepted them"
-            className="w-full rounded-2 border border-stroke-2 bg-surface-1 px-3 py-2 text-sm text-fg-0 outline-none transition-colors duration-token ease-token placeholder:text-fg-4 focus-visible:border-accent"
           />
         </label>
         {summaryTooLong && (

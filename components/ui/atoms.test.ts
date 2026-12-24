@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, mock } from 'bun:test';
 import { createElement } from 'react';
@@ -115,6 +115,31 @@ describe('textarea atom', () => {
   it('lets a caller extend the classes', () => {
     const extended = renderToStaticMarkup(createElement(Textarea, { className: 'font-mono' }));
     expect(extended).toContain('font-mono');
+  });
+
+  it('keeps the custom tokens and swaps only the overridden classes', () => {
+    const extended = renderToStaticMarkup(createElement(Textarea, { className: 'resize-none font-mono' }));
+    const merged = /class="([^"]*)"/.exec(extended)?.[1].split(/\s+/) ?? [];
+    const kept = classes.filter(name => !['resize-y', 'font-sans'].includes(name));
+    expect(merged).toEqual([...kept, 'resize-none', 'font-mono']);
+  });
+});
+
+describe('textarea adoption', () => {
+  const RAW_TEXTAREA_OWNERS = [
+    'components/chat/MentionTextarea.tsx',
+    'components/markdown/markdown-editor.tsx',
+    'components/ui/textarea.tsx',
+  ];
+
+  it('leaves a raw <textarea> only in the atom and the two composite editors', () => {
+    const owners = ['app', 'components'].flatMap(dir =>
+      readdirSync(join(ROOT, dir), { recursive: true, encoding: 'utf8' })
+        .filter(file => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
+        .map(file => `${dir}/${file}`)
+        .filter(file => /<textarea\b/.test(readFileSync(join(ROOT, file), 'utf8'))),
+    );
+    expect(owners.sort()).toEqual(RAW_TEXTAREA_OWNERS);
   });
 });
 
