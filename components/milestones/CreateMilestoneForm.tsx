@@ -2,6 +2,7 @@
 
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
+import { Textarea } from '@components/ui/textarea';
 import {
   maxTargetDateUtcIso,
   MILESTONE_DESCRIPTION_MAX,
@@ -191,7 +192,7 @@ export function CreateMilestoneForm({
             {MILESTONE_DESCRIPTION_MAX}
           </span>
         </span>
-        <textarea
+        <Textarea
           data-testid="create-milestone-description"
           value={description}
           onChange={(e) => {
@@ -200,7 +201,6 @@ export function CreateMilestoneForm({
           }}
           placeholder="Second summer cut"
           rows={3}
-          className="w-full rounded-2 border border-stroke-2 bg-surface-1 px-3 py-2 text-sm text-fg-0 outline-none transition-colors duration-token ease-token placeholder:text-fg-4 focus-visible:border-accent"
         />
         {descriptionTooLong && (
           <span className="mt-1 block text-xs text-signal-fail" data-testid="create-milestone-description-hint">
