@@ -14,6 +14,7 @@ import { RunModeBadge } from '@components/runs/RunModeBadge';
 import { RunSubmissionProvenance } from '@components/runs/RunSubmissionProvenance';
 import { StepEvidence } from '@components/runs/StepEvidence';
 import { Button, buttonVariants } from '@components/ui/button';
+import { Input } from '@components/ui/input';
 import { Textarea } from '@components/ui/textarea';
 import { backdropDismissProps, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { compareHref, shouldShowCompareControl } from '@lib/runs/compare-view';
@@ -1261,7 +1262,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                                   rows={2}
                                   disabled={markSubmitting}
                                   placeholder="What did you observe?"
-                                  className="resize-none text-xs"
+                                  className="resize-none"
                                 />
                               </div>
                               <div>
@@ -1271,7 +1272,7 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                                 >
                                   Evidence link (optional)
                                 </label>
-                                <input
+                                <Input
                                   id={`mark-evidence-${s.id}`}
                                   data-testid={`runner-step-mark-evidence-input-${atc.position}-${s.position}`}
                                   type="text"
@@ -1283,7 +1284,6 @@ export function RunnerView({ run, projectSlug, repositoryUrl = null, canConfigur
                                   maxLength={RUN_STEP_EVIDENCE_URL_MAX}
                                   disabled={markSubmitting}
                                   placeholder="https://…"
-                                  className="w-full rounded-2 border border-stroke-2 bg-surface-2 px-2 py-1.5 text-xs text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
                                 />
                               </div>
 
