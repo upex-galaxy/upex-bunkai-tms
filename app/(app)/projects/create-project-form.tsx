@@ -4,6 +4,7 @@ import type { PlanLimitDetails } from '@lib/billing/plan-limit';
 import { PlanLimitModal } from '@components/billing/PlanLimitModal';
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
+import { Textarea } from '@components/ui/textarea';
 import { parsePlanLimitDetails } from '@lib/billing/plan-limit';
 import { slugifyWithFallback } from '@lib/utils/slug';
 import { ArrowRight } from 'lucide-react';
@@ -196,13 +197,12 @@ export function CreateProjectForm({ workspaceId, hasProjects }: CreateProjectFor
           Description
           <span className="ml-2 font-normal text-fg-4">optional</span>
         </span>
-        <textarea
+        <Textarea
           data-testid="create-project-description"
           value={description}
           onChange={e => setDescription(e.target.value)}
           placeholder="What this project covers."
           rows={3}
-          className="flex w-full resize-y rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-1.5 text-sm text-fg-1 transition-colors duration-token ease-token placeholder:text-fg-4 hover:border-stroke-3 focus-visible:border-accent focus-visible:bg-surface-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         />
       </label>
 

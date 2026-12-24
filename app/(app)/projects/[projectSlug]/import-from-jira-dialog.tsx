@@ -2,6 +2,7 @@
 
 import type { ImportJob, ImportJobError } from '@lib/types';
 import { Button } from '@components/ui/button';
+import { Textarea } from '@components/ui/textarea';
 import { DownloadCloud } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -179,14 +180,14 @@ export function ImportFromJiraDialog({ projectId, canConfigure = false, onClose 
             <>
               <label className="mb-3 block">
                 <span className="mb-1.5 block text-xs font-medium text-fg-2">JQL</span>
-                <textarea
+                <Textarea
                   autoFocus
                   data-testid="import-jql"
                   value={jql}
                   onChange={(e) => { setJql(e.target.value); if (error) { setError(null); setErrorFixableInSettings(false); } }}
                   placeholder="project = ACME AND issuetype = Story"
                   rows={3}
-                  className="w-full rounded-2 border border-stroke-2 bg-surface-0 px-3 py-2 font-mono text-sm text-fg-1 outline-none focus:border-accent"
+                  className="font-mono"
                 />
               </label>
 
