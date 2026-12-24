@@ -2,6 +2,7 @@
 
 import type { CorrectableBug, CorrectionDraft } from '@lib/bugs/correction-view';
 import { Button } from '@components/ui/button';
+import { Input } from '@components/ui/input';
 import { Textarea } from '@components/ui/textarea';
 import { BUG_SEVERITY_LABEL, BUG_SEVERITY_VALUES } from '@lib/bugs/constants';
 import {
@@ -57,8 +58,6 @@ interface BugCorrectionDialogProps {
   bug: CorrectableBug
   onClose: () => void
 }
-
-const FIELD_CLASS = 'w-full rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-2 text-sm text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none';
 
 function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) {
   const router = useRouter();
@@ -176,7 +175,7 @@ function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) 
         <label htmlFor="bug-correction-title" className="mb-1.5 block text-xs text-fg-2">
           Title
         </label>
-        <input
+        <Input
           id="bug-correction-title"
           data-testid="bug-correction-title"
           type="text"
@@ -185,7 +184,6 @@ function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) 
           disabled={submitting}
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={fieldError ? 'bug-correction-title-error' : undefined}
-          className={FIELD_CLASS}
         />
         {fieldError && (
           <p id="bug-correction-title-error" data-testid="bug-correction-title-error" className="m-0 mt-1.5 text-xs text-signal-fail">
