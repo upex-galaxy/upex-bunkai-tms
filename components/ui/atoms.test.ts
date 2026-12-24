@@ -187,6 +187,22 @@ describe('textarea adoption', () => {
   });
 });
 
+describe('input adoption', () => {
+  const ADOPTERS = [
+    'components/bugs/BugCorrectionDialog.tsx',
+    'components/bugs/BugFormDialog.tsx',
+    'components/runs/RunnerView.tsx',
+  ];
+
+  for (const file of ADOPTERS) {
+    it(`renders the text fields of ${file} through Input`, () => {
+      const source = readFileSync(join(ROOT, file), 'utf8');
+      expect(source).toMatch(/<Input\b/);
+      expect(source).not.toMatch(/<input\b/);
+    });
+  }
+});
+
 describe('.seg adoption', () => {
   const html = renderToStaticMarkup(createElement(MindMapView, { tree: [], projectSlug: 'web' }));
   const group = /<div data-testid="mind-map-modes" class="([^"]*)">([\s\S]*?)<\/div>/.exec(html);

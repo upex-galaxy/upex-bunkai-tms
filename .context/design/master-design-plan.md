@@ -105,6 +105,8 @@ Mockup `styles.css` defines ~13 atom classes. `.dot`, `.kbd`, `.layer-chip`, `.s
 
 > Adoption (BK-3438): every form and dialog text area renders through `Textarea`, overriding only `resize-none` or `font-mono`; `MentionTextarea` and `markdown-editor` keep their own `<textarea>`, and `components/ui/atoms.test.ts` pins that list.
 
+> Adoption (BK-3439): the bug form title and read-only module, the bug correction title and the runner evidence link render through `Input`, and `components/ui/atoms.test.ts` pins those three files.
+
 ---
 
 ## 3. App Shell 🔶 (highest-priority gap)
