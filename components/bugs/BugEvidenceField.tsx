@@ -3,6 +3,7 @@
 import type { DraftEvidence, DraftImage } from '@lib/bugs/evidence-draft';
 import type { Dispatch, SetStateAction } from 'react';
 import { Button } from '@components/ui/button';
+import { Input } from '@components/ui/input';
 import { BUG_EVIDENCE_MAX, BUG_EVIDENCE_MESSAGES } from '@lib/bugs/constants';
 import { isEvidenceFull, planSelection, usedSlots } from '@lib/bugs/evidence-draft';
 import { precheckEvidenceFile, uploadEvidenceFile } from '@lib/runs/evidence-upload';
@@ -259,7 +260,7 @@ export function BugEvidenceField({ items, setItems, projectId, draftId, disabled
             )
           : (
               <div className="flex items-center gap-1.5">
-                <input
+                <Input
                   type="text"
                   data-testid="bug-evidence-draft-input"
                   value={draft}
@@ -275,7 +276,7 @@ export function BugEvidenceField({ items, setItems, projectId, draftId, disabled
                   }}
                   disabled={disabled}
                   placeholder="https://…"
-                  className="w-full min-w-0 flex-1 rounded-2 border border-stroke-2 bg-surface-2 px-2.5 py-1.5 text-xs text-fg-1 placeholder:text-fg-4 focus:border-accent focus:outline-none"
+                  className="min-w-0 flex-1"
                 />
                 <Button
                   type="button"

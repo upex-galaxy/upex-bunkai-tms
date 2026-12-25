@@ -1,9 +1,11 @@
+import type { SelectProps } from './select';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, mock } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Input } from './input';
+import { Select } from './select';
 import { Textarea } from './textarea';
 
 const router = { push: () => {} };
@@ -124,6 +126,31 @@ describe('input atom', () => {
   });
 });
 
+describe('select atom', () => {
+  const classesOf = (props: SelectProps = {}) => {
+    const html = renderToStaticMarkup(createElement(Select, props));
+    return /class="([^"]*)"/.exec(html)?.[1].split(/\s+/) ?? [];
+  };
+
+  it('shares its type, color and surface tokens with the input atom', () => {
+    const html = renderToStaticMarkup(createElement(Input));
+    const input = /class="([^"]*)"/.exec(html)?.[1].split(/\s+/) ?? [];
+    const shared = ['text-[12.5px]', 'leading-[1.4]', 'text-fg-0', 'bg-surface-2', 'border-stroke-2', 'rounded-2'];
+    expect(input).toEqual(expect.arrayContaining(shared));
+    expect(classesOf()).toEqual(expect.arrayContaining([...shared, 'h-[26px]', 'pl-[9px]', 'pr-[26px]', 'select-chevron']));
+  });
+
+  it('keeps the small size at 24px and 11px text, in the same color', () => {
+    const small = classesOf({ size: 'sm' });
+    expect(small).toEqual(expect.arrayContaining(['h-[24px]', 'pl-[8px]', 'pr-[24px]', 'text-xs', 'text-fg-0']));
+    expect(small).not.toContain('text-[12.5px]');
+  });
+
+  it('keeps every token next to a caller layout class', () => {
+    expect(classesOf({ className: 'flex w-[172px]' })).toEqual([...classesOf(), 'flex', 'w-[172px]']);
+  });
+});
+
 describe('textarea atom', () => {
   const html = renderToStaticMarkup(createElement(Textarea, { placeholder: 'Notes' }));
   const classes = /class="([^"]*)"/.exec(html)?.[1].split(/\s+/) ?? [];
@@ -201,6 +228,13 @@ describe('input adoption', () => {
       expect(source).not.toMatch(/<input\b/);
     });
   }
+
+  it('renders the bug evidence link through Input and leaves only the hidden file picker raw', () => {
+    const source = readFileSync(join(ROOT, 'components/bugs/BugEvidenceField.tsx'), 'utf8');
+    expect(source).toMatch(/<Input\s+type="text"\s+data-testid="bug-evidence-draft-input"/);
+    expect(source.match(/<input\b/g)).toHaveLength(1);
+    expect(source).toMatch(/<input\s[^>]*type="file"/);
+  });
 });
 
 describe('.seg adoption', () => {
