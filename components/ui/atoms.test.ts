@@ -228,6 +228,13 @@ describe('input adoption', () => {
       expect(source).not.toMatch(/<input\b/);
     });
   }
+
+  it('renders the bug evidence link through Input and leaves only the hidden file picker raw', () => {
+    const source = readFileSync(join(ROOT, 'components/bugs/BugEvidenceField.tsx'), 'utf8');
+    expect(source).toMatch(/<Input\s+type="text"\s+data-testid="bug-evidence-draft-input"/);
+    expect(source.match(/<input\b/g)).toHaveLength(1);
+    expect(source).toMatch(/<input\s[^>]*type="file"/);
+  });
 });
 
 describe('.seg adoption', () => {
