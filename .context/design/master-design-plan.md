@@ -107,6 +107,8 @@ Mockup `styles.css` defines ~13 atom classes. `.dot`, `.kbd`, `.layer-chip`, `.s
 
 > Adoption (BK-3439): the bug form title and read-only module, the bug correction title and the runner evidence link render through `Input`, and `components/ui/atoms.test.ts` pins those three files.
 
+> Adoption (BK-3440): the `Select` atom takes the `Input` type size and color, `sm` included for the color only, and the bug evidence link renders through `Input`; the same test pins both.
+
 ---
 
 ## 3. App Shell 🔶 (highest-priority gap)
