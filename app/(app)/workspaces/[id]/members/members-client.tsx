@@ -48,6 +48,8 @@ interface ApiErrorBody {
   error?: { code?: string, message?: string, details?: unknown }
 }
 
+const INVITE_DATE_FORMAT: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' };
+
 export function MembersClient({ workspaceId, workspaceName, currentUserId, callerRole, members, invites }: Props) {
   const router = useRouter();
   const [removeTarget, setRemoveTarget] = useState<{ userId: string, email: string, role: string } | null>(null);
@@ -264,10 +266,12 @@ export function MembersClient({ workspaceId, workspaceName, currentUserId, calle
                   {invite.role}
                   {' '}
                   ·
+                  {' '}
                   {invite.status}
                   {' '}
                   · expires
-                  {new Date(invite.expires_at).toLocaleDateString()}
+                  {' '}
+                  {new Date(invite.expires_at).toLocaleDateString('en-US', INVITE_DATE_FORMAT)}
                 </div>
               </div>
               {invite.status === 'pending' && (
