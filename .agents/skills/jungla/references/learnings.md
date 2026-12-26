@@ -490,3 +490,9 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 
 - **"No migrations, no data" does not stop a worker from running a suite that seeds the shared database.** The BK-3438 cloud worker ran `lib/runs/mark-step.test.ts` and left one orphan `activity_log` row. Name the rule in the brief: never run a test file that writes to the database, open it before running. The next brief said so and the worker skipped the file.
 - **A deny rule refuses the whole chained command.** `git branch -D` or `printenv` inside a longer line also refuses the merge or the read beside it. Keep a merge in its own command, and delete a merged local branch with `git branch -d`.
+
+## 2026-12-25
+
+- **`printenv` is denied to the Jungla session.** `cloud-delegation.md` says to read `CLAUDE_CLOUD_PLAYWRIGHT_PROFILE` with it; there is no need, the cloud scripts read the variable themselves, so just run `wake-session.sh --check`. A denied command also drops the rest of its chained line.
+- **A stray React #418 is worth a grep for `toLocale`.** A date formatted with no locale and no time zone in a server-rendered client component breaks hydration for any browser outside the server's defaults (BK-3441). The same line had also lost its spaces to multi-line JSX.
+- **Disk full is an owner request early, not at the close.** It fell from 4.4 GiB to 1.7 GiB within four hours; one `bot:Aurora` question got it recovered the same afternoon. Measure the big directories read-only and delete nothing.
