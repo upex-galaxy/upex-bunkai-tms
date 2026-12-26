@@ -808,6 +808,7 @@ Frontend subscribes via `@supabase/supabase-js`. Phase 2 introduces a dedicated 
 ### 7.9 Soft-delete ({{PROJECT_KEY}}-039)
 
 - `DELETE` endpoints on Modules / US / AC / ATC / Tests set `archived_at = now()`. Cascade to descendants.
+- Bugs have no `DELETE`: `POST /api/v1/bugs/{id}/archive` and `/restore` set and clear `archived_at`.
 - Listing endpoints filter `archived_at IS NULL` by default; `?include_archived=true` opts in.
 - Hard-delete only via admin endpoint with confirmation header.
 
