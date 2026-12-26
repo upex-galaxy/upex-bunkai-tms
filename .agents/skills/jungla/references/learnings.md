@@ -496,3 +496,10 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - **`printenv` is denied to the Jungla session.** `cloud-delegation.md` says to read `CLAUDE_CLOUD_PLAYWRIGHT_PROFILE` with it; there is no need, the cloud scripts read the variable themselves, so just run `wake-session.sh --check`. A denied command also drops the rest of its chained line.
 - **A stray React #418 is worth a grep for `toLocale`.** A date formatted with no locale and no time zone in a server-rendered client component breaks hydration for any browser outside the server's defaults (BK-3441). The same line had also lost its spaces to multi-line JSX.
 - **Disk full is an owner request early, not at the close.** It fell from 4.4 GiB to 1.7 GiB within four hours; one `bot:Aurora` question got it recovered the same afternoon. Measure the big directories read-only and delete nothing.
+
+## 2026-12-26
+
+- **A cloud worker has database credentials, so the brief must not say otherwise.** The environment carries the shared Supabase URL and service-role key. The BK-3309 worker assumed DB suites would skip and ran `lib/api/capability-enforcement.test.ts` against the shared database. Tell the worker to run every test with the Supabase variables unset.
+- **Migration protocol, cloud worker.** `0163` (2630 lines, 19 functions) was checked before the apply with a sonnet SQL review and after it by comparing `md5(prosrc)` of every redefined function with a python parse of the file. A function with two live overloads needs both bodies listed, or the untouched one reads as a mismatch.
+- **A preview check with a signed-in account is worth its cost on a new screen.** The worker's static render missed that the Archived view scrolled sideways at 390px; the review of the diff missed it too.
+- **The G4 sweep can jump from 0 to many in one day** when a discovery batch crosses the 7-day line. Take one, and expect the watcher to announce the same ticket as G1 once it reaches Ready For Dev.
