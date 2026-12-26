@@ -33,6 +33,9 @@ export interface WorkspaceBugItem {
   assignee_user_id: string | null
   assignee: WorkspaceBugAssignee | null
   created_at: string
+  archived_at: string | null
+  archived_by: string | null
+  archiver: WorkspaceBugAssignee | null
 }
 
 export interface WorkspaceBugsPage {
@@ -40,7 +43,8 @@ export interface WorkspaceBugsPage {
   // Over the whole filtered set, never the page (AC-12).
   aggregates: BugAggregates
   next_cursor: string | null
-  // Unfiltered: the number beside the sidebar's "Bug Reports" entry (AC-02).
+  // Unfiltered: the number beside the sidebar's "Bug Reports" entry (AC-02),
+  // or every archived defect on an archived page.
   workspace_bug_count: number
 }
 

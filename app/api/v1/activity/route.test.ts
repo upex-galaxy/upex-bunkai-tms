@@ -216,6 +216,8 @@ describe('deriveItemLabel / buildActivityItem (payload projection table)', () =>
   it('BK-1835: a defect correction is labelled with the defect\'s corrected title', () => {
     expect(deriveItemLabel({ action: 'bug.corrected', entity_type: 'bug', payload: { title: 'Checkout button does nothing on the second click' } })).toBe('Checkout button does nothing on the second click');
     expect(deriveItemLabel({ action: 'bug.corrected', entity_type: 'bug', payload: {} })).toBe('a bug');
+    expect(deriveItemLabel({ action: 'bug.archived', entity_type: 'bug', payload: { title: 'Test defect - ignore' } })).toBe('Test defect - ignore');
+    expect(deriveItemLabel({ action: 'bug.restored', entity_type: 'bug', payload: { title: 'Test defect - ignore' } })).toBe('Test defect - ignore');
   });
 
   it('BK-1619: the Jira connection events name the site host, never a raw entity type', () => {

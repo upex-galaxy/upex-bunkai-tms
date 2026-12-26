@@ -45,6 +45,8 @@ describe('aCTION_LABELS coverage (Risk R1)', () => {
       'jira_connection.changed': 'changed the Jira connection',
       'jira_connection.disconnected': 'disconnected Jira',
       'bug.corrected': 'corrected this defect',
+      'bug.archived': 'archived this defect',
+      'bug.restored': 'restored this defect',
       'milestone.archived': 'archived a milestone',
       'milestone.restored': 'restored a milestone',
       'test.renamed': 'renamed a Test',

@@ -25,6 +25,9 @@ function bug(n: number): WorkspaceBugItem {
     assignee_user_id: null,
     assignee: null,
     created_at: '2026-11-27T12:00:00.000Z',
+    archived_at: null,
+    archived_by: null,
+    archiver: null,
   };
 }
 

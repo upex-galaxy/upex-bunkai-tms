@@ -52,6 +52,8 @@ export const ACTIVITY_KIND_ACTIONS: Record<ActivityKind, readonly ActivityAction
     'bug.unassigned',
     'bug.status_changed',
     'bug.corrected',
+    'bug.archived',
+    'bug.restored',
   ],
   milestones: ['milestone.archived', 'milestone.restored'],
   members: ['member.removed', 'member.role_changed'],

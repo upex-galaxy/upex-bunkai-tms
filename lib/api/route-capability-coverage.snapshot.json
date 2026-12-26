@@ -737,6 +737,11 @@
     "posture": "required:workspace:admin"
   },
   {
+    "file": "app/api/v1/workspaces/[id]/bugs/archived/route.ts",
+    "method": "GET",
+    "posture": "required:atc:read"
+  },
+  {
     "file": "app/api/v1/workspaces/[id]/bugs/route.ts",
     "method": "GET",
     "posture": "required:atc:read"
