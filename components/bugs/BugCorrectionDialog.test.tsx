@@ -8,9 +8,11 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const router = { push: () => {}, refresh: () => {} };
+let refreshes = 0;
+const toastErrors: string[] = [];
+const router = { push: () => {}, refresh: () => { refreshes += 1; } };
 void mock.module('next/navigation', () => ({ useRouter: () => router }));
-void mock.module('sonner', () => ({ toast: { success: () => {}, error: () => {} } }));
+void mock.module('sonner', () => ({ toast: { success: () => {}, error: (text: string) => { toastErrors.push(text); } } }));
 
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
@@ -30,10 +32,10 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-async function openDialog(): Promise<HTMLElement> {
+async function openDialog(reply: { status: number, body: unknown } = { status: 200, body: {} }): Promise<HTMLElement> {
   globalThis.fetch = (async () => {
     fetchCalls += 1;
-    return new Response('{}', { status: 200 });
+    return new Response(JSON.stringify(reply.body), { status: reply.status });
   }) as unknown as typeof globalThis.fetch;
   const container = document.createElement('div');
   document.body.appendChild(container);
@@ -87,5 +89,31 @@ describe('BugCorrection title over the limit (BK-2092)', () => {
 
     expect(container.querySelector('[data-testid="bug-correction-title-error"]')).toBeNull();
     expect(fetchCalls).toBe(1);
+  });
+});
+
+describe('BugCorrection refused because the defect was archived meanwhile (BK-3309)', () => {
+  const save = async (container: HTMLElement) => act(async () => {
+    container.querySelector<HTMLButtonElement>('[data-testid="bug-correction-save"]')?.click();
+  });
+
+  test('closes the dialog, says why and refreshes the page', async () => {
+    refreshes = 0;
+    toastErrors.length = 0;
+    const container = await openDialog({ status: 409, body: { error: { message: 'This defect is archived.', details: { reason: 'bug_archived' } } } });
+    await save(container);
+    expect(container.querySelector('[data-testid="bug-correction-modal"]')).toBeNull();
+    expect(toastErrors).toEqual(['This defect is archived.']);
+    expect(refreshes).toBe(1);
+  });
+
+  test('any other refusal keeps the dialog open and does not refresh', async () => {
+    refreshes = 0;
+    toastErrors.length = 0;
+    const container = await openDialog({ status: 403, body: { error: { message: 'Not allowed.' } } });
+    await save(container);
+    expect(container.querySelector('[data-testid="bug-correction-modal"]')).not.toBeNull();
+    expect(toastErrors).toEqual([]);
+    expect(refreshes).toBe(0);
   });
 });

@@ -66,6 +66,7 @@ export function buildCorrectionBody(draft: CorrectionDraft, expectedVersion: num
 
 export type CorrectionFailure
   = | { kind: 'stale', current: CorrectableBug | null, message: string }
+    | { kind: 'archived', message: string }
     | { kind: 'error', message: string };
 
 interface ErrorEnvelope {
@@ -83,7 +84,7 @@ export function parseCorrectionFailure(status: number, body: unknown): Correctio
   if (status === 409) {
     const details = envelope.error?.details as { current?: unknown, reason?: unknown } | undefined;
     if (details?.reason === 'bug_archived') {
-      return { kind: 'error', message: envelope.error?.message ?? 'This defect is archived. Restore it before changing it.' };
+      return { kind: 'archived', message: envelope.error?.message ?? 'This defect is archived. Restore it before changing it.' };
     }
     const current = isCorrectableBug(details?.current) ? details.current : null;
     return { kind: 'stale', current, message: current ? STALE_MESSAGE : STALE_UNREADABLE_MESSAGE };

@@ -14,8 +14,7 @@ import { Suspense } from 'react';
 // every Project in the active workspace, most severe first, read-only, for
 // every role. The first page is read here on the server through the SAME
 // helper the API route uses, so the table paints complete;
-// `WorkspaceBugsView` owns every later query. BK-3309: `?view=archived` is the
-// same screen over the archived defects.
+// `WorkspaceBugsView` owns every later query.
 
 const EMPTY_PAGE: WorkspaceBugsPage = {
   data: [],

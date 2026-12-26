@@ -101,6 +101,13 @@ function BugCorrectionDialog({ bugId, bug, onClose }: BugCorrectionDialogProps) 
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         const failure = parseCorrectionFailure(response.status, body);
+        if (failure.kind === 'archived') {
+          setSubmitting(false);
+          onClose();
+          toast.error(failure.message);
+          router.refresh();
+          return;
+        }
         if (failure.kind === 'stale') {
           if (failure.current) {
             setCurrent(failure.current);

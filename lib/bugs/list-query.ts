@@ -22,7 +22,6 @@ import { z } from 'zod';
 //               value must be one of BUG_STATUS_VALUES — the wire value is
 //               the underscored form (`in_progress`), so `in-progress`
 //               (ATP-12) is rejected.
-//   include_archived  only `true` adds archived defects (FR-039).
 //   severity    optional comma-list, OR-within-field. Each value must be one
 //               of BUG_SEVERITY_VALUES — `P9` (ATP-11) is rejected.
 //   cursor      optional opaque page token from a previous response's
