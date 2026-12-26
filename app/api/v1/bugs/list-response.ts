@@ -129,6 +129,8 @@ export interface BugsListRpcRow {
   created_by: string | null
   created_at: string
   updated_at: string
+  archived_at: string | null
+  archived_by: string | null
 }
 
 // BK-264 (Slice 2) — the resolved-display-info shape for one row's
@@ -181,6 +183,7 @@ export interface FetchBugsListPageParams {
   moduleId: string | null
   statuses: BugStatus[] | null
   severities: BugSeverity[] | null
+  includeArchived?: boolean
   limit: number
   cursorSeverity: string | null
   cursorCreatedAt: string | null
@@ -198,6 +201,7 @@ export async function fetchBugsListPage(
     moduleId: params.moduleId,
     statuses: params.statuses,
     severities: params.severities,
+    includeArchived: params.includeArchived,
     limit: params.limit,
     cursorSeverity: params.cursorSeverity,
     cursorCreatedAt: params.cursorCreatedAt,

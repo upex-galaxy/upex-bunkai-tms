@@ -300,6 +300,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     moduleId: query.module_id ?? null,
     statuses: query.status ?? null,
     severities: query.severity ?? null,
+    includeArchived: query.include_archived,
     limit: query.limit,
     cursorSeverity,
     cursorCreatedAt,

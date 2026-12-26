@@ -62,6 +62,8 @@ const BugSchema = z
     created_by: z.string().uuid().nullable(),
     created_at: z.string().datetime(),
     updated_at: z.string().datetime(),
+    archived_at: z.string().datetime({ offset: true }).nullable().describe('BK-3309: when the defect was archived, or null when it is active. An archived defect is read-only until POST /api/v1/bugs/{id}/restore.'),
+    archived_by: z.string().uuid().nullable().describe('BK-3309: who archived the defect. Null when it is active, or when that account was deleted.'),
   })
   .openapi('Bug');
 
@@ -263,14 +265,22 @@ const CursorParam = {
   description: 'Opaque page token taken verbatim from the previous response\'s `next_cursor`. A malformed token returns 400 — it never silently falls back to the first page.',
 };
 
+const IncludeArchivedParam = {
+  name: 'include_archived',
+  in: 'query' as const,
+  required: false,
+  schema: { type: 'string' as const, enum: ['true'] },
+  description: 'Only the exact value `true` adds archived defects to the active ones, in the rows and in the counts. Archived rows carry `archived_at`. Omitted, archived defects are left out.',
+};
+
 registry.registerPath({
   method: 'get',
   path: '/api/v1/bugs',
   tags: ['Bugs'],
   summary: 'List and filter defects for a project, with aggregates',
-  description: 'Bearer `atc:read` (or cookie session). Mirrors `GET /api/v1/activity` and `GET /api/v1/tests/{id}/runs`. `bunkai_list_bugs` is SECURITY INVOKER — it runs under the caller\'s own RLS, so a non-member `project_id` silently returns a 200 empty page rather than leaking existence. Module filter rolls up the full subtree (Decision 7); archived-module defects are hidden unconditionally (Decision 12); default sort is severity ascending then most-recent-first (Decision 5); pagination is the bugs-local 3-field keyset cursor (Decision 11).',
+  description: 'Bearer `atc:read` (or cookie session). Mirrors `GET /api/v1/activity` and `GET /api/v1/tests/{id}/runs`. `bunkai_list_bugs` is SECURITY INVOKER — it runs under the caller\'s own RLS, so a non-member `project_id` silently returns a 200 empty page rather than leaking existence. Module filter rolls up the full subtree (Decision 7); archived-module defects are hidden unconditionally (Decision 12); archived defects are hidden unless `include_archived=true`; default sort is severity ascending then most-recent-first (Decision 5); pagination is the bugs-local 3-field keyset cursor (Decision 11).',
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
-  parameters: [ProjectIdParam, ModuleIdParam, StatusParam, SeverityParam, LimitParam, CursorParam],
+  parameters: [ProjectIdParam, ModuleIdParam, StatusParam, SeverityParam, IncludeArchivedParam, LimitParam, CursorParam],
   responses: {
     200: { description: 'One page of the filtered defect list, with aggregates over the full filtered set (possibly empty).', content: { 'application/json': { schema: BugsListPageSchema } } },
     400: { description: 'An undecodable `cursor` (`bad_request`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
@@ -280,4 +290,4 @@ registry.registerPath({
   },
 });
 
-export { BugDetailSchema, BugModuleSchema, BugsAggregatesSchema, BugSchema, BugsListPageSchema };
+export { BugDetailSchema, BugModuleSchema, BugsAggregatesSchema, BugSchema, BugsListPageSchema, IncludeArchivedParam };

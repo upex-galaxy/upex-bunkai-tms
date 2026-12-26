@@ -163,6 +163,18 @@ describe('fetchBugsListPage', () => {
     });
   });
 
+  it('BK-3309: asks for archived defects only when the caller opted in', async () => {
+    const read = async (includeArchived?: boolean) => {
+      const calls: Call[] = [];
+      const db = fakeRpcDb({ data: { data: [], aggregates: ZERO_BUGS_AGGREGATES, next_cursor: null }, error: null }, calls);
+      await fetchBugsListPage(db, { projectId: PROJECT_ID, moduleId: null, statuses: null, severities: null, includeArchived, limit: 30, cursorSeverity: null, cursorCreatedAt: null, cursorId: null });
+      return (calls[0].args as { p_include_archived?: boolean }).p_include_archived;
+    };
+    expect(await read(true)).toBe(true);
+    expect(await read(false)).toBeUndefined();
+    expect(await read()).toBeUndefined();
+  });
+
   it('AC-6/ATP-7: passes the aggregates through unchanged from the RPC (the full filtered set, not page-derived)', async () => {
     const aggregates = {
       by_severity: { P1: 5, P2: 3, P3: 0, P4: 0 },

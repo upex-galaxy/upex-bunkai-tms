@@ -1,13 +1,14 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { wantsArchivedRows } from '@lib/api/include-archived';
 import { mapBugRpcError } from '@lib/bugs/errors';
 import { createAdminClient } from '@lib/supabase/admin';
 import { listProjectBugs } from '@lib/supabase/rpc';
 
 // GET /api/v1/projects/{id}/bugs — a project's bugs, newest first (BK-40).
-// Bare-bones list scope (Technical Decision 2): unfiltered, single page — no
-// query params. Read auth only, NO `requires` (Technical Decision 13 —
+// Bare-bones list scope (Technical Decision 2): unfiltered, single page. The
+// one query param is `include_archived=true` (FR-039). Read auth only, NO `requires` (Technical Decision 13 —
 // mirrors the sibling GET .../runs/report route's own no-scope precedent).
 // The read-level membership re-check (any active role — viewers included)
 // lives inside the SECURITY DEFINER RPC (`bunkai_list_project_bugs`).
@@ -34,6 +35,7 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
   const { data, error } = await listProjectBugs(supabase, {
     actorUserId: principal.userId,
     projectId,
+    includeArchived: wantsArchivedRows(request),
   });
   if (error) {
     if (error.code === 'P0002') {

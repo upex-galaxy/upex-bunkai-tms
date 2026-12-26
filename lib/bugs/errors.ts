@@ -91,6 +91,10 @@ export function mapBugRpcError(
       throw new ApiError('conflict', 'This defect changed since you opened it.', {
         details: { reason: 'bug_changed' },
       });
+    case '45321':
+      throw new ApiError('conflict', 'This defect is archived. Restore it before changing it.', {
+        details: { reason: 'bug_archived' },
+      });
     case '45300':
       throw new ApiError('validation_failed', 'The module must belong to the current project.', {
         details: { reason: 'module_outside_project' },

@@ -20,6 +20,10 @@ const DELEGATED_BINDING_HELPERS: Record<string, { file: string, guardPattern: Re
     file: 'app/api/v1/bugs/bulk-edit/route.ts',
     guardPattern: /\bassertTokenWorkspaceMatch\s*\(/,
   },
+  handleBugArchiveAction: {
+    file: 'app/api/v1/bugs/archive-state.ts',
+    guardPattern: /\bassertBugTokenWorkspace\s*\(/,
+  },
   assertCanAdministerRepository: {
     file: 'lib/repository-settings/repository-settings.ts',
     guardPattern: /\bassertWorkspaceContext\s*\(/,
@@ -310,8 +314,8 @@ describe('workspace-scoped token binding coverage across mutating API routes', (
     }
   });
 
-  it('accounts for all 110 mutating handlers (87 bound, 23 allowlisted)', () => {
-    expect(bound.length).toBe(87);
+  it('accounts for all 112 mutating handlers (89 bound, 23 allowlisted)', () => {
+    expect(bound.length).toBe(89);
     expect(allowlisted.length).toBe(23);
     expect(bound.length + allowlisted.length).toBe(mutatingHandlers.length);
   });

@@ -879,6 +879,7 @@ export async function listWorkspaceRunsRpc(supabase: Client, args: ListWorkspace
 // `{ data, aggregates, next_cursor }`; the caller owns the opaque cursor.
 export interface ListWorkspaceBugsArgs {
   workspaceId: string
+  archivedOnly?: boolean
   projectId?: string | null
   statuses?: string[] | null
   severities?: string[] | null
@@ -898,6 +899,7 @@ export async function listWorkspaceBugsRpc(supabase: Client, args: ListWorkspace
     p_cursor_severity: args.cursorSeverity ?? undefined,
     p_cursor_created_at: args.cursorCreatedAt ?? undefined,
     p_cursor_id: args.cursorId ?? undefined,
+    p_archived_only: args.archivedOnly || undefined,
   });
 }
 
@@ -1226,10 +1228,11 @@ export async function getBugJson(supabase: Client, bugId: string) {
 // the SECURITY DEFINER RPC resolves the Project's workspace and gates the
 // actor's active membership (any role — a viewer reads). Returns `{ items }`,
 // each item carrying a nested module `{id, name, path}` object.
-export async function listProjectBugs(supabase: Client, args: { actorUserId: string, projectId: string }) {
+export async function listProjectBugs(supabase: Client, args: { actorUserId: string, projectId: string, includeArchived?: boolean }) {
   return supabase.rpc('bunkai_list_project_bugs', {
     p_actor_user_id: args.actorUserId,
     p_project_id: args.projectId,
+    p_include_archived: args.includeArchived || undefined,
   });
 }
 
@@ -1245,6 +1248,7 @@ export async function listProjectBugs(supabase: Client, args: { actorUserId: str
 // leak `lib/bugs/list-isolation.test.ts` exists to prove closed.
 export interface ListBugsArgs {
   projectId: string
+  includeArchived?: boolean
   moduleId?: string | null
   statuses?: string[] | null
   severities?: string[] | null
@@ -1270,6 +1274,7 @@ export async function listBugs(supabase: Client, args: ListBugsArgs) {
     p_cursor_severity: args.cursorSeverity ?? undefined,
     p_cursor_created_at: args.cursorCreatedAt ?? undefined,
     p_cursor_id: args.cursorId ?? undefined,
+    p_include_archived: args.includeArchived || undefined,
   });
 }
 
@@ -1366,6 +1371,14 @@ export async function correctBug(
     p_description: args.description,
     p_steps_to_reproduce: args.stepsToReproduce,
   });
+}
+
+export async function archiveBug(supabase: Client, args: { bugId: string }) {
+  return supabase.rpc('bunkai_archive_bug', { p_bug_id: args.bugId });
+}
+
+export async function restoreBug(supabase: Client, args: { bugId: string }) {
+  return supabase.rpc('bunkai_restore_bug', { p_bug_id: args.bugId });
 }
 
 // BK-49 — batch-resolve actor emails for one page of activity rows
