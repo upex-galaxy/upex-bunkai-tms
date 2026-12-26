@@ -378,5 +378,5 @@ export function TestArchivedBanner({ testId, title, archivedAt, canRestore }: { 
 function formatArchivedAt(iso: string): string | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) { return null; }
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }

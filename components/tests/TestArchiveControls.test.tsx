@@ -53,3 +53,10 @@ describe('TestArchivedBanner', () => {
     expect(html).not.toContain('data-testid="test-detail-restore"');
   });
 });
+
+describe('TestArchivedBanner date', () => {
+  it('writes the archived date in UTC, so server and browser markup match', () => {
+    const html = renderToStaticMarkup(<TestArchivedBanner testId="t1" title="Checkout - guest" archivedAt="2026-11-17T01:00:00Z" canRestore={false} />);
+    expect(html).toContain('Nov 17, 2026');
+  });
+});
