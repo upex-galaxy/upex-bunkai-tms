@@ -162,6 +162,12 @@ const ActivityItemSchema = z
       title_change: z.object({ from: z.string(), to: z.string() }).nullable(),
       severity_change: z.object({ from: z.enum(['P1', 'P2', 'P3', 'P4']), to: z.enum(['P1', 'P2', 'P3', 'P4']) }).nullable(),
     }),
+    activityItemVariant('BugArchived', 'bug.archived', 'bug', {
+      title: z.string().nullable(),
+    }),
+    activityItemVariant('BugRestored', 'bug.restored', 'bug', {
+      title: z.string().nullable(),
+    }),
     // BK-1899 — projection of migration 0130: the Milestone's name.
     activityItemVariant('MilestoneArchived', 'milestone.archived', 'milestone', {
       name: z.string().nullable(),

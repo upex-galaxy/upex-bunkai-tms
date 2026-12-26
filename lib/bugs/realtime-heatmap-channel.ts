@@ -7,7 +7,7 @@
 // `lib/runs/realtime-run-channel.ts`, never re-derived here.
 
 export interface HeatmapChannelBinding {
-  event: 'INSERT'
+  event: 'INSERT' | 'UPDATE'
   schema: 'public'
   table: 'bugs'
   filter: string
@@ -25,9 +25,9 @@ export interface HeatmapChannelConfig {
 // `maxWaitMs`.
 export const HEATMAP_REFETCH_MAX_WAIT_MS = 2000;
 
-// INSERT only, filtered to the Project on screen. Heatmap figures depend only
-// on a defect's created_at and module, and a defect is never deleted or
-// re-attributed, so assignment and status UPDATEs move no figure. RLS
+// INSERT and UPDATE, filtered to the Project on screen. Archiving and restoring
+// a defect are UPDATEs that move the figures (BK-3309); other UPDATEs only cost a
+// coalesced re-read, because Realtime cannot filter on the changed column. RLS
 // (`bugs_select_workspace_member`, 0046_bugs.sql) scopes delivery to the
 // subscriber's workspaces; the `project_id` filter is what keeps another
 // Project of the same workspace from triggering a refresh.
@@ -43,6 +43,7 @@ export function buildHeatmapChannelConfig(projectId: string, instance: number): 
     channelName: `bugs-heatmap-${projectId}-${instance}`,
     bindings: [
       { event: 'INSERT', schema: 'public', table: 'bugs', filter: `project_id=eq.${projectId}` },
+      { event: 'UPDATE', schema: 'public', table: 'bugs', filter: `project_id=eq.${projectId}` },
     ],
   };
 }

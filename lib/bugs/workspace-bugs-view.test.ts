@@ -31,6 +31,9 @@ function bug(overrides: Partial<WorkspaceBugItem> = {}): WorkspaceBugItem {
     assignee_user_id: null,
     assignee: null,
     created_at: '2026-11-17T10:00:00+00:00',
+    archived_at: null,
+    archived_by: null,
+    archiver: null,
     ...overrides,
   };
 }

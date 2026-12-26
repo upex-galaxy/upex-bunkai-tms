@@ -1,7 +1,7 @@
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decodeBugsCursor } from '@lib/bugs/list-cursor';
-import { countWorkspaceBugs, listWorkspaceBugProjects, listWorkspaceBugs } from '@lib/bugs/workspace-bugs';
+import { countArchivedWorkspaceBugs, countWorkspaceBugs, listWorkspaceBugProjects, listWorkspaceBugs } from '@lib/bugs/workspace-bugs';
 import { describe, expect, test } from 'bun:test';
 
 // BK-555 — the shared read behind GET /api/v1/workspaces/{id}/bugs and the
@@ -47,6 +47,11 @@ interface FakeState {
   projectsResult: { data: unknown, error: unknown }
 }
 
+interface CountQuery {
+  is: (column: string, value: unknown) => CountQuery
+  not: (column: string, operator: string, value: unknown) => CountQuery
+}
+
 function fakeDb(state: FakeState): SupabaseClient<Database> {
   return {
     rpc: async (name: string, args: Record<string, unknown>) => {
@@ -68,12 +73,17 @@ function fakeDb(state: FakeState): SupabaseClient<Database> {
           return {
             eq: (column: string, value: unknown) => {
               call.filters.push(['eq', column, value]);
-              return {
-                is: async (isColumn: string, isValue: unknown) => {
+              const query: CountQuery = Object.assign(Promise.resolve(state.countResult), {
+                is: (isColumn: string, isValue: unknown) => {
                   call.filters.push(['is', isColumn, isValue]);
-                  return state.countResult;
+                  return query;
                 },
-              };
+                not: (notColumn: string, operator: string, notValue: unknown) => {
+                  call.filters.push([`not.${operator}`, notColumn, notValue]);
+                  return query;
+                },
+              });
+              return query;
             },
           };
         },
@@ -97,12 +107,13 @@ function newState(overrides: Partial<FakeState> = {}): FakeState {
 }
 
 describe('countWorkspaceBugs', () => {
-  test('counts the workspace\'s defects on live modules only (AC-02, AC-19)', async () => {
+  test('counts the workspace\'s active defects on live modules only (AC-02, AC-19, BK-3309 AC-04)', async () => {
     const state = newState({ countResult: { count: 12, error: null } });
     expect(await countWorkspaceBugs(fakeDb(state), WORKSPACE_ID)).toBe(12);
     expect(state.countCalls[0].select).toBe('id, modules!inner(archived_at)');
     expect(state.countCalls[0].filters).toEqual([
       ['eq', 'workspace_id', WORKSPACE_ID],
+      ['is', 'archived_at', null],
       ['is', 'modules.archived_at', null],
     ]);
   });
@@ -110,6 +121,36 @@ describe('countWorkspaceBugs', () => {
   test('a failed count is null, so the badge hides instead of showing 0', async () => {
     const state = newState({ countResult: { count: null, error: { message: 'boom' } } });
     expect(await countWorkspaceBugs(fakeDb(state), WORKSPACE_ID)).toBeNull();
+  });
+});
+
+describe('listWorkspaceBugs, archived only (BK-3309)', () => {
+  test('asks for archived defects, counts them on any module and resolves who archived each one', async () => {
+    const other = '66666666-6666-4666-8666-666666666666';
+    const state = newState({ countResult: { count: 2, error: null } });
+    state.rpcResults.bunkai_list_workspace_bugs = {
+      data: { data: [row({ assignee_user_id: USER_ID, archived_at: CREATED_AT, archived_by: other }), row({ archived_at: CREATED_AT, archived_by: null })], aggregates: ZERO, next_cursor: null },
+      error: null,
+    };
+    state.rpcResults.bunkai_resolve_activity_actors = { data: [{ user_id: other, email: 'ana@example.com' }], error: null };
+    const result = await listWorkspaceBugs(fakeDb(state), { workspaceId: WORKSPACE_ID, archivedOnly: true });
+
+    expect(state.rpcCalls[0].args.p_archived_only).toBe(true);
+    expect(state.rpcCalls[1].args.p_user_ids).toEqual([USER_ID, other]);
+    expect(state.countCalls[0].filters).toEqual([['eq', 'workspace_id', WORKSPACE_ID], ['not.is', 'archived_at', null]]);
+    expect(result.ok && result.page.workspace_bug_count).toBe(2);
+    expect(result.ok && result.page.data.map(item => item.archiver)).toEqual([{ user_id: other, email: 'ana@example.com' }, null]);
+  });
+
+  test('the active list never sends the archived switch', async () => {
+    const state = newState();
+    await listWorkspaceBugs(fakeDb(state), { workspaceId: WORKSPACE_ID });
+    expect(state.rpcCalls[0].args.p_archived_only).toBeUndefined();
+  });
+
+  test('a failed archived count is null', async () => {
+    const state = newState({ countResult: { count: null, error: { message: 'boom' } } });
+    expect(await countArchivedWorkspaceBugs(fakeDb(state), WORKSPACE_ID)).toBeNull();
   });
 });
 
