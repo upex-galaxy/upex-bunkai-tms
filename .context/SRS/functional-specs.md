@@ -297,8 +297,9 @@
 - **Processing**: Insert `activity_log` row `{ actor_id, action, entity_type, entity_id, payload_summary, at }` for use in the Workspace activity timeline. NOT compliance-grade — Enterprise audit log is Phase 3.
 
 ### {{PROJECT_KEY}}-039 — Soft-delete
-- **Applies to**: Modules, US, AC, ATC, Tests.
+- **Applies to**: Modules, US, AC, ATC, Tests, Bugs.
 - **Processing**: `DELETE` endpoints set `archived_at = now()`. Listing endpoints filter `archived_at IS NULL` by default; `?include_archived=true` opts-in. Hard-delete only via admin endpoint with confirmation header.
+- **Bugs**: archived with `POST /api/v1/bugs/{id}/archive` and brought back with `POST /api/v1/bugs/{id}/restore`, both idempotent; there is no `DELETE`. An archived bug keeps its status, severity, assignee and evidence, and is read-only (`409 bug_archived`) until restored.
 
 ### {{PROJECT_KEY}}-040 — Realtime row subscriptions
 - **Applies to**: `runs`, `run_atcs`, `run_steps`, `bugs`.
