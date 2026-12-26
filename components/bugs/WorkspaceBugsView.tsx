@@ -2,7 +2,9 @@
 
 import type { BugSeverity, BugStatus } from '@lib/bugs/constants';
 import type { BugAggregates } from '@lib/bugs/list-view';
-import type { WorkspaceBugFilters, WorkspaceBugItem, WorkspaceBugsPage } from '@lib/bugs/workspace-bugs-constants';
+import type { WorkspaceBugFilters, WorkspaceBugItem, WorkspaceBugsPage, WorkspaceBugsViewKind } from '@lib/bugs/workspace-bugs-constants';
+import { READ_ONLY_PROJECT_NOTE } from '@components/billing/ReadOnlyProjectNotice';
+import { BugRowRestore } from '@components/bugs/BugArchiveControls';
 import { CountChip, FilterChip, SEVERITY_FILTER_TONE, STATUS_FILTER_LABEL, STATUS_FILTER_TONE } from '@components/bugs/BugsListView';
 import { Button } from '@components/ui/button';
 import { Card } from '@components/ui/card';
@@ -14,9 +16,13 @@ import {
   formatWorkspaceBugRow,
   hasActiveWorkspaceBugFilters,
   resolveWorkspaceBugsViewState,
+  withoutBug,
+  WORKSPACE_BUGS_ARCHIVED_EMPTY_COPY,
   WORKSPACE_BUGS_EMPTY_COPY,
   WORKSPACE_BUGS_ERROR_MESSAGE,
   workspaceBugsFootText,
+  workspaceBugsPath,
+  workspaceBugsTotalText,
 } from '@lib/bugs/workspace-bugs-view';
 import { cn } from '@lib/utils';
 import { ArrowDown, Inbox, Play, RefreshCw, SearchX, User, X } from 'lucide-react';
@@ -35,12 +41,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // filter change, Retry, "Load more defects") through
 // GET /api/v1/workspaces/{id}/bugs. It only reads: a row opens the defect's
 // record inside its owning Project, and no control assigns, advances or edits.
+// BK-3309 (§5 D108): `view="archived"` is the same screen over the archived
+// defects, with who and when, and a Restore for a writer.
 
 interface WorkspaceBugsViewProps {
   workspaceId: string
   projects: { id: string, name: string }[]
   initialPage: WorkspaceBugsPage
   initialError?: string | null
+  view?: WorkspaceBugsViewKind
+  canWrite?: boolean
+  readOnlyProjectSlugs?: readonly string[]
 }
 
 interface ApiErrorBody {
@@ -48,6 +59,7 @@ interface ApiErrorBody {
 }
 
 const COLUMNS = ['Defect', 'Title', 'Project', 'Module', 'Severity', 'Status', 'Assignee', 'Origin'];
+const NO_READ_ONLY_PROJECTS: readonly string[] = [];
 
 const LABEL_CLASS = 'text-2xs font-semibold uppercase tracking-[0.04em] text-fg-2';
 const TH_CLASS = 'whitespace-nowrap border-b border-stroke-2 bg-surface-1 px-3 py-2 text-left text-2xs font-medium uppercase tracking-[0.06em] text-fg-3';
@@ -55,13 +67,13 @@ const TD_CLASS = 'whitespace-nowrap border-t border-stroke-1 px-3 py-1.5';
 const LINK_CLASS = 'rounded-1 underline decoration-transparent underline-offset-2 transition-colors duration-token ease-token focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent';
 
 async function fetchPage(
-  workspaceId: string,
+  path: string,
   filters: WorkspaceBugFilters,
   cursor: string | null,
   signal: AbortSignal,
 ): Promise<{ ok: true, page: WorkspaceBugsPage } | { ok: false, message: string }> {
   const params = buildWorkspaceBugsParams(filters, cursor);
-  const response = await fetch(`/api/v1/workspaces/${workspaceId}/bugs?${params}`, { signal });
+  const response = await fetch(`${path}?${params}`, { signal });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     return { ok: false, message: body.error?.message ?? WORKSPACE_BUGS_ERROR_MESSAGE };
@@ -73,7 +85,18 @@ function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter(v => v !== value) : [...list, value];
 }
 
-export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialError = null }: WorkspaceBugsViewProps) {
+export function WorkspaceBugsView({
+  workspaceId,
+  projects,
+  initialPage,
+  initialError = null,
+  view = 'active',
+  canWrite = false,
+  readOnlyProjectSlugs = NO_READ_ONLY_PROJECTS,
+}: WorkspaceBugsViewProps) {
+  const archived = view === 'archived';
+  const path = workspaceBugsPath(workspaceId, view);
+  const emptyCopy = archived ? WORKSPACE_BUGS_ARCHIVED_EMPTY_COPY : WORKSPACE_BUGS_EMPTY_COPY;
   const [filters, setFilters] = useState<WorkspaceBugFilters>(EMPTY_WORKSPACE_BUG_FILTERS);
   const [items, setItems] = useState<WorkspaceBugItem[]>(initialPage.data);
   const [aggregates, setAggregates] = useState<BugAggregates>(initialPage.aggregates);
@@ -96,6 +119,7 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
   }, []);
   useEffect(() => () => inFlight.current?.abort(), []);
 
+  const countLabelRef = useRef<HTMLSpanElement | null>(null);
   const footRef = useRef<HTMLDivElement | null>(null);
   const focusFootAfterAppend = useRef(false);
 
@@ -106,7 +130,7 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
     setLoadingMore(false);
     setAppendError(null);
     try {
-      const result = await fetchPage(workspaceId, nextFilters, null, signal);
+      const result = await fetchPage(path, nextFilters, null, signal);
       if (signal.aborted) { return; }
       if (!result.ok) {
         setError(result.message);
@@ -126,7 +150,7 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
         setLoading(false);
       }
     }
-  }, [workspaceId]);
+  }, [path]);
 
   // Re-query page 1 on every filter change. The first run is skipped: the
   // server already delivered the unfiltered page 1.
@@ -140,6 +164,11 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
     void loadFirstPage(filters, controller);
     return () => controller.abort();
   }, [filters, loadFirstPage, startRequest]);
+
+  const pageEmptied = items.length === 0 && cursor !== null && !loading && error === null;
+  useEffect(() => {
+    if (pageEmptied) { void loadFirstPage(filters, startRequest()); }
+  }, [pageEmptied, filters, loadFirstPage, startRequest]);
 
   // Move focus off "Load more defects" when the final append unmounts it.
   useEffect(() => {
@@ -163,7 +192,7 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
     setLoadingMore(true);
     setAppendError(null);
     try {
-      const result = await fetchPage(workspaceId, filters, cursor, signal);
+      const result = await fetchPage(path, filters, cursor, signal);
       if (signal.aborted) { return; }
       if (!result.ok) {
         setAppendError(result.message);
@@ -191,6 +220,13 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
   // Retry re-runs the same query with the filters still applied (AC-17).
   const retry = () => {
     void loadFirstPage(filters, startRequest());
+  };
+
+  const dropRestored = (bug: WorkspaceBugItem) => {
+    countLabelRef.current?.focus({ preventScroll: true });
+    setItems(current => current.filter(item => item.id !== bug.id));
+    setAggregates(current => withoutBug(current, bug));
+    setTotal(current => (current === null ? null : Math.max(0, current - 1)));
   };
 
   const hasActiveFilters = hasActiveWorkspaceBugFilters(filters);
@@ -274,7 +310,7 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
             </div>
           )}
 
-          <span className="text-xs text-fg-3" aria-live="polite" aria-busy={loading} data-testid="workspace-bugs-count-label">
+          <span ref={countLabelRef} tabIndex={-1} className="text-xs text-fg-3 outline-none" aria-live="polite" aria-busy={loading} data-testid="workspace-bugs-count-label">
             {loading
               ? (
                   <>
@@ -284,7 +320,7 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
                 )
               : total === null
                 ? null
-                : `${total} ${total === 1 ? 'defect' : 'defects'} in this workspace`}
+                : workspaceBugsTotalText(total, view)}
           </span>
 
           {/* Counts over the WHOLE filtered set (AC-12), shown in every
@@ -334,16 +370,16 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
             {!loading && viewState === 'empty-workspace' && (
               <div data-testid="workspace-bugs-empty" className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <Inbox size={18} className="text-fg-3" />
-                <span className="text-md font-semibold text-fg-1">{WORKSPACE_BUGS_EMPTY_COPY['empty-workspace'].title}</span>
-                <span className="max-w-[46ch] text-sm text-fg-3">{WORKSPACE_BUGS_EMPTY_COPY['empty-workspace'].description}</span>
+                <span className="text-md font-semibold text-fg-1">{emptyCopy['empty-workspace'].title}</span>
+                <span className="max-w-[46ch] text-sm text-fg-3">{emptyCopy['empty-workspace'].description}</span>
               </div>
             )}
 
             {!loading && viewState === 'empty-no-match' && (
               <div data-testid="workspace-bugs-no-match" className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <SearchX size={18} className="text-fg-3" />
-                <span className="text-md font-semibold text-fg-1">{WORKSPACE_BUGS_EMPTY_COPY['empty-no-match'].title}</span>
-                <span className="max-w-[46ch] text-sm text-fg-3">{WORKSPACE_BUGS_EMPTY_COPY['empty-no-match'].description}</span>
+                <span className="text-md font-semibold text-fg-1">{emptyCopy['empty-no-match'].title}</span>
+                <span className="max-w-[46ch] text-sm text-fg-3">{emptyCopy['empty-no-match'].description}</span>
                 <Button type="button" size="sm" data-testid="workspace-bugs-no-match-clear" onClick={clearFilters}>
                   <X size={12} />
                   Clear all filters
@@ -358,10 +394,21 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
                     <thead>
                       <tr>
                         {COLUMNS.map(column => <th key={column} scope="col" className={TH_CLASS}>{column}</th>)}
+                        {archived && <th scope="col" className={TH_CLASS}>Archived</th>}
+                        {archived && <th scope="col" className={TH_CLASS}><span className="sr-only">Restore</span></th>}
                       </tr>
                     </thead>
                     <tbody data-testid="workspace-bugs-rows">
-                      {items.map(bug => <WorkspaceBugRowView key={bug.id} bug={bug} />)}
+                      {items.map(bug => (
+                        <WorkspaceBugRowView
+                          key={bug.id}
+                          bug={bug}
+                          archived={archived}
+                          canWrite={canWrite}
+                          readOnly={bug.project_slug !== null && readOnlyProjectSlugs.includes(bug.project_slug)}
+                          onRestored={() => dropRestored(bug)}
+                        />
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -404,7 +451,15 @@ export function WorkspaceBugsView({ workspaceId, projects, initialPage, initialE
   );
 }
 
-function WorkspaceBugRowView({ bug }: { bug: WorkspaceBugItem }) {
+interface WorkspaceBugRowViewProps {
+  bug: WorkspaceBugItem
+  archived: boolean
+  canWrite: boolean
+  readOnly: boolean
+  onRestored: () => void
+}
+
+function WorkspaceBugRowView({ bug, archived, canWrite, readOnly, onRestored }: WorkspaceBugRowViewProps) {
   const row = formatWorkspaceBugRow(bug);
   const openTitle = `Open this defect in ${row.projectName}`;
 
@@ -470,6 +525,18 @@ function WorkspaceBugRowView({ bug }: { bug: WorkspaceBugItem }) {
           {row.originLabel}
         </span>
       </td>
+      {archived && (
+        <td className={TD_CLASS}>
+          <span className="block text-xs text-fg-1" data-testid={`workspace-bugs-archived-by-${row.id}`}>{row.archivedByLabel}</span>
+          <span className="block font-mono text-xs text-fg-3" data-testid={`workspace-bugs-archived-at-${row.id}`}>{row.archivedAtLabel}</span>
+        </td>
+      )}
+      {archived && (
+        <td className={cn(TD_CLASS, 'text-right')}>
+          {canWrite && !readOnly && <BugRowRestore bug={bug} onRestored={onRestored} />}
+          {canWrite && readOnly && <span className="text-xs text-fg-3">{READ_ONLY_PROJECT_NOTE}</span>}
+        </td>
+      )}
     </tr>
   );
 }
@@ -523,11 +590,49 @@ export function WorkspaceBugsSkeleton() {
   );
 }
 
-export function WorkspaceBugsPageHeader() {
+const VIEW_LINKS: { key: WorkspaceBugsViewKind, label: string, href: string }[] = [
+  { key: 'active', label: 'Active', href: '/bugs' },
+  { key: 'archived', label: 'Archived', href: '/bugs?view=archived' },
+];
+
+function WorkspaceBugsViewToggle({ active }: { active: WorkspaceBugsViewKind }) {
   return (
-    <div className="border-b border-stroke-2 px-6 py-4">
-      <h1 className="text-2xl font-bold tracking-tight text-fg-0">Bug Reports</h1>
-      <p className="text-sm text-fg-2">Every defect across the projects in this workspace.</p>
+    <div
+      role="group"
+      aria-label="Bug Reports view"
+      data-testid="workspace-bugs-view-toggle"
+      className="inline-flex overflow-hidden rounded-2 border border-stroke-2 bg-surface-2"
+    >
+      {VIEW_LINKS.map(link => (
+        <Link
+          key={link.key}
+          href={link.href}
+          data-testid={`workspace-bugs-view-${link.key}`}
+          aria-current={active === link.key ? 'page' : undefined}
+          className={cn(
+            'inline-flex h-6.5 items-center border-r border-stroke-1 px-2.5 text-xs font-medium tracking-[0.02em] transition-colors duration-token ease-token last:border-r-0',
+            active === link.key ? 'bg-surface-5 text-fg-0' : 'text-fg-2 hover:bg-surface-4 hover:text-fg-1',
+          )}
+        >
+          {link.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function WorkspaceBugsPageHeader({ view }: { view?: WorkspaceBugsViewKind }) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stroke-2 px-6 py-4">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-fg-0">Bug Reports</h1>
+        <p className="text-sm text-fg-2">
+          {view === 'archived'
+            ? 'Archived defects across the projects in this workspace.'
+            : 'Every defect across the projects in this workspace.'}
+        </p>
+      </div>
+      {view !== undefined && <WorkspaceBugsViewToggle active={view} />}
     </div>
   );
 }

@@ -44,6 +44,8 @@ export interface BugDetailInput {
   content_version: number
   created_by: string | null
   created_at: string
+  archived_at?: string | null
+  archived_by?: string | null
   module: { id: string, name: string, path: string, archived_at: string | null } | null
   origin: BugDetailOrigin | null
 }

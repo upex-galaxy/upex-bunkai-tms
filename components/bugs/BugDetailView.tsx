@@ -1,5 +1,6 @@
 import type { BugDetailInput } from '@lib/bugs/detail-view';
 import type { HTMLAttributes } from 'react';
+import { BugArchiveButton, BugArchivedBanner } from '@components/bugs/BugArchiveControls';
 import { BugCorrection } from '@components/bugs/BugCorrectionDialog';
 import { buttonVariants } from '@components/ui/button';
 import { Card } from '@components/ui/card';
@@ -27,22 +28,26 @@ import Link from 'next/link';
 // not disabled, absent. BK-1835: the one exception is the Edit trigger of
 // `BugCorrection`, rendered only when `canCorrect` (a member who can write);
 // a Viewer's render of this file is unchanged, with no control at all.
+// BK-3309 (master-design-plan §5 D108): the same writer also gets Archive, and
+// on an archived defect only Restore, in the banner.
 
 export interface BugDetailViewProps {
   bug: BugDetailInput
   assigneeEmail: string | null
   reporterEmail: string | null
+  archiverEmail?: string | null
   projectSlug: string
   canCorrect?: boolean
 }
 
-export function BugDetailView({ bug, assigneeEmail, reporterEmail, projectSlug, canCorrect = false }: BugDetailViewProps) {
+export function BugDetailView({ bug, assigneeEmail, reporterEmail, archiverEmail = null, projectSlug, canCorrect = false }: BugDetailViewProps) {
   const reporterLabel = reporterEmail ?? 'Unknown';
   const origin = resolveBugOriginView(bug.origin);
   const steps = splitStepsToReproduce(bug.steps_to_reproduce);
   // BK-594 — links and filed images together, in the order they were filed.
   const evidenceRows = buildBugEvidenceRows(bug);
   const moduleArchived = isModuleArchived(bug.module);
+  const archivedAt = bug.archived_at ?? null;
 
   return (
     <div className="flex flex-col gap-4 p-6" data-testid="bug-detail-view">
@@ -54,6 +59,10 @@ export function BugDetailView({ bug, assigneeEmail, reporterEmail, projectSlug, 
         <ArrowLeft className="size-3.5" aria-hidden="true" />
         Bug Reports
       </Link>
+
+      {archivedAt !== null && (
+        <BugArchivedBanner bug={bug} archivedAt={archivedAt} archiverEmail={archiverEmail} canRestore={canCorrect} />
+      )}
 
       <header className="flex flex-col gap-2" data-testid="bug-detail-header">
         <div className="flex flex-wrap items-center gap-2">
@@ -74,20 +83,26 @@ export function BugDetailView({ bug, assigneeEmail, reporterEmail, projectSlug, 
             <span className="dot" data-status={statusToken(bug.status)} />
             {statusLabel(bug.status)}
           </span>
+          {archivedAt !== null && (
+            <span className="status-chip" data-status="skipped" data-testid="bug-detail-archived-tag">Archived</span>
+          )}
         </div>
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-lg font-semibold text-fg-0" data-testid="bug-detail-title">{bug.title}</h1>
-          {canCorrect && (
-            <BugCorrection
-              bugId={bug.id}
-              bug={{
-                title: bug.title,
-                severity: bug.severity,
-                description: bug.description,
-                steps_to_reproduce: bug.steps_to_reproduce,
-                content_version: bug.content_version,
-              }}
-            />
+          {canCorrect && archivedAt === null && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              <BugCorrection
+                bugId={bug.id}
+                bug={{
+                  title: bug.title,
+                  severity: bug.severity,
+                  description: bug.description,
+                  steps_to_reproduce: bug.steps_to_reproduce,
+                  content_version: bug.content_version,
+                }}
+              />
+              <BugArchiveButton bug={bug} />
+            </div>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-2">

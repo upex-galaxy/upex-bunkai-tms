@@ -55,6 +55,8 @@ export interface WorkspaceBugFilters {
   severities: BugSeverity[]
 }
 
+export type WorkspaceBugsViewKind = 'active' | 'archived';
+
 export const EMPTY_WORKSPACE_BUG_FILTERS: WorkspaceBugFilters = {
   projectId: null,
   statuses: [],
