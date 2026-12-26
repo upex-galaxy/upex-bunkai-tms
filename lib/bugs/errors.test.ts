@@ -113,6 +113,13 @@ describe('mapBugRpcError', () => {
     expect(err.details).toEqual({ reason: 'bug_changed' });
   });
 
+  test('BK-3309: 45321 → conflict 409 (bug_archived)', () => {
+    const err = capture({ code: '45321', message: 'bug_archived' }, { notFoundEntity: 'bug' });
+    expect(err.code).toBe('conflict');
+    expect(err.status).toBe(409);
+    expect(err.details).toEqual({ reason: 'bug_archived' });
+  });
+
   test('45300 → validation_failed 422 (bugs_module_outside_project)', () => {
     const err = capture({ code: '45300', message: 'bugs_module_outside_project' });
     expect(err.code).toBe('validation_failed');

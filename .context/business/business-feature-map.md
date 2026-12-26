@@ -222,7 +222,7 @@ Each feature row maps to:
 | -------- | ----------------------------------------------------------------------------------------- | ------- | ------------------- | --- | ------------------------------ | --------------- |
 | FEAT-044 | Idempotency-Key header (opt-in per endpoint; adopted by POST /tests + POST /runs)         | (infra) | {{PROJECT_KEY}}-037 | yes | Community / Cloud / Enterprise | Karim           |
 | FEAT-045 | Audit-light activity log (state-changing endpoints)                                       | (infra) | {{PROJECT_KEY}}-038 | yes | Community / Cloud / Enterprise | Mateo           |
-| FEAT-046 | Soft-delete (Modules / US / AC / ATC / Tests with `archived_at`)                          | (infra) | {{PROJECT_KEY}}-039 | yes | Community / Cloud / Enterprise | Elena           |
+| FEAT-046 | Soft-delete (Modules / US / AC / ATC / Tests / Bugs with `archived_at`)                   | (infra) | {{PROJECT_KEY}}-039 | yes | Community / Cloud / Enterprise | Elena           |
 | FEAT-047 | Realtime row subscriptions on `runs`, `run_atcs`, `run_steps`, `bugs` (Supabase Realtime) | (infra) | {{PROJECT_KEY}}-040 | yes | Community / Cloud / Enterprise | Elena, Karim    |
 
 **Capabilities:**

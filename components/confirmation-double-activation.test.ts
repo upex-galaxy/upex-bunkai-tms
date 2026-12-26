@@ -37,6 +37,7 @@ const { EvidenceLightbox } = await import('@components/runs/EvidenceLightbox');
 const { QueueConfirmDialog } = await import('@components/tracker-settings/QueueConfirmDialog');
 const { ChangeMemberRoleModal } = await import('@components/workspaces/ChangeMemberRoleModal');
 const { RemoveMemberModal } = await import('@components/workspaces/RemoveMemberModal');
+const { BugArchiveButton } = await import('@components/bugs/BugArchiveControls');
 const { TestArchiveButton } = await import('@components/tests/TestArchiveControls');
 
 const realFetch = globalThis.fetch;
@@ -149,6 +150,16 @@ const CASES: Case[] = [
       await act(async () => { byId('test-detail-archive')!.click(); });
     },
     dismissed: () => byId('archive-test-modal') === null,
+  },
+  {
+    name: 'Archive defect',
+    dialog: 'archive-bug-modal',
+    cancel: 'archive-bug-cancel',
+    open: async () => {
+      mount(createElement(BugArchiveButton, { bug: { id: 'b1', title: 'Pay button is dead' } }));
+      await act(async () => { byId('bug-detail-archive')!.click(); });
+    },
+    dismissed: () => byId('archive-bug-modal') === null,
   },
   {
     name: 'Remove display name',

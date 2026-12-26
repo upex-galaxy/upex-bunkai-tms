@@ -26,6 +26,7 @@ export interface WorkspaceBugsListParams {
   severities?: BugSeverity[] | null
   limit?: number
   cursor?: BugsCursor | null
+  archivedOnly?: boolean
 }
 
 // A failed read is `ok: false`, never an empty page: an empty page is the
@@ -33,7 +34,7 @@ export interface WorkspaceBugsListParams {
 // apart (AC-14 vs AC-17).
 export type WorkspaceBugsResult = { ok: true, page: WorkspaceBugsPage } | { ok: false };
 
-type RpcRow = Omit<WorkspaceBugItem, 'assignee'>;
+type RpcRow = Omit<WorkspaceBugItem, 'assignee' | 'archiver'>;
 
 interface RpcPayload {
   data: RpcRow[] | null
@@ -42,8 +43,8 @@ interface RpcPayload {
 }
 
 // The sidebar badge and the API's `workspace_bug_count`. Same RLS, the same
-// workspace predicate and the same archived-module exclusion as the unfiltered
-// list (0132), so the count equals the number of defects the unfiltered index
+// workspace predicate and the same archived-module and archived-defect
+// exclusions as the unfiltered list (0132, 0163), so the count equals the number of defects the unfiltered index
 // pages through (AC-02, AC-19). A plain `count(*) where workspace_id` would
 // count defects on archived modules. `null` on a failed read: the badge hides
 // rather than showing a false 0.
@@ -52,7 +53,17 @@ export async function countWorkspaceBugs(db: Db, workspaceId: string): Promise<n
     .from('bugs')
     .select('id, modules!inner(archived_at)', { count: 'exact', head: true })
     .eq('workspace_id', workspaceId)
+    .is('archived_at', null)
     .is('modules.archived_at', null);
+  return error ? null : (count ?? 0);
+}
+
+export async function countArchivedWorkspaceBugs(db: Db, workspaceId: string): Promise<number | null> {
+  const { count, error } = await db
+    .from('bugs')
+    .select('id', { count: 'exact', head: true })
+    .eq('workspace_id', workspaceId)
+    .not('archived_at', 'is', null);
   return error ? null : (count ?? 0);
 }
 
@@ -60,6 +71,7 @@ export async function listWorkspaceBugs(db: Db, params: WorkspaceBugsListParams)
   const [list, count] = await Promise.all([
     listWorkspaceBugsRpc(db, {
       workspaceId: params.workspaceId,
+      archivedOnly: params.archivedOnly,
       projectId: params.projectId ?? null,
       statuses: params.statuses && params.statuses.length > 0 ? params.statuses : null,
       severities: params.severities && params.severities.length > 0 ? params.severities : null,
@@ -68,7 +80,7 @@ export async function listWorkspaceBugs(db: Db, params: WorkspaceBugsListParams)
       cursorCreatedAt: params.cursor?.createdAt ?? null,
       cursorId: params.cursor?.id ?? null,
     }),
-    countWorkspaceBugs(db, params.workspaceId),
+    params.archivedOnly ? countArchivedWorkspaceBugs(db, params.workspaceId) : countWorkspaceBugs(db, params.workspaceId),
   ]);
 
   if (list.error !== null || count === null) {
@@ -78,12 +90,12 @@ export async function listWorkspaceBugs(db: Db, params: WorkspaceBugsListParams)
   const payload = list.data as unknown as RpcPayload;
   const rows = payload.data ?? [];
 
-  // Assignee emails for THIS page only, through the same resolver the Project
+  // Assignee and archiver emails for THIS page only, through the same resolver the Project
   // list uses (ADR-0011). It admits every active member, Viewer included.
-  const assigneeIds = [...new Set(rows.map(r => r.assignee_user_id).filter((id): id is string => id !== null))];
+  const personIds = [...new Set(rows.flatMap(r => [r.assignee_user_id, r.archived_by]).filter((id): id is string => id != null))];
   const emailById = new Map<string, string | null>();
-  if (assigneeIds.length > 0) {
-    const { data: resolved, error } = await resolveActivityActors(db, { workspaceId: params.workspaceId, userIds: assigneeIds });
+  if (personIds.length > 0) {
+    const { data: resolved, error } = await resolveActivityActors(db, { workspaceId: params.workspaceId, userIds: personIds });
     if (error) {
       return { ok: false };
     }
@@ -100,6 +112,9 @@ export async function listWorkspaceBugs(db: Db, params: WorkspaceBugsListParams)
         assignee: row.assignee_user_id === null
           ? null
           : { user_id: row.assignee_user_id, email: emailById.get(row.assignee_user_id) ?? null },
+        archiver: row.archived_by == null
+          ? null
+          : { user_id: row.archived_by, email: emailById.get(row.archived_by) ?? null },
       })),
       aggregates: payload.aggregates,
       // The RPC returns the raw keyset position; the wire token is the Project

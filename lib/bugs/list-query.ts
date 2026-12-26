@@ -44,6 +44,7 @@ export const BugsListQuerySchema = z.object({
   module_id: z.string().uuid().optional(),
   status: StatusListSchema.optional(),
   severity: SeverityListSchema.optional(),
+  include_archived: z.string().transform(value => value === 'true').default(false),
   cursor: z.string().min(1).optional(),
   limit: z.coerce
     .number()
@@ -60,7 +61,7 @@ export type BugsListQuery = z.infer<typeof BugsListQuerySchema>;
 // applies and a missing `limit` takes the default (mirrors `parseActivityParams`).
 export function parseBugsListParams(params: URLSearchParams): BugsListQuery {
   const raw: Record<string, string> = {};
-  for (const key of ['project_id', 'module_id', 'status', 'severity', 'cursor', 'limit'] as const) {
+  for (const key of ['project_id', 'module_id', 'status', 'severity', 'include_archived', 'cursor', 'limit'] as const) {
     const value = params.get(key);
     if (value !== null) {
       raw[key] = value;

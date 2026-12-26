@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from 'react';
 // (AC-10) sit in the toolbar above the grid.
 //
 // BK-718 — the heatmap keeps itself current while it is on screen: a
-// Realtime subscription to defect INSERTs for this Project (ADR-0010, third
+// Realtime subscription to defect INSERTs and UPDATEs for this Project (ADR-0010, third
 // consumer of the BK-35 pattern) re-reads the whole report on an event, on
 // the first connect and on every reconnect. That background read is SILENT:
 // it never dims the grid and never shows the error card; on success the

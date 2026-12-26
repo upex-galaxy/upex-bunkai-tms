@@ -4,10 +4,13 @@ import {
   buildWorkspaceBugsParams,
   formatWorkspaceBugRow,
   hasActiveWorkspaceBugFilters,
+  resolveWorkspaceBugsView,
   resolveWorkspaceBugsViewState,
   WORKSPACE_BUGS_EMPTY_COPY,
   WORKSPACE_BUGS_ERROR_MESSAGE,
   workspaceBugsFootText,
+  workspaceBugsPath,
+  workspaceBugsTotalText,
 } from '@lib/bugs/workspace-bugs-view';
 import { describe, expect, test } from 'bun:test';
 
@@ -31,6 +34,9 @@ function bug(overrides: Partial<WorkspaceBugItem> = {}): WorkspaceBugItem {
     assignee_user_id: null,
     assignee: null,
     created_at: '2026-11-17T10:00:00+00:00',
+    archived_at: null,
+    archived_by: null,
+    archiver: null,
     ...overrides,
   };
 }
@@ -115,5 +121,30 @@ describe('formatWorkspaceBugRow', () => {
     expect(formatWorkspaceBugRow(bug()).assigneeLabel).toBe('Unassigned');
     expect(formatWorkspaceBugRow(bug({ assignee_user_id: userId, assignee: { user_id: userId, email: 'mateo@example.com' } })).assigneeLabel).toBe('mateo@example.com');
     expect(formatWorkspaceBugRow(bug({ assignee_user_id: userId, assignee: { user_id: userId, email: null } })).assigneeLabel).toBe('Assigned');
+  });
+});
+
+describe('BK-3309 the Archived view', () => {
+  test('only the exact value opens it', () => {
+    expect(resolveWorkspaceBugsView('archived')).toBe('archived');
+    for (const value of [undefined, '', 'ARCHIVED', 'all', ['archived', 'archived']]) {
+      expect(resolveWorkspaceBugsView(value)).toBe('active');
+    }
+  });
+
+  test('each view has its own read', () => {
+    expect(workspaceBugsPath('w1', 'active')).toBe('/api/v1/workspaces/w1/bugs');
+    expect(workspaceBugsPath('w1', 'archived')).toBe('/api/v1/workspaces/w1/bugs/archived');
+  });
+
+  test('the total names what it counts', () => {
+    expect(workspaceBugsTotalText(1, 'active')).toBe('1 defect in this workspace');
+    expect(workspaceBugsTotalText(2, 'archived')).toBe('2 archived defects in this workspace');
+  });
+
+  test('a row carries who archived it and when', () => {
+    const row = formatWorkspaceBugRow(bug({ archived_at: '2026-12-26T10:05:00+00:00', archived_by: 'u1', archiver: { user_id: 'u1', email: 'qa@example.com' } }));
+    expect(row.archivedByLabel).toBe('qa@example.com');
+    expect(row.archivedAtLabel).toBe('2026-12-26 10:05');
   });
 });

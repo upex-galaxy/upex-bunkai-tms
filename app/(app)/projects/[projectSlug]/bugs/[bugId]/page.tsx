@@ -98,7 +98,8 @@ async function BugDetailSection({ projectSlug, bugId }: { projectSlug: string, b
   const bugWorkspaceId = (bug as unknown as { workspace_id: string }).workspace_id;
   const assigneeUserId = (bug as unknown as { assignee_user_id: string | null }).assignee_user_id;
   const reporterUserId = (bug as unknown as { created_by: string | null }).created_by;
-  const actorIds = [...new Set([assigneeUserId, reporterUserId].filter((id): id is string => id !== null))];
+  const archiverUserId = bug.archived_by ?? null;
+  const actorIds = [...new Set([assigneeUserId, reporterUserId, archiverUserId].filter((id): id is string => id !== null))];
   const emailById = new Map<string, string | null>();
   if (actorIds.length > 0) {
     const { data: resolvedActors } = await resolveActivityActors(supabase, {
@@ -111,6 +112,7 @@ async function BugDetailSection({ projectSlug, bugId }: { projectSlug: string, b
   }
   const assigneeEmail = assigneeUserId ? (emailById.get(assigneeUserId) ?? null) : null;
   const reporterEmail = reporterUserId ? (emailById.get(reporterUserId) ?? null) : null;
+  const archiverEmail = archiverUserId ? (emailById.get(archiverUserId) ?? null) : null;
 
   // BK-1835 (AC-04) — the correction is offered only to an active member of
   // the BUG'S OWN workspace whose role can write; the same member+ gate
@@ -137,6 +139,7 @@ async function BugDetailSection({ projectSlug, bugId }: { projectSlug: string, b
       bug={bug}
       assigneeEmail={assigneeEmail}
       reporterEmail={reporterEmail}
+      archiverEmail={archiverEmail}
       projectSlug={projectSlug}
       canCorrect={canCorrect}
     />

@@ -123,6 +123,7 @@ export async function countOpenBugs(
         .eq('workspace_id', params.workspaceId)
         .eq('severity', severity)
         .in('status', openStatuses)
+        .is('archived_at', null)
         .is('modules.archived_at', null),
     })),
   );

@@ -487,6 +487,8 @@ export interface Database {
       }
       bugs: {
         Row: {
+          archived_at: string | null
+          archived_by: string | null
           assignee_user_id: string | null
           atc_id: string | null
           content_version: number
@@ -516,6 +518,8 @@ export interface Database {
           workspace_id: string
         }
         Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
           assignee_user_id?: string | null
           atc_id?: string | null
           content_version?: number
@@ -545,6 +549,8 @@ export interface Database {
           workspace_id: string
         }
         Update: {
+          archived_at?: string | null
+          archived_by?: string | null
           assignee_user_id?: string | null
           atc_id?: string | null
           content_version?: number
@@ -2667,6 +2673,7 @@ export interface Database {
         Args: { p_actor_user_id: string, p_atc_id: string }
         Returns: Json
       }
+      bunkai_archive_bug: { Args: { p_bug_id: string }, Returns: Json }
       bunkai_archive_milestone: {
         Args: { p_milestone_id: string }
         Returns: Json
@@ -3078,6 +3085,7 @@ export interface Database {
           p_cursor_created_at?: string
           p_cursor_id?: string
           p_cursor_severity?: string
+          p_include_archived?: boolean
           p_limit?: number
           p_module_id?: string
           p_project_id: string
@@ -3100,7 +3108,11 @@ export interface Database {
         Returns: string[]
       }
       bunkai_list_project_bugs: {
-        Args: { p_actor_user_id: string, p_project_id: string }
+        Args: {
+          p_actor_user_id: string
+          p_include_archived?: boolean
+          p_project_id: string
+        }
         Returns: Json
       }
       bunkai_list_test_runs: {
@@ -3116,6 +3128,7 @@ export interface Database {
       }
       bunkai_list_workspace_bugs: {
         Args: {
+          p_archived_only?: boolean
           p_cursor_created_at?: string
           p_cursor_id?: string
           p_cursor_severity?: string
@@ -3325,6 +3338,7 @@ export interface Database {
         Args: { p_actor_user_id: string, p_atc_id: string }
         Returns: Json
       }
+      bunkai_restore_bug: { Args: { p_bug_id: string }, Returns: Json }
       bunkai_restore_milestone: {
         Args: { p_milestone_id: string }
         Returns: Json

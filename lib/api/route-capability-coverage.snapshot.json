@@ -131,6 +131,11 @@
     "posture": "public"
   },
   {
+    "file": "app/api/v1/bugs/[id]/archive/route.ts",
+    "method": "POST",
+    "posture": "required:atc:write"
+  },
+  {
     "file": "app/api/v1/bugs/[id]/assign/route.ts",
     "method": "POST",
     "posture": "required:atc:write"
@@ -139,6 +144,11 @@
     "file": "app/api/v1/bugs/[id]/evidence/[attachmentId]/content/route.ts",
     "method": "GET",
     "posture": "required:atc:read"
+  },
+  {
+    "file": "app/api/v1/bugs/[id]/restore/route.ts",
+    "method": "POST",
+    "posture": "required:atc:write"
   },
   {
     "file": "app/api/v1/bugs/[id]/route.ts",
@@ -725,6 +735,11 @@
     "file": "app/api/v1/workspaces/[id]/billing/subscription/resubscribe/route.ts",
     "method": "POST",
     "posture": "required:workspace:admin"
+  },
+  {
+    "file": "app/api/v1/workspaces/[id]/bugs/archived/route.ts",
+    "method": "GET",
+    "posture": "required:atc:read"
   },
   {
     "file": "app/api/v1/workspaces/[id]/bugs/route.ts",

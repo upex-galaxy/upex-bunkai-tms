@@ -7,17 +7,13 @@ import { describe, expect, test } from 'bun:test';
 // lib/runs/realtime-run-channel.test.ts.
 
 describe('buildHeatmapChannelConfig', () => {
-  test('binds INSERT on bugs, filtered to the Project on screen', () => {
+  test('binds INSERT and UPDATE on bugs, so filing, archiving and restoring refresh it, filtered to the Project on screen', () => {
     const config = buildHeatmapChannelConfig('project-1', 1);
 
     expect(config.bindings).toEqual([
       { event: 'INSERT', schema: 'public', table: 'bugs', filter: 'project_id=eq.project-1' },
+      { event: 'UPDATE', schema: 'public', table: 'bugs', filter: 'project_id=eq.project-1' },
     ]);
-  });
-
-  test('never binds UPDATE: assignment and status changes move no heatmap figure', () => {
-    const config = buildHeatmapChannelConfig('project-1', 1);
-    expect(config.bindings.every(binding => binding.event === 'INSERT')).toBe(true);
   });
 
   test('names the channel after the Project and the mount, so a remount never reuses a channel being torn down', () => {

@@ -1,5 +1,6 @@
-import type { BugListRow } from '@lib/bugs/list-view';
-import type { WorkspaceBugFilters, WorkspaceBugItem } from '@lib/bugs/workspace-bugs-constants';
+import type { BugAggregates, BugListRow } from '@lib/bugs/list-view';
+import type { WorkspaceBugFilters, WorkspaceBugItem, WorkspaceBugsViewKind } from '@lib/bugs/workspace-bugs-constants';
+import { formatActivityTime } from '@lib/activity/view';
 import { formatBugListRow } from '@lib/bugs/list-view';
 import { WORKSPACE_BUGS_PAGE_SIZE } from '@lib/bugs/workspace-bugs-constants';
 
@@ -40,13 +41,45 @@ export function buildWorkspaceBugsParams(filters: WorkspaceBugFilters, cursor: s
 export const WORKSPACE_BUGS_EMPTY_COPY: Record<'empty-workspace' | 'empty-no-match', { title: string, description: string }> = {
   'empty-workspace': {
     title: 'No defects to show',
-    description: 'Defects filed in any project of this workspace are listed here. Defects on archived modules are not.',
+    description: 'Defects filed in any project of this workspace are listed here. Archived defects and defects on archived modules are not.',
   },
   'empty-no-match': {
     title: 'No defects match these filters',
     description: 'Nothing in this workspace matches the current filters. This is not an error.',
   },
 };
+
+export const WORKSPACE_BUGS_ARCHIVED_EMPTY_COPY: typeof WORKSPACE_BUGS_EMPTY_COPY = {
+  'empty-workspace': {
+    title: 'No archived defects',
+    description: 'Archived defects of any project in this workspace are listed here until they are restored.',
+  },
+  'empty-no-match': {
+    title: 'No archived defects match these filters',
+    description: 'No archived defect in this workspace matches the current filters. This is not an error.',
+  },
+};
+
+export function resolveWorkspaceBugsView(view: string | string[] | undefined): WorkspaceBugsViewKind {
+  return view === 'archived' ? 'archived' : 'active';
+}
+
+export function workspaceBugsPath(workspaceId: string, view: WorkspaceBugsViewKind): string {
+  const base = `/api/v1/workspaces/${workspaceId}/bugs`;
+  return view === 'archived' ? `${base}/archived` : base;
+}
+
+export function workspaceBugsTotalText(total: number, view: WorkspaceBugsViewKind): string {
+  const noun = total === 1 ? 'defect' : 'defects';
+  return `${total} ${view === 'archived' ? 'archived ' : ''}${noun} in this workspace`;
+}
+
+export function withoutBug(aggregates: BugAggregates, bug: Pick<WorkspaceBugItem, 'severity' | 'status'>): BugAggregates {
+  return {
+    by_severity: { ...aggregates.by_severity, [bug.severity]: Math.max(0, aggregates.by_severity[bug.severity] - 1) },
+    by_status: { ...aggregates.by_status, [bug.status]: Math.max(0, aggregates.by_status[bug.status] - 1) },
+  };
+}
 
 // The table foot. "Load more defects" sits above it while more pages exist.
 export function workspaceBugsFootText(shown: number, filteredTotal: number, hasMore: boolean): string {
@@ -64,6 +97,8 @@ export interface WorkspaceBugRow extends BugListRow {
   originLabel: string
   fromRun: boolean
   assigneeLabel: string
+  archivedByLabel: string
+  archivedAtLabel: string
 }
 
 // Severity and status words and tokens come from the Project list's own
@@ -77,5 +112,7 @@ export function formatWorkspaceBugRow(bug: WorkspaceBugItem): WorkspaceBugRow {
     originLabel: bug.run_id === null ? 'Manual' : `Run ${bug.run_id.slice(0, 8)}`,
     fromRun: bug.run_id !== null,
     assigneeLabel: bug.assignee === null ? 'Unassigned' : (bug.assignee.email ?? 'Assigned'),
+    archivedByLabel: bug.archiver?.email ?? 'Unknown',
+    archivedAtLabel: bug.archived_at === null ? '' : formatActivityTime(bug.archived_at),
   };
 }

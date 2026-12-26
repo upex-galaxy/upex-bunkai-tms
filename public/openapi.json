@@ -410,6 +410,12 @@
             "$ref": "#/components/schemas/ActivityItemBugCorrected"
           },
           {
+            "$ref": "#/components/schemas/ActivityItemBugArchived"
+          },
+          {
+            "$ref": "#/components/schemas/ActivityItemBugRestored"
+          },
+          {
             "$ref": "#/components/schemas/ActivityItemMilestoneArchived"
           },
           {
@@ -474,6 +480,8 @@
             "jira_connection.changed": "#/components/schemas/ActivityItemJiraConnectionChanged",
             "jira_connection.disconnected": "#/components/schemas/ActivityItemJiraConnectionDisconnected",
             "bug.corrected": "#/components/schemas/ActivityItemBugCorrected",
+            "bug.archived": "#/components/schemas/ActivityItemBugArchived",
+            "bug.restored": "#/components/schemas/ActivityItemBugRestored",
             "milestone.archived": "#/components/schemas/ActivityItemMilestoneArchived",
             "milestone.restored": "#/components/schemas/ActivityItemMilestoneRestored",
             "test.renamed": "#/components/schemas/ActivityItemTestRenamed",
@@ -1826,6 +1834,114 @@
           }
         },
         "required": ["title", "changed_fields", "title_change", "severity_change"]
+      },
+      "ActivityItemBugArchived": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["bug"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["bug.archived"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadBugArchived"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadBugArchived": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["title"]
+      },
+      "ActivityItemBugRestored": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["bug"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["bug.restored"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadBugRestored"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadBugRestored": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["title"]
       },
       "ActivityItemMilestoneArchived": {
         "type": "object",
@@ -3797,6 +3913,16 @@
             "type": "string",
             "format": "date-time"
           },
+          "archived_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "BK-3309: when the defect was archived, or null when it is active. An archived defect is read-only until POST /api/v1/bugs/{id}/restore."
+          },
+          "archived_by": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "BK-3309: who archived the defect. Null when it is active, or when that account was deleted."
+          },
           "module": {
             "$ref": "#/components/schemas/BugDetailModule"
           },
@@ -3834,6 +3960,8 @@
           "created_by",
           "created_at",
           "updated_at",
+          "archived_at",
+          "archived_by",
           "module",
           "content_version",
           "origin",
@@ -4172,6 +4300,16 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "archived_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "BK-3309: when the defect was archived, or null when it is active. An archived defect is read-only until POST /api/v1/bugs/{id}/restore."
+          },
+          "archived_by": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "BK-3309: who archived the defect. Null when it is active, or when that account was deleted."
           }
         },
         "required": [
@@ -4192,7 +4330,9 @@
           "assignee_user_id",
           "created_by",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "archived_at",
+          "archived_by"
         ]
       },
       "BugsAggregates": {
@@ -4236,6 +4376,19 @@
           }
         },
         "required": ["by_severity", "by_status"]
+      },
+      "BugArchiveResponse": {
+        "type": "object",
+        "properties": {
+          "bug": {
+            "$ref": "#/components/schemas/BugDetail"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "False when the call changed nothing: the defect was already in the state the call asks for."
+          }
+        },
+        "required": ["bug", "changed"]
       },
       "BugAssignBody": {
         "type": "object",
@@ -4341,6 +4494,7 @@
             "type": ["string", "null"],
             "enum": [
               "stale_version",
+              "bug_archived",
               "status_transition_skipped",
               "status_transition_backward",
               "not_found",
@@ -9536,7 +9690,7 @@
           },
           "workspace_bug_count": {
             "type": "integer",
-            "description": "Every defect of the workspace the caller can see, unfiltered and exact, defects on archived modules excluded. Not affected by any filter or by `limit`. The sidebar's \"Bug Reports\" badge shows the same number."
+            "description": "Every defect of the workspace the caller can see, unfiltered and exact, archived defects and defects on archived modules excluded. Not affected by any filter or by `limit`. The sidebar's \"Bug Reports\" badge shows the same number."
           }
         },
         "required": ["data", "aggregates", "next_cursor", "workspace_bug_count"]
@@ -9570,7 +9724,7 @@
                 "$ref": "#/components/schemas/BugModule"
               },
               {
-                "description": "The module the defect was filed against, with its full path. Never an archived module."
+                "description": "The module the defect was filed against, with its full path. Never an archived module in the active list."
               }
             ]
           },
@@ -9613,6 +9767,30 @@
             "type": "string",
             "format": "date-time",
             "description": "When the defect was filed: the second ordering key, newest first, then id descending."
+          },
+          "archived_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "BK-3309: when the defect was archived. Always null in the active list."
+          },
+          "archived_by": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "BK-3309: who archived it, or null when active or when that account was deleted."
+          },
+          "archiver": {
+            "type": ["object", "null"],
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "email": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": ["user_id", "email"],
+            "description": "The resolved `archived_by`; `email` is null when it cannot be resolved."
           }
         },
         "required": [
@@ -9628,7 +9806,26 @@
           "status",
           "assignee_user_id",
           "assignee",
-          "created_at"
+          "created_at",
+          "archived_at",
+          "archived_by",
+          "archiver"
+        ]
+      },
+      "ArchivedWorkspaceBugs": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WorkspaceBugs"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "workspace_bug_count": {
+                "type": "integer",
+                "description": "Every archived defect of the workspace the caller can see, unfiltered and exact."
+              }
+            }
+          }
         ]
       },
       "ChatEntityCard": {
@@ -13192,7 +13389,7 @@
       "get": {
         "tags": ["Bugs"],
         "summary": "List and filter defects for a project, with aggregates",
-        "description": "Bearer `atc:read` (or cookie session). Mirrors `GET /api/v1/activity` and `GET /api/v1/tests/{id}/runs`. `bunkai_list_bugs` is SECURITY INVOKER — it runs under the caller's own RLS, so a non-member `project_id` silently returns a 200 empty page rather than leaking existence. Module filter rolls up the full subtree (Decision 7); archived-module defects are hidden unconditionally (Decision 12); default sort is severity ascending then most-recent-first (Decision 5); pagination is the bugs-local 3-field keyset cursor (Decision 11).",
+        "description": "Bearer `atc:read` (or cookie session). Mirrors `GET /api/v1/activity` and `GET /api/v1/tests/{id}/runs`. `bunkai_list_bugs` is SECURITY INVOKER — it runs under the caller's own RLS, so a non-member `project_id` silently returns a 200 empty page rather than leaking existence. Module filter rolls up the full subtree (Decision 7); archived-module defects are hidden unconditionally (Decision 12); archived defects are hidden unless `include_archived=true`; default sort is severity ascending then most-recent-first (Decision 5); pagination is the bugs-local 3-field keyset cursor (Decision 11).",
         "security": [
           {
             "cookieAuth": []
@@ -13239,6 +13436,16 @@
               "type": "string"
             },
             "description": "Comma-separated list of severities, OR-within-field (Decision 6), e.g. `P1,P2`. Combined with `status`, filters are AND-across-fields. Each value must be one of P1 | P2 | P3 | P4."
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
+            },
+            "description": "Only the exact value `true` adds archived defects to the active ones, in the rows and in the counts. Archived rows carry `archived_at`. Omitted, archived defects are left out."
           },
           {
             "name": "limit",
@@ -13305,6 +13512,95 @@
           },
           "422": {
             "description": "Validation failed — missing/invalid `project_id`, an unrecognized `status`/`severity` value, `limit` outside 1..50, or `module_id` outside `project_id` (`module_not_in_project`, disclosed only once `project_id` is confirmed visible).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bugs/{id}/archive": {
+      "post": {
+        "tags": ["Bugs"],
+        "summary": "Archive a defect",
+        "description": "Bearer `atc:write` (or cookie session); member role or higher. Archives a defect of any status and keeps its status, severity, assignee, evidence, Run and step links. Archived defects leave every active list, count, search, the Module heatmap and the Story traceability report, and are read-only: a correction, an assignment or a status change answers 409 `bug_archived`. One `bug.archived` activity event per real change, no notification, no Jira call. Archiving an archived defect is a 200 with `changed: false` and no event.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The defect to archive."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archived, or already archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BugArchiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id (`bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:write scope, a Viewer (`details.reason: forbidden_role`), or a token scoped to another workspace (`token_workspace_mismatch`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Defect not found, also returned to a caller who is not a member of its workspace (non-disclosing).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Project is over its workspace plan's limit and is read-only (`project_read_only`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -13407,6 +13703,16 @@
               }
             }
           },
+          "409": {
+            "description": "The defect is archived (`conflict`, `details.reason: bug_archived`). Nothing changed; restore it first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation failed — the requested assignee is not an active member of this workspace (`assignee_not_workspace_member`), or is a view-only member (`assignee_view_only`).",
             "content": {
@@ -13500,6 +13806,95 @@
           },
           "503": {
             "description": "File storage is temporarily unavailable (`storage_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bugs/{id}/restore": {
+      "post": {
+        "tags": ["Bugs"],
+        "summary": "Restore an archived defect",
+        "description": "Bearer `atc:write` (or cookie session); member role or higher, not only who archived it. Returns the defect to the active lists, counts and heatmap with its status, severity, assignee and evidence unchanged. The one exception: an assignee who left the workspace or became a Viewer meanwhile was unassigned. A defect on an archived Module stays out of the active lists until the Module is restored too (`bug.module.archived_at`). One `bug.restored` activity event per real change, no notification, no Jira call. Restoring an active defect is a 200 with `changed: false` and no event.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The defect to restore."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restored, or already active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BugArchiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id (`bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:write scope, a Viewer (`details.reason: forbidden_role`), or a token scoped to another workspace (`token_workspace_mismatch`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Defect not found, also returned to a caller who is not a member of its workspace (non-disclosing).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Project is over its workspace plan's limit and is read-only (`project_read_only`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -13688,7 +14083,7 @@
             }
           },
           "409": {
-            "description": "The defect changed since `expected_version` was read (`conflict`, `details.reason: bug_changed`). `details.current` carries the current defect.",
+            "description": "The defect changed since `expected_version` was read (`conflict`, `details.reason: bug_changed`). `details.current` carries the current defect. An archived defect is refused with `details.reason: bug_archived` instead, and carries no `current`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13801,6 +14196,16 @@
               }
             }
           },
+          "409": {
+            "description": "The defect is archived (`conflict`, `details.reason: bug_archived`). Nothing changed; restore it first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation failed — the target status skips a lifecycle stage (`status_transition_skipped`), or moves backward / stays the same (`status_transition_backward`).",
             "content": {
@@ -13818,7 +14223,7 @@
       "post": {
         "tags": ["Bugs"],
         "summary": "Bulk-edit status or severity on up to 200 Bugs of one Project",
-        "description": "Bearer `atc:write` (or cookie session); member role or higher. ONE field per request, `status` or `severity`, on up to 200 items of one Project; a repeated id is evaluated once with the lowest version sent. Each Bug is processed on its own: partial success is the normal shape and the report lists one outcome per distinct Bug. **Status** follows the single-Bug lifecycle (open -> in_progress -> resolved -> closed): the stage already held is `unchanged`, the next stage changes, a stage further ahead is refused `status_transition_skipped` and an earlier one `status_transition_backward`; `version` is ignored. Each changed Bug writes `bug.status_changed` (`previous_status`, `status`, `assignee_user_id`, `bulk: true`) and notifies its reporter and assignee exactly as a single change does. **Severity** accepts P1 to P4: an equal value is `unchanged` whatever version is sent; otherwise a sent `version` that is not the Bug's `content_version` refuses it `stale_version`, and no version skips the check. Each changed Bug bumps `content_version` and writes `bug.corrected` (`title`, `changes.severity`, `bulk: true`), with no notification. A Bug of another Project or workspace and an unknown id are both `not_found`. A failure inside one Bug's write refuses that Bug `write_failed` and keeps the others. `dry_run: true` runs the same evaluation with no lock, no write, no event and no notification; it is advisory, because a concurrent edit can still change the outcome of the real call.",
+        "description": "Bearer `atc:write` (or cookie session); member role or higher. ONE field per request, `status` or `severity`, on up to 200 items of one Project; a repeated id is evaluated once with the lowest version sent. Each Bug is processed on its own: partial success is the normal shape and the report lists one outcome per distinct Bug. **Status** follows the single-Bug lifecycle (open -> in_progress -> resolved -> closed): the stage already held is `unchanged`, the next stage changes, a stage further ahead is refused `status_transition_skipped` and an earlier one `status_transition_backward`; `version` is ignored. Each changed Bug writes `bug.status_changed` (`previous_status`, `status`, `assignee_user_id`, `bulk: true`) and notifies its reporter and assignee exactly as a single change does. **Severity** accepts P1 to P4: an equal value is `unchanged` whatever version is sent; otherwise a sent `version` that is not the Bug's `content_version` refuses it `stale_version`, and no version skips the check. Each changed Bug bumps `content_version` and writes `bug.corrected` (`title`, `changes.severity`, `bulk: true`), with no notification. An archived Bug is refused `bug_archived`, whatever the change. A Bug of another Project or workspace and an unknown id are both `not_found`. A failure inside one Bug's write refuses that Bug `write_failed` and keeps the others. `dry_run: true` runs the same evaluation with no lock, no write, no event and no notification; it is advisory, because a concurrent edit can still change the outcome of the real call.",
         "security": [
           {
             "cookieAuth": []
@@ -16232,7 +16637,7 @@
       "get": {
         "tags": ["Bugs"],
         "summary": "List a project's bugs, newest first",
-        "description": "Bearer `atc:read` (or cookie session). Bare, unfiltered list (no query params yet — BK-41/BK-42 extend this route additively). Visible to any active workspace member (viewers included). Non-disclosure: a missing, non-visible, or foreign-workspace Project all return the same 404.",
+        "description": "Bearer `atc:read` (or cookie session). Bare, unfiltered list. Archived defects are left out unless `include_archived=true`. Visible to any active workspace member (viewers included). Non-disclosure: a missing, non-visible, or foreign-workspace Project all return the same 404.",
         "security": [
           {
             "cookieAuth": []
@@ -16250,6 +16655,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
+            },
+            "description": "Only the exact value `true` adds archived defects to the active ones, in the rows and in the counts. Archived rows carry `archived_at`. Omitted, archived defects are left out."
           }
         ],
         "responses": {
@@ -24264,7 +24679,7 @@
       "get": {
         "tags": ["Workspaces"],
         "summary": "List every defect of a workspace, most severe first, with severity and status counts",
-        "description": "Bearer `atc:read` (or cookie session), the floor every workspace read uses. One row per defect across every Project of the workspace, keyset paginated on `(severity asc, created_at desc, id desc)`. Defects filed against an archived module are neither listed nor counted. Filters AND-compose and travel with the cursor. Runs entirely under the caller's own RLS (the read function is SECURITY INVOKER), so a foreign, nonexistent, or lost-membership workspace id returns the SAME empty `200` an empty workspace does, never an existence echo. A read that FAILS answers 500, never an empty list.",
+        "description": "Bearer `atc:read` (or cookie session), the floor every workspace read uses. One row per defect across every Project of the workspace, keyset paginated on `(severity asc, created_at desc, id desc)`. Defects filed against an archived module and archived defects are neither listed nor counted; read those at `GET /api/v1/workspaces/{id}/bugs/archived`. Filters AND-compose and travel with the cursor. Runs entirely under the caller's own RLS (the read function is SECURITY INVOKER), so a foreign, nonexistent, or lost-membership workspace id returns the SAME empty `200` an empty workspace does, never an existence echo. A read that FAILS answers 500, never an empty list.",
         "security": [
           {
             "cookieAuth": []
@@ -24386,6 +24801,143 @@
           },
           "500": {
             "description": "The defects could not be read (`internal_error`). Deliberately not collapsed into an empty list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/bugs/archived": {
+      "get": {
+        "tags": ["Workspaces"],
+        "summary": "List the archived defects of a workspace, with who archived each one and when",
+        "description": "Bearer `atc:read` (or cookie session), Viewers included. The same filters, order, paging and counts as `GET /api/v1/workspaces/{id}/bugs`, over archived defects only. Unlike the active list it also returns archived defects filed against an archived module, so each one can be found and restored. A foreign, nonexistent, or lost-membership workspace id returns the same empty `200` an empty workspace does.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only defects of this Project."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma list of `open`, `in_progress`, `resolved`, `closed`; OR within the list."
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma list of `P1`..`P4`; OR within the list."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50
+            },
+            "description": "Page size, 1..50. Out of range is rejected with 422, never clamped. Does not affect the counts."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The `next_cursor` of a previous response. A malformed token is 400, never a silent first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the workspace's archived defects (possibly empty), the filtered counts and the unfiltered count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchivedWorkspaceBugs"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The workspace id is not a UUID, or the cursor is malformed (`bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:read scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter value or `limit` is invalid (`validation_failed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The defects could not be read (`internal_error`), never collapsed into an empty list.",
             "content": {
               "application/json": {
                 "schema": {

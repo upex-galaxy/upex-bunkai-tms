@@ -1,15 +1,12 @@
 import type { NextRequest } from 'next/server';
-import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
-import { decodeBugsCursor } from '@lib/bugs/list-cursor';
-import { listWorkspaceBugs } from '@lib/bugs/workspace-bugs';
-import { parseWorkspaceBugsParams } from '@lib/bugs/workspace-bugs-validation';
+import { readWorkspaceBugsPage } from './read-page';
 
 // GET /api/v1/workspaces/{id}/bugs — every defect of the workspace across its
 // Projects, most severe first then most recently filed, keyset paginated on
 // (severity asc, created_at desc, id desc), with severity and status counts
-// over the whole filtered set (BK-555). Defects on archived modules are not
-// listed and not counted. Filters AND-compose and travel with the cursor;
+// over the whole filtered set (BK-555). Defects on archived modules and
+// archived defects (BK-3309) are not listed and not counted. Filters AND-compose and travel with the cursor;
 // paging never stops before the last defect (no artificial cap).
 //
 //   ?project_id=<uuid>                     optional, one Project
@@ -29,47 +26,5 @@ import { parseWorkspaceBugsParams } from '@lib/bugs/workspace-bugs-validation';
 // empty `200` an empty workspace does, never an existence echo.
 
 export const GET = withApiHandler(async (request: NextRequest, ctx) => {
-  const workspaceId = extractWorkspaceId(request);
-  if (!isUuid(workspaceId)) {
-    throw new ApiError('bad_request', 'Workspace id must be a UUID.');
-  }
-
-  const query = parseWorkspaceBugsParams(request.nextUrl.searchParams);
-
-  let cursor = null;
-  if (query.cursor !== undefined) {
-    const decoded = decodeBugsCursor(query.cursor);
-    if (!decoded.ok) {
-      throw new ApiError('bad_request', 'The cursor is not a valid page token.');
-    }
-    cursor = decoded.cursor;
-  }
-
-  const { db } = getAuth(ctx);
-  const result = await listWorkspaceBugs(db, {
-    workspaceId,
-    projectId: query.project_id ?? null,
-    statuses: query.status ?? null,
-    severities: query.severity ?? null,
-    limit: query.limit,
-    cursor,
-  });
-  // A failed read never leaves here as an empty list: that is the answer for
-  // an empty workspace, and a client could not tell the two apart.
-  if (!result.ok) {
-    throw new ApiError('internal_error', 'The workspace\'s defects could not be read.');
-  }
-
-  return jsonResponse(result.page, { status: 200 });
+  return jsonResponse(await readWorkspaceBugsPage(request, getAuth(ctx).db, { archivedOnly: false }), { status: 200 });
 }, { auth: 'required', requires: ['atc:read'] });
-
-function extractWorkspaceId(request: NextRequest): string {
-  // `/api/v1/workspaces/{id}/bugs` -> the segment right after "workspaces".
-  const segments = new URL(request.url).pathname.split('/');
-  const idx = segments.lastIndexOf('workspaces');
-  return idx >= 0 ? (segments[idx + 1] ?? '') : '';
-}
-
-function isUuid(value: string): boolean {
-  return /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value);
-}

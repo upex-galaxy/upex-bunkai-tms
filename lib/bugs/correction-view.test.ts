@@ -83,6 +83,11 @@ describe('parseCorrectionFailure', () => {
     expect(failure.message).toContain('could not be loaded');
   });
 
+  test('a 409 for an archived defect is its own refusal, never a "changed by someone else" review (BK-3309)', () => {
+    expect(parseCorrectionFailure(409, { error: { message: 'This defect is archived.', details: { reason: 'bug_archived' } } }))
+      .toEqual({ kind: 'archived', message: 'This defect is archived.' });
+  });
+
   test('a validation error shows the server message', () => {
     expect(parseCorrectionFailure(422, { error: { message: 'Title must be between 5 and 200 characters' } }))
       .toEqual({ kind: 'error', message: 'Title must be between 5 and 200 characters' });

@@ -31,6 +31,8 @@ function bug(n: number): BugsListItemResponse {
     created_by: null,
     created_at: '2026-11-27T12:00:00.000Z',
     updated_at: '2026-11-27T12:00:00.000Z',
+    archived_at: null,
+    archived_by: null,
     assignee: null,
   };
 }
