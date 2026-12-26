@@ -28,6 +28,7 @@ export type BugBulkOutcomeKind = 'changed' | 'unchanged' | 'refused';
 
 export const BUG_BULK_REFUSAL_REASONS = [
   'stale_version',
+  'bug_archived',
   'status_transition_skipped',
   'status_transition_backward',
   'not_found',
@@ -37,6 +38,7 @@ export type BugBulkRefusalReason = (typeof BUG_BULK_REFUSAL_REASONS)[number];
 
 export const BUG_BULK_REASON_LABEL: Record<BugBulkRefusalReason, string> = {
   stale_version: 'Corrected by someone else since you loaded the list',
+  bug_archived: 'Archived: restore it before changing it',
   status_transition_skipped: 'Would skip a stage: a Bug moves one stage at a time',
   status_transition_backward: 'Would move back: a Bug never returns to an earlier stage',
   not_found: 'No longer available',

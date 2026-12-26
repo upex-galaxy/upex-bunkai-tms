@@ -39,6 +39,7 @@ registry.registerPath({
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope, a workspace member without write access (`forbidden`), or a token scoped to another workspace than the bug\'s (`token_workspace_mismatch`). A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Bug not found — also returned for a caller who is not even a member of the bug\'s workspace (non-disclosing).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'The defect is archived (`conflict`, `details.reason: bug_archived`). Nothing changed; restore it first.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed — the requested assignee is not an active member of this workspace (`assignee_not_workspace_member`), or is a view-only member (`assignee_view_only`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

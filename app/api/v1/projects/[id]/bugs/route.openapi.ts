@@ -1,5 +1,5 @@
 import { ErrorEnvelopeSchema, registry, z } from '@lib/openapi/registry';
-import { BugSchema } from '../../../bugs/route.openapi';
+import { BugSchema, IncludeArchivedParam } from '../../../bugs/route.openapi';
 
 // BK-40 — bare, unfiltered, newest-first list of a project's bugs.
 // BK-41/BK-42 extend this route additively with filters, counts, and a
@@ -23,9 +23,9 @@ registry.registerPath({
   path: '/api/v1/projects/{id}/bugs',
   tags: ['Bugs'],
   summary: 'List a project\'s bugs, newest first',
-  description: 'Bearer `atc:read` (or cookie session). Bare, unfiltered list (no query params yet — BK-41/BK-42 extend this route additively). Visible to any active workspace member (viewers included). Non-disclosure: a missing, non-visible, or foreign-workspace Project all return the same 404.',
+  description: 'Bearer `atc:read` (or cookie session). Bare, unfiltered list. Archived defects are left out unless `include_archived=true`. Visible to any active workspace member (viewers included). Non-disclosure: a missing, non-visible, or foreign-workspace Project all return the same 404.',
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
-  parameters: [IdParam],
+  parameters: [IdParam, IncludeArchivedParam],
   responses: {
     200: { description: 'Bugs listed.', content: { 'application/json': { schema: ListResponseSchema } } },
     400: { description: 'Malformed project id.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },

@@ -118,6 +118,16 @@ describe('parseBugsListParams — limit boundary (ATP-14, Decision 4)', () => {
   });
 });
 
+describe('parseBugsListParams — include_archived (BK-3309)', () => {
+  it('is on only for the exact value true', () => {
+    const read = (extra: Record<string, string>) => parseBugsListParams(params({ project_id: PROJECT_ID, ...extra })).include_archived;
+    expect(read({})).toBe(false);
+    expect(read({ include_archived: 'true' })).toBe(true);
+    expect(read({ include_archived: '1' })).toBe(false);
+    expect(read({ include_archived: 'false' })).toBe(false);
+  });
+});
+
 describe('parseBugsListParams — cursor', () => {
   it('passes an opaque cursor string through unchanged for the route to decode', () => {
     const parsed = parseBugsListParams(params({ project_id: PROJECT_ID, cursor: 'some-opaque-token' }));
