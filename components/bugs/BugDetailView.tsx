@@ -28,8 +28,6 @@ import Link from 'next/link';
 // not disabled, absent. BK-1835: the one exception is the Edit trigger of
 // `BugCorrection`, rendered only when `canCorrect` (a member who can write);
 // a Viewer's render of this file is unchanged, with no control at all.
-// BK-3309 (master-design-plan §5 D108): the same writer also gets Archive, and
-// on an archived defect only Restore, in the banner.
 
 export interface BugDetailViewProps {
   bug: BugDetailInput

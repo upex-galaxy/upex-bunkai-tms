@@ -41,8 +41,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // filter change, Retry, "Load more defects") through
 // GET /api/v1/workspaces/{id}/bugs. It only reads: a row opens the defect's
 // record inside its owning Project, and no control assigns, advances or edits.
-// BK-3309 (§5 D108): `view="archived"` is the same screen over the archived
-// defects, with who and when, and a Restore for a writer.
 
 interface WorkspaceBugsViewProps {
   workspaceId: string
@@ -64,6 +62,7 @@ const NO_READ_ONLY_PROJECTS: readonly string[] = [];
 const LABEL_CLASS = 'text-2xs font-semibold uppercase tracking-[0.04em] text-fg-2';
 const TH_CLASS = 'whitespace-nowrap border-b border-stroke-2 bg-surface-1 px-3 py-2 text-left text-2xs font-medium uppercase tracking-[0.06em] text-fg-3';
 const TD_CLASS = 'whitespace-nowrap border-t border-stroke-1 px-3 py-1.5';
+const RESTORE_CELL_CLASS = 'sticky right-0 border-l border-l-stroke-1';
 const LINK_CLASS = 'rounded-1 underline decoration-transparent underline-offset-2 transition-colors duration-token ease-token focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-accent';
 
 async function fetchPage(
@@ -395,7 +394,7 @@ export function WorkspaceBugsView({
                       <tr>
                         {COLUMNS.map(column => <th key={column} scope="col" className={TH_CLASS}>{column}</th>)}
                         {archived && <th scope="col" className={TH_CLASS}>Archived</th>}
-                        {archived && <th scope="col" className={TH_CLASS}><span className="sr-only">Restore</span></th>}
+                        {archived && <th scope="col" className={cn(TH_CLASS, RESTORE_CELL_CLASS)}><span className="sr-only">Restore</span></th>}
                       </tr>
                     </thead>
                     <tbody data-testid="workspace-bugs-rows">
@@ -461,10 +460,12 @@ interface WorkspaceBugRowViewProps {
 
 function WorkspaceBugRowView({ bug, archived, canWrite, readOnly, onRestored }: WorkspaceBugRowViewProps) {
   const row = formatWorkspaceBugRow(bug);
-  const openTitle = `Open this defect in ${row.projectName}`;
+  const titleWidth = archived ? 'max-w-[160px]' : 'max-w-[300px]';
+  const narrowCell = archived && 'block max-w-[108px] truncate';
+  const openTitle = archived ? row.title : `Open this defect in ${row.projectName}`;
 
   return (
-    <tr data-testid={`workspace-bugs-row-${row.id}`} className="transition-colors duration-token ease-token hover:bg-surface-3">
+    <tr data-testid={`workspace-bugs-row-${row.id}`} className="group transition-colors duration-token ease-token hover:bg-surface-3">
       <td className={TD_CLASS}>
         {row.href === null
           ? <span className="font-mono text-xs font-medium text-fg-0" title={row.id}>{row.id.slice(0, 8)}</span>
@@ -482,23 +483,23 @@ function WorkspaceBugRowView({ bug, archived, canWrite, readOnly, onRestored }: 
       </td>
       <td className={TD_CLASS}>
         {row.href === null
-          ? <span className="block max-w-[300px] truncate text-sm text-fg-1" title={row.title}>{row.title}</span>
+          ? <span className={cn('block truncate text-sm text-fg-1', titleWidth)} title={row.title}>{row.title}</span>
           : (
               <Link
                 href={row.href}
                 title={openTitle}
                 data-testid={`workspace-bugs-title-${row.id}`}
-                className={cn('block max-w-[300px] truncate text-sm text-fg-0 hover:decoration-fg-0', LINK_CLASS)}
+                className={cn('block truncate text-sm text-fg-0 hover:decoration-fg-0', titleWidth, LINK_CLASS)}
               >
                 {row.title}
               </Link>
             )}
       </td>
       <td className={TD_CLASS}>
-        <span className="text-sm text-fg-1">{row.projectName}</span>
+        <span className={cn('text-sm text-fg-1', narrowCell)} title={archived ? row.projectName : undefined}>{row.projectName}</span>
       </td>
       <td className={TD_CLASS}>
-        <span className="font-mono text-xs text-fg-2">{row.modulePath}</span>
+        <span className={cn('font-mono text-xs text-fg-2', narrowCell)} title={archived ? row.modulePath : undefined}>{row.modulePath}</span>
       </td>
       <td className={TD_CLASS}>
         <span className="status-chip" data-status={row.severityToken}>
@@ -515,7 +516,7 @@ function WorkspaceBugRowView({ bug, archived, canWrite, readOnly, onRestored }: 
         </span>
       </td>
       <td className={TD_CLASS}>
-        <span data-testid={`workspace-bugs-assignee-${row.id}`} className="text-xs text-fg-2">{row.assigneeLabel}</span>
+        <span data-testid={`workspace-bugs-assignee-${row.id}`} className={cn('text-xs text-fg-2', narrowCell)} title={archived ? row.assigneeLabel : undefined}>{row.assigneeLabel}</span>
       </td>
       <td className={TD_CLASS}>
         <span data-testid={`workspace-bugs-origin-${row.id}`} className="inline-flex items-center gap-1.5 font-mono text-xs text-fg-2">
@@ -527,14 +528,14 @@ function WorkspaceBugRowView({ bug, archived, canWrite, readOnly, onRestored }: 
       </td>
       {archived && (
         <td className={TD_CLASS}>
-          <span className="block text-xs text-fg-1" data-testid={`workspace-bugs-archived-by-${row.id}`}>{row.archivedByLabel}</span>
+          <span className="block max-w-[108px] truncate text-xs text-fg-1" title={row.archivedByLabel} data-testid={`workspace-bugs-archived-by-${row.id}`}>{row.archivedByLabel}</span>
           <span className="block font-mono text-xs text-fg-3" data-testid={`workspace-bugs-archived-at-${row.id}`}>{row.archivedAtLabel}</span>
         </td>
       )}
       {archived && (
-        <td className={cn(TD_CLASS, 'text-right')}>
+        <td className={cn(TD_CLASS, RESTORE_CELL_CLASS, 'bg-surface-2 text-right transition-colors duration-token ease-token group-hover:bg-surface-3')}>
           {canWrite && !readOnly && <BugRowRestore bug={bug} onRestored={onRestored} />}
-          {canWrite && readOnly && <span className="text-xs text-fg-3">{READ_ONLY_PROJECT_NOTE}</span>}
+          {canWrite && readOnly && <span className="block w-[88px] whitespace-normal text-xs text-fg-3">{READ_ONLY_PROJECT_NOTE}</span>}
         </td>
       )}
     </tr>
