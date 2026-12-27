@@ -31,7 +31,7 @@ const TREE = [{
   ],
 }] as unknown as ModuleTreeNode[];
 
-const html = renderToStaticMarkup(createElement(MindMapView, { tree: TREE, projectSlug: 'web' }));
+const html = renderToStaticMarkup(createElement(MindMapView, { tree: TREE, projectId: 'p', projectSlug: 'web' }));
 const links = [...html.matchAll(/<g role="link"([^>]*)>/g)].map(([, attrs]) => /aria-label="([^"]*)"/.exec(attrs)?.[1] ?? null);
 
 describe('bK-2787 — Mind map latest Run result legibility', () => {

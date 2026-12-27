@@ -1,22 +1,22 @@
 'use client';
 
+import type { MindMapMode, MindMapOverlayMode, ModuleOverlay } from '@lib/mind-map/overlay';
 import type { ModuleTreeNode } from '@lib/types';
+import { Button } from '@components/ui/button';
 import { latestResultName } from '@lib/atcs/status-label';
-import { cn, shortSlug } from '@lib/utils';
-import { Minus, Plus } from 'lucide-react';
+import { fitLabel, MIND_MAP_LEGENDS, NEUTRAL_ACCENT } from '@lib/mind-map/overlay';
+import { shortSlug } from '@lib/utils';
+import { Minus, Plus, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-
-// Topology mind-map: a left-to-right node-link graph of the real tree
-// (module → user story → ATC). The mockup's Coverage / Bug-density modes need
-// run + bug data that doesn't exist yet (§7 data gates), so they render disabled
-// ("soon"). Pan via scroll, zoom via the +/−/Fit controls.
+import { useMindMapRollups } from './use-mind-map-rollups';
 
 type NodeKind = 'module' | 'story' | 'atc';
 
 interface GraphNode {
   id: string
   atcId?: string
+  moduleId?: string
   label: string
   sub?: string
   kind: NodeKind
@@ -100,7 +100,7 @@ function buildGraph(roots: ModuleTreeNode[]) {
       kids.push(placeAtc(atc, depth + 1));
     }
     return place(
-      { id: `m:${mod.id}`, label: mod.name, kind: 'module' },
+      { id: `m:${mod.id}`, moduleId: mod.id, label: mod.name, kind: 'module' },
       depth,
       kids,
     );
@@ -113,49 +113,85 @@ function buildGraph(roots: ModuleTreeNode[]) {
   return { nodes, edges, width, height };
 }
 
-const MODES = [
-  { key: 'topology', label: 'Topology', soon: false },
-  { key: 'coverage', label: 'Coverage', soon: true },
-  { key: 'bug-density', label: 'Bug density', soon: true },
+const MODES: { key: MindMapMode, label: string }[] = [
+  { key: 'topology', label: 'Topology' },
+  { key: 'coverage', label: 'Coverage' },
+  { key: 'bug-density', label: 'Bug density' },
 ];
 
-const LEGEND: [string, string][] = [
-  ['Module', 'var(--fg-3)'],
-  ['User story', 'var(--accent)'],
-  ['Pass', 'var(--pass)'],
-  ['Fail', 'var(--fail)'],
-  ['Blocked', 'var(--blocked)'],
-  ['Running', 'var(--running)'],
-  ['Unrun or skipped', 'var(--skipped)'],
-];
+const LOADING_COPY: Record<MindMapOverlayMode, string> = {
+  'coverage': 'Loading coverage…',
+  'bug-density': 'Loading bug density…',
+};
 
-export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], projectSlug: string }) {
+const ERROR_COPY: Record<MindMapOverlayMode, string> = {
+  'coverage': 'Could not load coverage.',
+  'bug-density': 'Could not load bug density.',
+};
+
+const MUTED_ACCENT = 'var(--stroke-3)';
+const LABEL_COLUMN_W = 7;
+const ANNOTATION_COLUMN_W = 6;
+const LABEL_LEFT = 12;
+const ANNOTATION_RIGHT = 10;
+const ANNOTATION_GAP = 8;
+
+function moduleLabelColumns(annotation: string | undefined): number {
+  const annotationWidth = annotation ? annotation.length * ANNOTATION_COLUMN_W + ANNOTATION_GAP : 0;
+  return Math.floor((NODE_W - LABEL_LEFT - ANNOTATION_RIGHT - annotationWidth) / LABEL_COLUMN_W);
+}
+
+function topologyAccent(node: GraphNode): string {
+  if (node.kind === 'module') { return 'var(--fg-3)'; }
+  if (node.kind === 'story') { return 'var(--accent)'; }
+  return STATUS_VAR[node.status ?? 'unrun'] ?? 'var(--skipped)';
+}
+
+export function MindMapView({ tree, projectId, projectSlug }: { tree: ModuleTreeNode[], projectId: string, projectSlug: string }) {
   const router = useRouter();
   const { nodes, edges, width, height } = useMemo(() => buildGraph(tree), [tree]);
   const [scale, setScale] = useState(1);
   const nodeById = useMemo(() => new Map(nodes.map(n => [n.id, n])), [nodes]);
+
+  const [mode, setMode] = useState<MindMapMode>('topology');
+  const { rollups, ensure, retry } = useMindMapRollups(projectId);
+  const overlayMode = mode === 'topology' ? null : mode;
+  const rollup = overlayMode && rollups[overlayMode];
+  const overlays = rollup?.status === 'ready' ? rollup.overlays : null;
+  const legend = MIND_MAP_LEGENDS[mode];
+
+  const selectMode = (next: MindMapMode) => {
+    setMode(next);
+    if (next !== 'topology') { ensure(next); }
+  };
 
   const empty = nodes.length === 0;
 
   return (
     <main className="relative flex flex-1 overflow-hidden bg-surface-0">
       {/* Mode switcher */}
-      <div className="absolute left-3 top-3 z-10 flex items-center gap-2">
+      <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-9rem)] flex-wrap items-center gap-2">
         <div data-testid="mind-map-modes" className="seg">
           {MODES.map(m => (
-            <button
-              key={m.key}
-              type="button"
-              disabled={m.soon}
-              aria-pressed={m.key === 'topology'}
-              title={m.soon ? 'Needs run / bug data — coming soon' : undefined}
-              className={cn(m.soon && 'opacity-50 disabled:cursor-not-allowed disabled:hover:text-fg-2')}
-            >
+            <button key={m.key} type="button" aria-pressed={m.key === mode} onClick={() => selectMode(m.key)}>
               {m.label}
-              {m.soon && <span className="ml-1 font-mono text-[9px] uppercase text-fg-4">soon</span>}
             </button>
           ))}
         </div>
+        {overlayMode && rollup?.status === 'loading' && (
+          <p role="status" data-testid="mind-map-loading" className="m-0 inline-flex h-6 items-center gap-1.5 rounded-2 border border-stroke-2 bg-surface-2 px-2 text-xs text-fg-2">
+            <RefreshCw size={12} aria-hidden="true" className="motion-safe:animate-spin" />
+            {LOADING_COPY[overlayMode]}
+          </p>
+        )}
+        {overlayMode && rollup?.status === 'error' && (
+          <div role="alert" data-testid="mind-map-error" className="inline-flex items-center gap-1.5 rounded-2 border border-stroke-2 bg-surface-2 pl-2 text-xs text-signal-fail">
+            {ERROR_COPY[overlayMode]}
+            <Button type="button" variant="ghost" size="sm" data-testid="mind-map-retry" onClick={() => void retry(overlayMode)}>
+              Retry
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Zoom controls */}
@@ -189,13 +225,14 @@ export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], pro
       </div>
 
       {/* Legend */}
-      <div className="absolute bottom-3 left-3 right-3 z-10 flex w-fit flex-wrap items-center gap-x-3 gap-y-1 rounded-3 border border-stroke-2 bg-surface-2/90 px-3 py-2 text-xs backdrop-blur">
-        {LEGEND.map(([label, color]) => (
+      <div data-testid="mind-map-legend" className="absolute bottom-3 left-3 right-3 z-10 flex w-fit flex-wrap items-center gap-x-3 gap-y-1 rounded-3 border border-stroke-2 bg-surface-2/90 px-3 py-2 text-xs backdrop-blur">
+        {legend.entries.map(([label, color]) => (
           <span key={label} className="inline-flex items-center gap-1.5 whitespace-nowrap text-fg-2">
             <span className="inline-block size-2 rounded-[2px]" style={{ background: color }} />
             {label}
           </span>
         ))}
+        {legend.note && <span className="text-fg-3">{legend.note}</span>}
       </div>
 
       {empty
@@ -206,7 +243,8 @@ export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], pro
           )
         : (
             <div
-              className="flex-1 overflow-auto"
+              data-testid="mind-map-canvas"
+              className="flex-1 overflow-auto pb-16 pt-8"
               style={{
                 backgroundImage: 'radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)',
                 backgroundSize: '22px 22px',
@@ -239,14 +277,22 @@ export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], pro
                 })}
                 {nodes.map((n) => {
                   const top = n.y - NODE_H / 2;
-                  const accent
-                    = n.kind === 'module'
-                      ? 'var(--fg-3)'
-                      : n.kind === 'story'
-                        ? 'var(--accent)'
-                        : STATUS_VAR[n.status ?? 'unrun'] ?? 'var(--skipped)';
+                  const muted = overlayMode !== null && n.kind !== 'module';
+                  const overlay: ModuleOverlay | undefined = n.moduleId ? overlays?.get(n.moduleId) : undefined;
+                  const accent = overlayMode === null
+                    ? topologyAccent(n)
+                    : muted ? MUTED_ACCENT : overlay?.accent ?? NEUTRAL_ACCENT;
+                  const labelColor = overlayMode === null
+                    ? (n.kind === 'story' ? 'var(--accent)' : 'var(--fg-3)')
+                    : muted ? 'var(--fg-3)' : 'var(--fg-1)';
+                  const label = overlayMode !== null && n.kind === 'module'
+                    ? fitLabel(n.label, moduleLabelColumns(overlay?.annotation))
+                    : n.label;
+                  const moduleName = overlay ? `${n.label}, ${overlay.description}` : n.label;
+                  const rightText = overlayMode === null ? n.layer : overlay?.annotation;
                   const inner = (
                     <g>
+                      {overlayMode !== null && n.kind === 'module' && <title>{moduleName}</title>}
                       {n.kind === 'atc' && <title>{latestResultName(n.status ?? 'unrun')}</title>}
                       <rect
                         x={n.x}
@@ -255,26 +301,26 @@ export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], pro
                         height={NODE_H}
                         rx={5}
                         fill="var(--bg-2)"
-                        stroke="var(--stroke-2)"
+                        stroke={overlay?.accent ?? 'var(--stroke-2)'}
                         strokeWidth={1}
                       />
                       <rect x={n.x} y={top} width={3} height={NODE_H} rx={1.5} fill={accent} />
                       <text
-                        x={n.x + 12}
+                        x={n.x + LABEL_LEFT}
                         y={n.y + 4}
                         fontSize={11.5}
                         fill="var(--fg-1)"
                         className="font-sans"
                       >
-                        <tspan fontFamily="var(--font-mono)" fill={n.kind === 'story' ? 'var(--accent)' : 'var(--fg-3)'}>
-                          {n.label}
+                        <tspan fontFamily="var(--font-mono)" fill={labelColor}>
+                          {label}
                         </tspan>
-                        {n.sub ? <tspan fill="var(--fg-2)">{`  ${truncate(n.sub, 22)}`}</tspan> : null}
+                        {n.sub ? <tspan fill={muted ? 'var(--fg-3)' : 'var(--fg-2)'}>{`  ${truncate(n.sub, 22)}`}</tspan> : null}
                       </text>
-                      {n.layer
+                      {rightText
                         ? (
-                            <text x={n.x + NODE_W - 10} y={n.y + 4} fontSize={9.5} textAnchor="end" fill="var(--fg-4)" fontFamily="var(--font-mono)">
-                              {n.layer}
+                            <text x={n.x + NODE_W - ANNOTATION_RIGHT} y={n.y + 4} fontSize={9.5} textAnchor="end" fill={overlay ? 'var(--fg-1)' : 'var(--fg-4)'} fontFamily="var(--font-mono)">
+                              {rightText}
                             </text>
                           )
                         : null}
@@ -296,7 +342,11 @@ export function MindMapView({ tree, projectSlug }: { tree: ModuleTreeNode[], pro
                           {inner}
                         </g>
                       )
-                    : <g key={n.id}>{inner}</g>;
+                    : (
+                        <g key={n.id} {...(overlayMode !== null && n.kind === 'module' && { 'role': 'img', 'aria-label': moduleName })}>
+                          {inner}
+                        </g>
+                      );
                 })}
               </svg>
             </div>

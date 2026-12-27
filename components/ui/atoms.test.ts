@@ -238,7 +238,7 @@ describe('input adoption', () => {
 });
 
 describe('.seg adoption', () => {
-  const html = renderToStaticMarkup(createElement(MindMapView, { tree: [], projectSlug: 'web' }));
+  const html = renderToStaticMarkup(createElement(MindMapView, { tree: [], projectId: 'p', projectSlug: 'web' }));
   const group = /<div data-testid="mind-map-modes" class="([^"]*)">([\s\S]*?)<\/div>/.exec(html);
   const buttons = [...(group?.[2] ?? '').matchAll(/<button([^>]*)>([^<]*)/g)].map(([, attrs, label]) => ({ attrs, label }));
 
@@ -246,14 +246,9 @@ describe('.seg adoption', () => {
     expect(group?.[1]).toBe('seg');
   });
 
-  it('keeps Topology pressed and the two data-gated modes disabled', () => {
+  it('opens on Topology with the three modes enabled', () => {
     expect(buttons.map(b => b.label)).toEqual(['Topology', 'Coverage', 'Bug density']);
-    expect(buttons[0].attrs).toContain('aria-pressed="true"');
-    expect(buttons[0].attrs).not.toContain('disabled');
-    for (const button of buttons.slice(1)) {
-      expect(button.attrs).toContain('aria-pressed="false"');
-      expect(button.attrs).toContain('disabled');
-      expect(button.attrs).toContain('disabled:cursor-not-allowed');
-    }
+    expect(buttons.map(b => /aria-pressed="(\w+)"/.exec(b.attrs)?.[1])).toEqual(['true', 'false', 'false']);
+    expect(group?.[2]).not.toMatch(/disabled|title=|soon/);
   });
 });
