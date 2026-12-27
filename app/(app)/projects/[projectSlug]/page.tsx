@@ -10,14 +10,14 @@ import { useWorkbench } from './workbench-context';
 // current toggle. Opening an ATC or Test navigates to its own route, which
 // renders into the shell's content slot instead of this page.
 export default function ProjectIndexPage() {
-  const { view, rows, tree, projectSlug } = useWorkbench();
+  const { view, rows, tree, projectId, projectSlug } = useWorkbench();
 
   if (view === 'table') {
     return <AtcTable atcs={rows} projectSlug={projectSlug} />;
   }
 
   if (view === 'mindmap') {
-    return <MindMapView tree={tree} projectSlug={projectSlug} />;
+    return <MindMapView tree={tree} projectId={projectId} projectSlug={projectSlug} />;
   }
 
   return (
