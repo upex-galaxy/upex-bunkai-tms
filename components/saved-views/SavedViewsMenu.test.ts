@@ -96,6 +96,31 @@ async function openPanel() {
 
 const trigger = () => byTestId('saved-views-trigger');
 
+describe('BK-3452 — the panel stays inside a narrow screen', () => {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect');
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'getBoundingClientRect');
+    if (original) { Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', original); }
+  });
+
+  const panelAt = async (left: number) => {
+    Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({ left }),
+    });
+    await openPanel();
+    return byTestId('saved-views-panel').style.right;
+  };
+
+  test('a panel that would start off the left edge moves right until it shows', async () => {
+    expect(await panelAt(-62)).toBe('-70px');
+  });
+
+  test('a panel already on screen keeps its right alignment', async () => {
+    expect(await panelAt(57)).toBe('0px');
+  });
+});
+
 describe('BK-1173 — focus returns to the Saved views control', () => {
   test('Escape from a row closes the panel and focuses the trigger', async () => {
     await openPanel();

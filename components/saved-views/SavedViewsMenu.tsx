@@ -10,7 +10,7 @@ import { pruneNotice, resolveActiveView, stateKey, visibleNotice } from '@lib/sa
 import { resolveRestore, restoreNotice } from '@lib/saved-views/restore';
 import { isStateEmpty } from '@lib/saved-views/state';
 import { Bookmark, Pencil, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { SavedViewDeleteDialog, SavedViewNameDialog } from './SavedViewDialogs';
 import { useSavedViews } from './useSavedViews';
@@ -45,6 +45,7 @@ type DialogState
     | { mode: 'delete', view: SavedViewItem };
 
 const PREFIX = 'saved-views';
+const PANEL_GUTTER = 8;
 
 function isFocusLost(element: Element | null): boolean {
   return element === null || element === document.body || !element.isConnected;
@@ -64,6 +65,20 @@ export function SavedViewsMenu({ projectId, kind, currentState, onApply, moduleI
   // once the dialog closes, and focus fell to the page body.
   const dialogOpenerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) { return; }
+    const keepOnScreen = () => {
+      panel.style.right = '0px';
+      const overflow = PANEL_GUTTER - panel.getBoundingClientRect().left;
+      if (overflow > 0) { panel.style.right = `${-overflow}px`; }
+    };
+    keepOnScreen();
+    window.addEventListener('resize', keepOnScreen);
+    return () => window.removeEventListener('resize', keepOnScreen);
+  }, [open]);
 
   // Fetch whenever the panel opens, so views saved in another tab appear.
   useEffect(() => {
@@ -182,6 +197,7 @@ export function SavedViewsMenu({ projectId, kind, currentState, onApply, moduleI
 
       {open && (
         <div
+          ref={panelRef}
           role="dialog"
           aria-label="Saved views"
           data-testid={`${PREFIX}-panel`}
