@@ -1,4 +1,5 @@
 import { ATC_LAYERS, ATC_PRIORITIES, ATC_TECHNIQUES } from '@lib/atcs/validation';
+import { REPORT_FILTER_PARAM_KEYS } from '@lib/runs/report-filter-params';
 import { describe, expect, test } from 'bun:test';
 import { clampSavedViewText } from './constants';
 import {
@@ -31,6 +32,7 @@ describe('drift guard', () => {
     expect(stateKeys('run_history')).toEqual(['outcome']);
     expect(stateKeys('bugs')).toEqual(['module', 'status', 'severity']);
     expect(stateKeys('workbench')).toEqual(['atc_q', 'tag', 'technique', 'priority', 'layer']);
+    expect(stateKeys('test_runs')).toEqual([...REPORT_FILTER_PARAM_KEYS]);
   });
 });
 
@@ -186,5 +188,48 @@ describe('validateStateForKind (strict, on write)', () => {
   test('isStateEmpty distinguishes the two cases', () => {
     expect(isStateEmpty({})).toBe(true);
     expect(isStateEmpty({ outcome: 'failed' })).toBe(false);
+  });
+});
+
+describe('test_runs', () => {
+  test.each([101, 255])('keeps a branch of %d characters whole, on read and on write', (length) => {
+    const name = 'b'.repeat(length);
+    expect(stateFromParams('test_runs', new URLSearchParams({ branch: name }))).toEqual({ branch: name });
+    expect(validateStateForKind('test_runs', { branch: name })).toEqual({ ok: true, state: { branch: name } });
+  });
+
+  test.each([['256 characters', 'b'.repeat(256)], ['only spaces', '   '], ['a control character', 'release\t2.4'], ['a lone surrogate', 'release\uD83D']])('refuses a branch with %s', (_label, value) => {
+    expect(validateStateForKind('test_runs', { branch: value })).toEqual({ ok: false, reason: 'state_invalid' });
+  });
+
+  test('stores the canonical form of every filter', () => {
+    expect(validateStateForKind('test_runs', {
+      from: '2026-11-01',
+      to: '2026-11-15',
+      module: MODULE_ID.toUpperCase(),
+      status: 'aborted,failed,failed',
+      executor: 'ci,agent',
+      branch: ' release/2.4 ',
+    })).toEqual({
+      ok: true,
+      state: { from: '2026-11-01', to: '2026-11-15', module: MODULE_ID, status: 'failed,aborted', executor: 'agent,ci', branch: 'release/2.4' },
+    });
+  });
+
+  test.each([
+    ['the API query name of a date', { date_from: '2026-11-01' }],
+    ['a stored Mode', { mode: 'automated' }],
+    ['a status the filter does not offer', { status: 'failed,running' }],
+    ['an unknown executor', { executor: 'robot' }],
+    ['an impossible date', { from: '2026-02-30' }],
+    ['a module that is not an id', { module: 'payments' }],
+  ])('refuses %s', (_label, input: Record<string, string>) => {
+    expect(validateStateForKind('test_runs', input)).toEqual({ ok: false, reason: 'state_invalid' });
+  });
+
+  test('refuses an empty state and an inverted range, and accepts a one-day range', () => {
+    expect(validateStateForKind('test_runs', {})).toEqual({ ok: false, reason: 'state_empty' });
+    expect(validateStateForKind('test_runs', { from: '2026-11-15', to: '2026-11-01' })).toEqual({ ok: false, reason: 'date_range_inverted' });
+    expect(validateStateForKind('test_runs', { from: '2026-11-15', to: '2026-11-15' }).ok).toBe(true);
   });
 });

@@ -560,7 +560,7 @@ Auth column legend: `Public` (no auth) · `Bearer` (any authenticated caller) ·
 
 ### 4.12b Saved views tag (4 endpoints, BK-443)
 
-Named, per-member filter views for four surfaces (`traceability`, `run_history`, `bugs`, `workbench`). Table CRUD through the caller's RLS client (no RPC, no identity parameter); the database enforces ownership, project membership, case-insensitive trimmed name uniqueness, the 25-per-surface cap and the name/state rules (migration `0093`). A view's `state` is the surface's own URL parameter map.
+Named, per-member filter views for five surfaces (`traceability`, `run_history`, `bugs`, `workbench`, `test_runs`). Table CRUD through the caller's RLS client (no RPC, no identity parameter); the database enforces ownership, project membership, case-insensitive trimmed name uniqueness, the 25-per-surface cap and the name/state rules (migrations `0093` and `0164`). A view's `state` is the surface's own URL parameter map.
 
 | Method | Path                                         | Summary                                     | FR                  | Auth                       | Side effects                                                                  |
 | ------ | -------------------------------------------- | ------------------------------------------- | ------------------- | -------------------------- | ----------------------------------------------------------------------------- |

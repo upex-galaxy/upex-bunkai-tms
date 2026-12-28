@@ -3,10 +3,10 @@
 // components, so it must stay free of Zod and of anything server-only.
 //
 // The numbers mirror migration 0093 (the CHECK constraints and the cap
-// trigger). The database is the authority; these exist so the application
+// trigger); the surfaces mirror 0164. The database is the authority; these exist so the application
 // layers refuse early with the same numbers.
 
-export const VIEW_KINDS = ['traceability', 'run_history', 'bugs', 'workbench'] as const;
+export const VIEW_KINDS = ['traceability', 'run_history', 'bugs', 'workbench', 'test_runs'] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
 
 // Per person, project and surface (QA-drafted PO response on the ticket,

@@ -1,14 +1,14 @@
 import { ErrorEnvelopeSchema, registry, z } from '@lib/openapi/registry';
 
 // BK-443 — Saved views: list and create. A saved view names the filters applied
-// on one of four surfaces (traceability, run_history, bugs, workbench) of one
-// project and is private to the member who saved it.
+// on one of five surfaces (traceability, run_history, bugs, workbench,
+// test_runs) of one project and is private to the member who saved it.
 
 const SavedViewSchema = z
   .object({
     id: z.string().uuid(),
     project_id: z.string().uuid(),
-    view_kind: z.enum(['traceability', 'run_history', 'bugs', 'workbench']),
+    view_kind: z.enum(['traceability', 'run_history', 'bugs', 'workbench', 'test_runs']),
     name: z.string().describe('1–80 characters (code points), trimmed. Unique per member, project and surface, case-insensitive.'),
     state: z
       .record(z.string(), z.string())
@@ -26,7 +26,7 @@ const ListResponseSchema = z
 
 const CreateBodySchema = z
   .object({
-    view_kind: z.enum(['traceability', 'run_history', 'bugs', 'workbench']),
+    view_kind: z.enum(['traceability', 'run_history', 'bugs', 'workbench', 'test_runs']),
     name: z.string().describe('1–80 characters after trimming; no control characters.'),
     state: z.record(z.string(), z.string()).describe('At least one filter; keys and values must be valid for the surface.'),
   })
@@ -55,7 +55,7 @@ registry.registerPath({
       name: 'view_kind',
       in: 'query' as const,
       required: true,
-      schema: { type: 'string' as const, enum: ['traceability', 'run_history', 'bugs', 'workbench'] },
+      schema: { type: 'string' as const, enum: ['traceability', 'run_history', 'bugs', 'workbench', 'test_runs'] },
     },
   ],
   responses: {

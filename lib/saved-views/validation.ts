@@ -19,7 +19,7 @@ function hasControlCharacter(value: string): boolean {
 }
 
 export const ViewKindSchema = z.enum(VIEW_KINDS, {
-  error: 'view_kind must be one of traceability, run_history, bugs, workbench.',
+  error: 'view_kind must be one of traceability, run_history, bugs, workbench, test_runs.',
 });
 
 // NFC first, then `String#trim` (all Unicode whitespace), both before the
