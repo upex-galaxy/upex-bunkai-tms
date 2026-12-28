@@ -2,11 +2,13 @@
 
 import type { ReportExecutor, ReportStatus } from '@lib/runs/report-constants';
 import type { ReportFilterState, ReportScope } from '@lib/runs/report-view';
+import type { SavedViewState } from '@lib/saved-views/state';
 import type { LucideIcon } from 'lucide-react';
 import { BranchChip } from '@components/runs/CiContext';
 import { ExportRunsCsvButton } from '@components/runs/ExportRunsCsvButton';
 import { RunModeBadge } from '@components/runs/RunModeBadge';
 import { UploadCiResultsButton } from '@components/runs/UploadCiResultsButton';
+import { SavedViewsMenu } from '@components/saved-views/SavedViewsMenu';
 import { Button } from '@components/ui/button';
 import { Card } from '@components/ui/card';
 import { Input } from '@components/ui/input';
@@ -16,7 +18,7 @@ import { Select } from '@components/ui/select';
 // it would drag Zod and the whole query-schema graph into this client bundle
 // (same reasoning as `RunHistoryView`'s own import of `history-constants`).
 import { REPORT_EXECUTOR_VALUES, REPORT_PAGE_SIZE, REPORT_STATUS_VALUES } from '@lib/runs/report-constants';
-import { mergeReportFiltersIntoParams, reportFiltersDiffer, reportFiltersFromSearchParams, searchParamsToRecord } from '@lib/runs/report-filter-params';
+import { mergeReportFiltersIntoParams, reportFiltersDiffer, reportFiltersFromSearchParams, reportFiltersToParams, searchParamsToRecord } from '@lib/runs/report-filter-params';
 import {
   EMPTY_REPORT_FILTERS,
   hasActiveReportFilters,
@@ -30,6 +32,7 @@ import {
 } from '@lib/runs/report-view';
 import { runHref, runLinkName } from '@lib/runs/run-link';
 import { executorsForMode, resolveModeFilter, RUN_MODE_LABEL } from '@lib/runs/run-mode';
+import { stateFromParams } from '@lib/saved-views/state';
 import { ArrowDown, Bot, Check, Inbox, RefreshCw, SearchX, Server, User, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -193,6 +196,7 @@ async function fetchReport(
 }
 
 export function ProjectRunsReportView({ projectId, projectSlug, modules, branchSuggestions = [], initialPage, initialFilters = EMPTY_REPORT_FILTERS, refetchOnMount = false, initialError = null, canUpload = false }: ProjectRunsReportViewProps) {
+  const moduleIds = new Set(modules.map(m => m.id));
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [filters, setFilters] = useState<ReportFilterState>(initialFilters);
   const [branchDraft, setBranchDraft] = useState(initialFilters.branch ?? '');
@@ -286,7 +290,7 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
   useEffect(() => {
     const fromAddress = reportFiltersFromSearchParams(
       searchParamsToRecord(new URLSearchParams(window.location.search)),
-      new Set(modules.map(m => m.id)),
+      moduleIds,
     );
     if (reportFiltersDiffer(fromAddress, initialFilters)) {
       setBranchDraft(fromAddress.branch ?? '');
@@ -355,6 +359,12 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
     setCursor(null);
     setBranchDraft('');
     setFilters(EMPTY_REPORT_FILTERS);
+  };
+
+  const applySavedState = (saved: SavedViewState) => {
+    const next = reportFiltersFromSearchParams(saved, moduleIds);
+    setBranchDraft(next.branch ?? '');
+    setFilters(next);
   };
 
   // Append the next keyset page BELOW the current rows, so the list stays
@@ -603,7 +613,16 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
               </datalist>
             </div>
 
-            <div data-testid="report-actions" className="ml-auto flex flex-wrap items-end justify-end gap-2">
+            <div data-testid="report-actions" className="ml-auto flex flex-wrap items-start justify-end gap-2">
+              <div className="flex justify-end max-lg:basis-full">
+                <SavedViewsMenu
+                  projectId={projectId}
+                  kind="test_runs"
+                  currentState={stateFromParams('test_runs', reportFiltersToParams(filters))}
+                  onApply={applySavedState}
+                  moduleIds={moduleIds}
+                />
+              </div>
               {hasActiveFilters && (
                 <Button
                   type="button"

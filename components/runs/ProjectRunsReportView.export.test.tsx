@@ -77,7 +77,7 @@ describe('BK-2717 ProjectRunsReportView export', () => {
     await renderView(true);
     const actions = byTestId('report-actions');
     expect(byTestId('report-filters').lastElementChild).toBe(actions);
-    expect(actions.children).toHaveLength(2);
+    expect(actions.children).toHaveLength(3);
     expect(actions.lastElementChild).toBe(byTestId('report-export-csv'));
     expect(actions.classList.contains('ml-auto')).toBe(true);
   });
@@ -86,8 +86,8 @@ describe('BK-2717 ProjectRunsReportView export', () => {
     await renderView(true);
     await act(async () => byTestId<HTMLButtonElement>('report-status-failed').click());
     const actions = byTestId('report-actions');
-    expect(actions.children).toHaveLength(3);
-    expect(actions.firstElementChild).toBe(byTestId('report-clear-filters'));
+    expect(actions.children).toHaveLength(4);
+    expect(actions.children[1]).toBe(byTestId('report-clear-filters'));
     expect(actions.lastElementChild).toBe(byTestId('report-export-csv'));
     expect(actions.classList.contains('ml-auto')).toBe(true);
   });
