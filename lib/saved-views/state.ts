@@ -1,6 +1,7 @@
 import type { ViewKind } from './constants';
 import { BUG_SEVERITY_VALUES, BUG_STATUS_VALUES } from '@lib/bugs/constants';
 import { RUN_HISTORY_OUTCOMES } from '@lib/runs/history-constants';
+import { REPORT_BRANCH_MAX_LENGTH, REPORT_EXECUTOR_VALUES, REPORT_STATUS_VALUES } from '@lib/runs/report-constants';
 import { isValidDateParam, RESULT_FILTER_VALUES } from '@lib/traceability/chain-view';
 import { hasUnstorableCharacter } from '@lib/utils/storable-text';
 import { countCodePoints, SAVED_VIEW_TEXT_MAX } from './constants';
@@ -67,6 +68,11 @@ const text: KeySpec['normalize'] = (raw) => {
   return trimmed !== '' && countCodePoints(trimmed) <= SAVED_VIEW_TEXT_MAX && !hasUnstorableCharacter(trimmed) ? trimmed : null;
 };
 
+const branch: KeySpec['normalize'] = (raw) => {
+  const trimmed = raw.trim();
+  return trimmed !== '' && trimmed.length <= REPORT_BRANCH_MAX_LENGTH && !/\p{Cc}/u.test(trimmed) && !hasUnstorableCharacter(trimmed) ? trimmed : null;
+};
+
 const SPECS: Record<ViewKind, Record<string, KeySpec>> = {
   traceability: {
     result: { label: 'Result', normalize: listOf(RESULT_FILTER_VALUES) },
@@ -88,6 +94,14 @@ const SPECS: Record<ViewKind, Record<string, KeySpec>> = {
     technique: { label: 'Technique', normalize: oneOf([...WORKBENCH_TECHNIQUES, FACET_UNSPECIFIED]) },
     priority: { label: 'Priority', normalize: oneOf([...WORKBENCH_PRIORITIES, FACET_UNSPECIFIED]) },
     layer: { label: 'Layer', normalize: oneOf(WORKBENCH_LAYERS) },
+  },
+  test_runs: {
+    from: { label: 'From date', normalize: date },
+    to: { label: 'To date', normalize: date },
+    module: { label: 'Module', normalize: uuid },
+    status: { label: 'Status', normalize: listOf(REPORT_STATUS_VALUES) },
+    executor: { label: 'Executor', normalize: listOf(REPORT_EXECUTOR_VALUES) },
+    branch: { label: 'Branch', normalize: branch },
   },
 };
 

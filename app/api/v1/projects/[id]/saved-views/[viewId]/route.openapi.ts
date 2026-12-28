@@ -13,7 +13,7 @@ const ItemSchema = z
   .object({
     id: z.string().uuid(),
     project_id: z.string().uuid(),
-    view_kind: z.enum(['traceability', 'run_history', 'bugs', 'workbench']),
+    view_kind: z.enum(['traceability', 'run_history', 'bugs', 'workbench', 'test_runs']),
     name: z.string(),
     state: z.record(z.string(), z.string()),
     created_at: z.string().datetime(),
