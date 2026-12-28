@@ -4,6 +4,7 @@ import type { ReportExecutor, ReportStatus } from '@lib/runs/report-constants';
 import type { ReportFilterState, ReportScope } from '@lib/runs/report-view';
 import type { SavedViewState } from '@lib/saved-views/state';
 import type { LucideIcon } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { BranchChip } from '@components/runs/CiContext';
 import { ExportRunsCsvButton } from '@components/runs/ExportRunsCsvButton';
 import { RunModeBadge } from '@components/runs/RunModeBadge';
@@ -170,6 +171,10 @@ const EXECUTOR_ICON: Record<string, LucideIcon> = { human: User, agent: Bot, ci:
 // timezone and trip a hydration mismatch.
 function formatRanAt(iso: string): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
+}
+
+function savedViewsTrigger(event: MouseEvent): HTMLElement | null {
+  return (event.target as Element).closest<HTMLElement>('[aria-haspopup="dialog"]');
 }
 
 function buildReportParams(filters: ReportFilterState, cursor: string | null): URLSearchParams {
@@ -367,6 +372,14 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
     setFilters(next);
   };
 
+  // Leaving the Branch box on press applies it, "Clear filters" appears and the trigger moves before release, losing the click: leave it on click instead.
+  const holdSavedViewsPress = (event: MouseEvent) => {
+    if (savedViewsTrigger(event) !== null) { event.preventDefault(); }
+  };
+  const focusSavedViewsTrigger = (event: MouseEvent) => {
+    savedViewsTrigger(event)?.focus({ preventScroll: true });
+  };
+
   // Append the next keyset page BELOW the current rows, so the list stays
   // newest-first overall. The active filters travel with the cursor.
   const loadOlder = async () => {
@@ -431,12 +444,15 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
           {/* Filters — date range, module, status (multi), executor (multi).
               Deliberately NEVER disabled, including while a filter change is
               in flight: `startRequest()` already supersedes the in-flight
-              query, so a rapid second change is safe. */}
+              query, so a rapid second change is safe.
+              Bottom edges line up through the last baseline (layout containment
+              makes a box's baseline its bottom edge), so the saved views notice
+              grows below the actions instead of pushing them up. */}
           <div
             role="group"
             aria-label="Run filters"
             data-testid="report-filters"
-            className="flex flex-wrap items-end gap-4"
+            className="flex flex-wrap gap-4 [align-items:last_baseline] [&>:not(:last-child)]:[contain:layout]"
           >
             <div className="flex flex-col gap-1">
               <label htmlFor="report-date-from" className="text-2xs font-medium uppercase tracking-[0.06em] text-fg-3">
@@ -613,8 +629,8 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
               </datalist>
             </div>
 
-            <div data-testid="report-actions" className="ml-auto flex flex-wrap items-start justify-end gap-2">
-              <div className="flex justify-end max-lg:basis-full">
+            <div data-testid="report-actions" className="ml-auto flex flex-wrap items-start justify-end gap-2 [&>:last-child]:self-baseline [&>:last-child]:[contain:layout]">
+              <div className="flex justify-end max-lg:basis-full" onMouseDown={holdSavedViewsPress} onClickCapture={focusSavedViewsTrigger}>
                 <SavedViewsMenu
                   projectId={projectId}
                   kind="test_runs"

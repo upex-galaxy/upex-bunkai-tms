@@ -151,6 +151,31 @@ describe('BK-3314 saving the Test Runs filters', () => {
     expect(writes()[0]?.body?.state).toEqual({ branch: 'release/2.4' });
   });
 
+  it('opens the menu and applies a typed branch with one click, changing nothing while the button is still pressed', async () => {
+    await renderView();
+    await act(async () => { byTestId('report-filter-branch').focus(); });
+    await typeInto('report-filter-branch', 'release/2.4');
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    await act(async () => { byTestId('saved-views-trigger').dispatchEvent(press); });
+
+    expect(press.defaultPrevented).toBe(true);
+    expect(find('report-clear-filters')).toBeNull();
+
+    await click('saved-views-trigger');
+    expect(find('saved-views-panel')).not.toBeNull();
+    expect(window.location.search).toBe('?branch=release%2F2.4');
+    expect(document.activeElement).toBe(byTestId('saved-views-trigger'));
+  });
+
+  it('leaves a press on the name box of the dialog alone', async () => {
+    await renderView({ status: ['failed'] });
+    await click('saved-views-trigger');
+    await click('saved-views-save');
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    await act(async () => { byTestId('saved-views-name-dialog-input').dispatchEvent(press); });
+    expect(press.defaultPrevented).toBe(false);
+  });
+
   it('keeps a branch of 255 characters whole', async () => {
     const branch = 'b'.repeat(255);
     await renderView({ branch });
