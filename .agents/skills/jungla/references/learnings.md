@@ -503,3 +503,9 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - **Migration protocol, cloud worker.** `0163` (2630 lines, 19 functions) was checked before the apply with a sonnet SQL review and after it by comparing `md5(prosrc)` of every redefined function with a python parse of the file. A function with two live overloads needs both bodies listed, or the untouched one reads as a mismatch.
 - **A preview check with a signed-in account is worth its cost on a new screen.** The worker's static render missed that the Archived view scrolled sideways at 390px; the review of the diff missed it too.
 - **The G4 sweep can jump from 0 to many in one day** when a discovery batch crosses the 7-day line. Take one, and expect the watcher to announce the same ticket as G1 once it reaches Ready For Dev.
+
+## 2026-12-27
+
+- **Read the ATR before asking the tutor for data.** BK-3217 TC32 needed a Billing entry: the question for workspace and member went out at 07:15, and QA's results (published soon after) already named the fixture workspace. Check the story's ATR and ATP first. The row is one `insert into activity_log` (no Stripe); verify role visibility by calling `bunkai_list_activity` under `set local role authenticated` with `request.jwt.claims`, and delete it by id when QA says the case ran.
+- **An Improvement follow-up cannot be closed by us.** `Open` needs a self-assign before `In Progress`, then `Ready For QA`; only QA's `ReTest Passed` closes it.
+- **The GitHub push hint `gh event listen` is not the worker wait.** `watch-pr.sh` sees the worker's comments; a new cloud session has no PR yet, so wait for the PR with a background `gh pr list --head <branch>` poll first.
