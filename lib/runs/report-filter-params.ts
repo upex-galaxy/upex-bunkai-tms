@@ -1,11 +1,10 @@
 import type { ReportExecutor, ReportStatus } from './report-constants';
 import type { ReportFilterState } from './report-view';
 import { isValidDateParam } from '@lib/traceability/chain-view';
-import { REPORT_EXECUTOR_VALUES, REPORT_STATUS_VALUES } from './report-constants';
+import { REPORT_BRANCH_MAX_LENGTH, REPORT_EXECUTOR_VALUES, REPORT_STATUS_VALUES } from './report-constants';
 
 export const REPORT_FILTER_PARAM_KEYS = ['from', 'to', 'module', 'status', 'executor', 'branch'] as const;
 
-const BRANCH_MAX_LENGTH = 255;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
@@ -25,7 +24,7 @@ function dateOrNull(value: string | undefined): string | null {
 
 function branchOrNull(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? '';
-  if (trimmed === '' || trimmed.length > BRANCH_MAX_LENGTH || CONTROL_CHARACTER.test(trimmed)) { return null; }
+  if (trimmed === '' || trimmed.length > REPORT_BRANCH_MAX_LENGTH || CONTROL_CHARACTER.test(trimmed)) { return null; }
   return trimmed;
 }
 

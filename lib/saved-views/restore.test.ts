@@ -77,7 +77,7 @@ describe('resolveRestore', () => {
   });
 
   const NON_STRING: Array<[string, unknown]> = [['a number', 1], ['null', null], ['an array', ['fail']], ['an object', { a: 1 }], ['a boolean', true]];
-  const KEYS: Array<['traceability' | 'run_history' | 'bugs' | 'workbench', string]> = [
+  const KEYS: Array<['traceability' | 'run_history' | 'bugs' | 'workbench' | 'test_runs', string]> = [
     ['traceability', 'result'],
     ['traceability', 'module'],
     ['traceability', 'from'],
@@ -86,6 +86,8 @@ describe('resolveRestore', () => {
     ['bugs', 'status'],
     ['workbench', 'tag'],
     ['workbench', 'layer'],
+    ['test_runs', 'status'],
+    ['test_runs', 'branch'],
   ];
   for (const [kind, key] of KEYS) {
     test.each(NON_STRING)(`${kind}.${key} stored as %s is dropped with the normal notice, never a throw`, (_label, bad) => {

@@ -2,11 +2,14 @@
 
 import type { ReportExecutor, ReportStatus } from '@lib/runs/report-constants';
 import type { ReportFilterState, ReportScope } from '@lib/runs/report-view';
+import type { SavedViewState } from '@lib/saved-views/state';
 import type { LucideIcon } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { BranchChip } from '@components/runs/CiContext';
 import { ExportRunsCsvButton } from '@components/runs/ExportRunsCsvButton';
 import { RunModeBadge } from '@components/runs/RunModeBadge';
 import { UploadCiResultsButton } from '@components/runs/UploadCiResultsButton';
+import { SavedViewsMenu } from '@components/saved-views/SavedViewsMenu';
 import { Button } from '@components/ui/button';
 import { Card } from '@components/ui/card';
 import { Input } from '@components/ui/input';
@@ -16,7 +19,7 @@ import { Select } from '@components/ui/select';
 // it would drag Zod and the whole query-schema graph into this client bundle
 // (same reasoning as `RunHistoryView`'s own import of `history-constants`).
 import { REPORT_EXECUTOR_VALUES, REPORT_PAGE_SIZE, REPORT_STATUS_VALUES } from '@lib/runs/report-constants';
-import { mergeReportFiltersIntoParams, reportFiltersDiffer, reportFiltersFromSearchParams, searchParamsToRecord } from '@lib/runs/report-filter-params';
+import { mergeReportFiltersIntoParams, reportFiltersDiffer, reportFiltersFromSearchParams, reportFiltersToParams, searchParamsToRecord } from '@lib/runs/report-filter-params';
 import {
   EMPTY_REPORT_FILTERS,
   hasActiveReportFilters,
@@ -30,6 +33,7 @@ import {
 } from '@lib/runs/report-view';
 import { runHref, runLinkName } from '@lib/runs/run-link';
 import { executorsForMode, resolveModeFilter, RUN_MODE_LABEL } from '@lib/runs/run-mode';
+import { stateFromParams } from '@lib/saved-views/state';
 import { ArrowDown, Bot, Check, Inbox, RefreshCw, SearchX, Server, User, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -169,6 +173,10 @@ function formatRanAt(iso: string): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
 }
 
+function savedViewsTrigger(event: MouseEvent): HTMLElement | null {
+  return (event.target as Element).closest<HTMLElement>('[aria-haspopup="dialog"]');
+}
+
 function buildReportParams(filters: ReportFilterState, cursor: string | null): URLSearchParams {
   const params = new URLSearchParams({ limit: String(REPORT_PAGE_SIZE) });
   for (const [key, value] of reportFilterParams(filters)) { params.append(key, value); }
@@ -193,6 +201,7 @@ async function fetchReport(
 }
 
 export function ProjectRunsReportView({ projectId, projectSlug, modules, branchSuggestions = [], initialPage, initialFilters = EMPTY_REPORT_FILTERS, refetchOnMount = false, initialError = null, canUpload = false }: ProjectRunsReportViewProps) {
+  const moduleIds = new Set(modules.map(m => m.id));
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [filters, setFilters] = useState<ReportFilterState>(initialFilters);
   const [branchDraft, setBranchDraft] = useState(initialFilters.branch ?? '');
@@ -286,7 +295,7 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
   useEffect(() => {
     const fromAddress = reportFiltersFromSearchParams(
       searchParamsToRecord(new URLSearchParams(window.location.search)),
-      new Set(modules.map(m => m.id)),
+      moduleIds,
     );
     if (reportFiltersDiffer(fromAddress, initialFilters)) {
       setBranchDraft(fromAddress.branch ?? '');
@@ -357,6 +366,20 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
     setFilters(EMPTY_REPORT_FILTERS);
   };
 
+  const applySavedState = (saved: SavedViewState) => {
+    const next = reportFiltersFromSearchParams(saved, moduleIds);
+    setBranchDraft(next.branch ?? '');
+    setFilters(next);
+  };
+
+  // Leaving the Branch box on press applies it, "Clear filters" appears and the trigger moves before release, losing the click: leave it on click instead.
+  const holdSavedViewsPress = (event: MouseEvent) => {
+    if (savedViewsTrigger(event) !== null) { event.preventDefault(); }
+  };
+  const focusSavedViewsTrigger = (event: MouseEvent) => {
+    savedViewsTrigger(event)?.focus({ preventScroll: true });
+  };
+
   // Append the next keyset page BELOW the current rows, so the list stays
   // newest-first overall. The active filters travel with the cursor.
   const loadOlder = async () => {
@@ -421,12 +444,15 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
           {/* Filters — date range, module, status (multi), executor (multi).
               Deliberately NEVER disabled, including while a filter change is
               in flight: `startRequest()` already supersedes the in-flight
-              query, so a rapid second change is safe. */}
+              query, so a rapid second change is safe.
+              Bottom edges line up through the last baseline (layout containment
+              makes a box's baseline its bottom edge), so the saved views notice
+              grows below the actions instead of pushing them up. */}
           <div
             role="group"
             aria-label="Run filters"
             data-testid="report-filters"
-            className="flex flex-wrap items-end gap-4"
+            className="flex flex-wrap gap-4 [align-items:last_baseline] [&>:not(:last-child)]:[contain:layout]"
           >
             <div className="flex flex-col gap-1">
               <label htmlFor="report-date-from" className="text-2xs font-medium uppercase tracking-[0.06em] text-fg-3">
@@ -603,7 +629,16 @@ export function ProjectRunsReportView({ projectId, projectSlug, modules, branchS
               </datalist>
             </div>
 
-            <div data-testid="report-actions" className="ml-auto flex flex-wrap items-end justify-end gap-2">
+            <div data-testid="report-actions" className="ml-auto flex flex-wrap items-start justify-end gap-2 [&>:last-child]:self-baseline [&>:last-child]:[contain:layout]">
+              <div className="flex justify-end max-lg:basis-full" onMouseDown={holdSavedViewsPress} onClickCapture={focusSavedViewsTrigger}>
+                <SavedViewsMenu
+                  projectId={projectId}
+                  kind="test_runs"
+                  currentState={stateFromParams('test_runs', reportFiltersToParams(filters))}
+                  onApply={applySavedState}
+                  moduleIds={moduleIds}
+                />
+              </div>
               {hasActiveFilters && (
                 <Button
                   type="button"

@@ -35,3 +35,5 @@ export type ReportStatus = (typeof REPORT_STATUS_VALUES)[number];
 export const REPORT_EXECUTOR_VALUES = ['human', 'agent', 'ci'] as const;
 
 export type ReportExecutor = (typeof REPORT_EXECUTOR_VALUES)[number];
+
+export const REPORT_BRANCH_MAX_LENGTH = 255;

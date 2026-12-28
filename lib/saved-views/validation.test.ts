@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { SAVED_VIEW_NAME_MAX } from './constants';
+import { SAVED_VIEW_NAME_MAX, VIEW_KINDS } from './constants';
 import { validateStateForKind } from './state';
 import {
   SavedViewCreateBodySchema,
@@ -132,7 +132,13 @@ describe('SavedViewPatchBodySchema', () => {
 describe('SavedViewListQuerySchema', () => {
   test('requires a known view_kind', () => {
     expect(SavedViewListQuerySchema.safeParse({ view_kind: 'run_history' }).success).toBe(true);
+    expect(SavedViewListQuerySchema.safeParse({ view_kind: 'test_runs' }).success).toBe(true);
     expect(SavedViewListQuerySchema.safeParse({}).success).toBe(false);
     expect(SavedViewListQuerySchema.safeParse({ view_kind: 'nope' }).success).toBe(false);
+  });
+
+  test('names every surface when it refuses one', () => {
+    const result = SavedViewListQuerySchema.safeParse({ view_kind: 'nope' });
+    expect(result.error?.issues[0]?.message).toBe(`view_kind must be one of ${VIEW_KINDS.join(', ')}.`);
   });
 });

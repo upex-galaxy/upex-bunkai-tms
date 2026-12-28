@@ -6319,7 +6319,7 @@
           },
           "view_kind": {
             "type": "string",
-            "enum": ["traceability", "run_history", "bugs", "workbench"]
+            "enum": ["traceability", "run_history", "bugs", "workbench", "test_runs"]
           },
           "name": {
             "type": "string"
@@ -6383,7 +6383,7 @@
           },
           "view_kind": {
             "type": "string",
-            "enum": ["traceability", "run_history", "bugs", "workbench"]
+            "enum": ["traceability", "run_history", "bugs", "workbench", "test_runs"]
           },
           "name": {
             "type": "string",
@@ -6421,7 +6421,7 @@
         "properties": {
           "view_kind": {
             "type": "string",
-            "enum": ["traceability", "run_history", "bugs", "workbench"]
+            "enum": ["traceability", "run_history", "bugs", "workbench", "test_runs"]
           },
           "name": {
             "type": "string",
@@ -18212,7 +18212,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["traceability", "run_history", "bugs", "workbench"]
+              "enum": ["traceability", "run_history", "bugs", "workbench", "test_runs"]
             }
           }
         ],
