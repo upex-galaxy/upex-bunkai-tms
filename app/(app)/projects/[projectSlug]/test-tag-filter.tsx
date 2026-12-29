@@ -2,7 +2,10 @@
 
 import { Input } from '@components/ui/input';
 import { lookupTestIdsByTag } from '@lib/tests/tag-filter-lookup';
+import { parseTestListView } from '@lib/tests/test-list';
+import { cn } from '@lib/utils';
 import { Tag, X } from 'lucide-react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useWorkbench } from './workbench-context';
 
@@ -15,7 +18,7 @@ import { useWorkbench } from './workbench-context';
 
 const DEBOUNCE_MS = 250;
 
-export function TestTagFilter() {
+export function TestTagFilter({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean }) {
   // BK-443 — the raw text lives in the workbench context (so a saved view can
   // set it and the address can mirror it); this control still owns the lookup.
   const { setTestTagFilter, tagInput: value, setTagInput: setValue, tagLookupAttempt } = useWorkbench();
@@ -64,7 +67,10 @@ export function TestTagFilter() {
   };
 
   return (
-    <div className="relative w-44">
+    <div
+      data-testid="test-tag-filter-box"
+      className={cn('relative w-44', hideWhenEmpty && value.trim() === '' && 'hidden focus-within:block')}
+    >
       <Tag
         size={12}
         className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-4"
@@ -91,4 +97,12 @@ export function TestTagFilter() {
       )}
     </div>
   );
+}
+
+export function ToolbarTestTagFilter({ projectSlug }: { projectSlug: string }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const archivedTests = pathname === `/projects/${projectSlug}/tests`
+    && parseTestListView(searchParams.getAll('view')) === 'archived';
+  return <TestTagFilter hideWhenEmpty={archivedTests} />;
 }

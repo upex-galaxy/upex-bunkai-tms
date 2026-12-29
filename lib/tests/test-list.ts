@@ -33,6 +33,18 @@ export const DEFAULT_TEST_LIST_SORT: TestListSort = { column: 'created', directi
 
 const SORT_COLUMNS: readonly TestListSortColumn[] = ['name', 'chain', 'created'];
 
+export type TestListView = 'active' | 'archived';
+
+export function parseTestListView(value: string | string[] | null | undefined): TestListView {
+  const values = [value].flat();
+  return values.length === 1 && values[0] === 'archived' ? 'archived' : 'active';
+}
+
+export function testListViewHref(projectSlug: string, view: TestListView): string {
+  const path = `/projects/${projectSlug}/tests`;
+  return view === 'archived' ? `${path}?view=archived` : path;
+}
+
 export type TestListViewState
   = | 'failed' // the tag lookup failed: say so, offer Retry, never show the unfiltered set
     | 'pending' // a tag is typed but its lookup has not answered: never show stale rows
@@ -217,3 +229,11 @@ export function testListNoStatusMatchDescription(status: AutomationStatus, appli
 export const TEST_LIST_FAILED_TITLE = 'Could not load the Tests with this tag.';
 export const TEST_LIST_FAILED_DESCRIPTION
   = 'The tag lookup did not answer, so this list is not showing a filtered result. Nothing was changed.';
+
+export const ARCHIVED_TESTS_EMPTY_TITLE = 'No archived Tests';
+export const ARCHIVED_TESTS_EMPTY_DESCRIPTION = 'No Test of this project is archived right now.';
+export const ARCHIVED_TESTS_BACK_LABEL = 'Back to active Tests';
+export const ARCHIVED_TESTS_FAILED_TITLE = 'Could not load the archived Tests.';
+export function formatArchivedTestCount(count: number): string {
+  return `${count} archived ${plural(count, 'Test', 'Tests')}`;
+}

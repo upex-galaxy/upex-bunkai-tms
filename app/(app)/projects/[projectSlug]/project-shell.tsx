@@ -16,7 +16,7 @@ import { ExportAtcsButton } from './export-atcs-button';
 import { ProjectCreateLinks } from './project-create-links';
 import { ProjectExplorer } from './project-explorer';
 import { ProjectSubNav, resolveProjectSectionLabel } from './project-sub-nav';
-import { TestTagFilter } from './test-tag-filter';
+import { ToolbarTestTagFilter } from './test-tag-filter';
 import { useWorkbench, WorkbenchProvider } from './workbench-context';
 
 const VIEWS: { key: WorkbenchView, label: string, icon: typeof ListTree }[] = [
@@ -128,7 +128,9 @@ function ShellChrome({ children }: { children: ReactNode }) {
         right={(
           <>
             <AtcSearchFilter projectId={projectId} projectSlug={projectSlug} />
-            <TestTagFilter />
+            <Suspense fallback={null}>
+              <ToolbarTestTagFilter projectSlug={projectSlug} />
+            </Suspense>
             {/* BK-443 — saved views of the workbench filters, on the index route
                 only, where the filtered list and the address mirror live. */}
             {showExportAtcs && (

@@ -39,6 +39,7 @@ export function testArchivedToast(title: string): string {
   return `Archived “${title}”. Restore it from this Test's page any time.`;
 }
 
-export function testRestoredToast(title: string): string {
+export function testRestoredToast(title: string, changed = true): string {
+  if (!changed) { return `“${title}” was already active. Nothing changed.`; }
   return `Restored “${title}”. It is back in search, the Tests list and Run start.`;
 }

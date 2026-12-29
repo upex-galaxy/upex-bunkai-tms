@@ -3,18 +3,21 @@ import { describe, expect, it } from 'bun:test';
 import {
   DEFAULT_TEST_LIST_SORT,
   filterTestsByTag,
+  formatArchivedTestCount,
   formatChainLength,
   formatTestCreatedDate,
   formatTestListCount,
   isDefaultTestListSort,
   nextTestListSort,
   parseTestListSort,
+  parseTestListView,
   resolveTestListViewState,
   sortTestList,
   testListNoMatchDescription,
   testListNoStatusMatchDescription,
   testListNoStatusMatchTitle,
   testListSortSearch,
+  testListViewHref,
 } from './test-list';
 
 // BK-666 — the Project Tests list's rules. The view only draws what these
@@ -234,5 +237,29 @@ describe('BK-227 status filter in the list state and copy', () => {
     expect(testListNoStatusMatchDescription('candidate', null)).toBe('No Test in this project has the status Automation candidate. This is a filter result, not an error. Clear the status to see every Test again.');
     expect(testListNoStatusMatchDescription('candidate', 'regression')).toContain('"regression"');
     expect(testListNoStatusMatchDescription('candidate', null)).toContain('not an error');
+  });
+});
+
+describe('BK-3308 the Active / Archived choice in the address', () => {
+  it('reads exactly "archived" as Archived', () => {
+    expect(parseTestListView('archived')).toBe('archived');
+    expect(parseTestListView(['archived'])).toBe('archived');
+  });
+
+  it('falls back to Active for any other, missing or repeated value', () => {
+    for (const value of [undefined, null, '', 'garbage', 'ARCHIVED', 'active', [], ['archived', 'archived'], ['active', 'archived']]) {
+      expect(parseTestListView(value)).toBe('active');
+    }
+  });
+
+  it('builds an address each view reads back, with no sort or status carried over', () => {
+    expect(testListViewHref('checkout', 'active')).toBe('/projects/checkout/tests');
+    expect(testListViewHref('checkout', 'archived')).toBe('/projects/checkout/tests?view=archived');
+  });
+
+  it('counts archived Tests in singular and plural', () => {
+    expect(formatArchivedTestCount(0)).toBe('0 archived Tests');
+    expect(formatArchivedTestCount(1)).toBe('1 archived Test');
+    expect(formatArchivedTestCount(1001)).toBe('1001 archived Tests');
   });
 });

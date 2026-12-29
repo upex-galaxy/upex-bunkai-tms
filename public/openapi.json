@@ -6608,6 +6608,47 @@
         },
         "required": ["name"]
       },
+      "ProjectTest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "step_count": {
+            "type": "integer",
+            "description": "How many ATCs the Test chains."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "automation_status": {
+            "type": "string",
+            "enum": ["manual-only", "candidate", "automated"]
+          },
+          "archived_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Only with `include_archived=true`. Null while the Test is active."
+          },
+          "archived_by": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "Only with `include_archived=true`. Null while the Test is active, or when that account was deleted."
+          }
+        },
+        "required": ["id", "title", "created_at", "step_count", "tags", "automation_status"]
+      },
       "StoryTraceabilityPayload": {
         "type": "object",
         "properties": {
@@ -18641,6 +18682,103 @@
           },
           "422": {
             "description": "Validation failed (name, description or goal length).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/tests": {
+      "get": {
+        "tags": ["Tests"],
+        "summary": "List a project's Tests",
+        "description": "Bearer `atc:read` (or cookie session). Any workspace member, viewers included. Returns every Test whose whole chain is in the Project, newest first; a Test that chains ATCs of two Projects is listed in neither. Active Tests only by default; `?include_archived=true` adds the archived ones and the `archived_at` and `archived_by` fields.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
+            },
+            "description": "Also return archived Tests. Off by default; any other value leaves them out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Project's Tests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tests": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProjectTest"
+                      }
+                    }
+                  },
+                  "required": ["tests"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed project id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:read scope, or a token bound to another workspace (`details.reason = token_workspace_mismatch`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found, or out of reach.",
             "content": {
               "application/json": {
                 "schema": {

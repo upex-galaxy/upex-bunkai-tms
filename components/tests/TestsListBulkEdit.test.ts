@@ -60,7 +60,7 @@ void mock.module('@app/(app)/projects/[projectSlug]/workbench-context', () => ({
 
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { default: ProjectTestsListPage } = await import('@app/(app)/projects/[projectSlug]/tests/(list)/page');
+const { default: ProjectTestsListPage } = await import('@app/(app)/projects/[projectSlug]/tests/(list)/active-tests-list');
 
 function createElementLater(type: string, props: Record<string, unknown>, children: unknown) {
   return createElement(type, props, children as never);

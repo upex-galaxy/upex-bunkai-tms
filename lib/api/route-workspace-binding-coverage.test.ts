@@ -314,6 +314,13 @@ describe('workspace-scoped token binding coverage across mutating API routes', (
     }
   });
 
+  it('binds the reads that can return archived rows of another workspace', () => {
+    for (const file of ['app/api/v1/projects/[id]/tests/route.ts', 'app/api/v1/user-stories/[id]/route.ts']) {
+      const body = extractHandlerBody(readFileSync(join(REPO_ROOT, file), 'utf8'), 'GET');
+      expect(`${file}::GET bound: ${hasWorkspaceBinding(body)}`).toBe(`${file}::GET bound: true`);
+    }
+  });
+
   it('accounts for all 113 mutating handlers (90 bound, 23 allowlisted)', () => {
     expect(bound.length).toBe(90);
     expect(allowlisted.length).toBe(23);
