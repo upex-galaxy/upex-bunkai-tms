@@ -4,6 +4,7 @@ import { DEFAULT_TEST_LIST_SORT, TEST_LIST_EMPTY_TITLE, TEST_LIST_FAILED_TITLE, 
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TestsListView } from './TestsListView';
+import { TestsListViewToggle } from './TestsListViewToggle';
 
 // BK-666 — the Tests list view, rendered on the server (its first paint). This
 // pins which block each state draws, that the states never share a block, what
@@ -49,6 +50,15 @@ describe('TestsListView', () => {
     expect(blocksIn(render('empty-never'))).toEqual(['tests-list-empty']);
     expect(blocksIn(render('empty-no-match', { appliedTag: 'nightly' }))).toEqual(['tests-list-no-match']);
     expect(blocksIn(render('rows'))).toEqual(['tests-list-table']);
+  });
+
+  it('keeps the Active / Archived choice in every state (BK-3308)', () => {
+    const viewToggle = <TestsListViewToggle projectSlug="checkout" active="active" />;
+    for (const state of ['pending', 'failed', 'empty-never', 'empty-no-match', 'empty-no-status-match', 'rows'] as const) {
+      const html = render(state, { viewToggle });
+      expect(html).toMatch(/data-testid="tests-list-view-active" aria-current="page"/);
+      expect(html).toContain('href="/projects/checkout/tests?view=archived"');
+    }
   });
 
   it('renders each row with its name, chain length, tags and creation day (AC-03)', () => {

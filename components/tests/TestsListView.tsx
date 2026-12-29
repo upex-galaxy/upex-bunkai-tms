@@ -29,7 +29,7 @@ import { TestsSelectAllCheckbox } from './TestsSelectAllCheckbox';
 // beside: the ATC table's header strip, sticky mono header row and tag chips
 // (`AtcTable.tsx`), the ATC Library's named error with Retry and its skeleton
 // (`AtcLibraryView.tsx`), and the explorer's Test glyph and chain count. Frozen
-// §2 tokens only. Presentational: the container (`tests/(list)/page.tsx`) owns
+// §2 tokens only. Presentational: the container (`tests/(list)/active-tests-list.tsx`) owns
 // the workbench state, this only draws what `lib/tests/test-list.ts` decided.
 // Sorting is not animated: it is a frequent action and rows should land at once.
 
@@ -53,6 +53,7 @@ export interface TestsListViewProps {
   // BK-2474 — writers only; absent means no checkbox column and no count.
   selection?: TestsListSelection
   bulkBar?: ReactNode
+  viewToggle?: ReactNode
 }
 
 export interface TestsListSelection {
@@ -108,7 +109,7 @@ const SORT_LABEL: Record<TestListSortColumn, string> = {
   created: 'Created',
 };
 
-function TagChips({ tags }: { tags: string[] }) {
+export function TagChips({ tags }: { tags: string[] }) {
   if (tags.length === 0) {
     return <span className="text-xs text-fg-4">—</span>;
   }
@@ -193,6 +194,7 @@ export function TestsListView({
   onClearAutomationStatus,
   selection,
   bulkBar,
+  viewToggle,
 }: TestsListViewProps) {
   // While a lookup is pending or failed there is no truthful count to show.
   const showCount = viewState !== 'pending' && viewState !== 'failed';
@@ -213,6 +215,7 @@ export function TestsListView({
               </span>
             )}
           </h1>
+          {viewToggle}
           {selection && (
             <span data-testid="tests-selection-count" aria-live="polite" className="font-mono text-xs text-fg-2">
               {selection.count > 0 ? `${selection.count} selected` : ''}
