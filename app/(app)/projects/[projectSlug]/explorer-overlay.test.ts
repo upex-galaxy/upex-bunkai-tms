@@ -21,6 +21,7 @@ const { MoveModuleDialog } = await import('./move-module-dialog');
 const { CreateModuleForm } = await import('./create-module-form');
 const { RenameModuleForm } = await import('./rename-module-form');
 const { RestoreModuleDialog } = await import('./restore-module-dialog');
+const { RestoreUserStoryDialog } = await import('./restore-user-story-dialog');
 const { UserStoryForm } = await import('./user-story-form');
 const { AcceptanceCriteriaPanel } = await import('./acceptance-criteria-panel');
 const { ImportFromJiraDialog } = await import('./import-from-jira-dialog');
@@ -189,6 +190,7 @@ describe('bK-2791 — every other explorer overlay', () => {
     ['new module', EXPLORER_INITIAL_FOCUS.createModule, createElement(CreateModuleForm, { projectId: 'p1', parentModuleId: null, onCreated: noop, onCancel: noop }), 'create-module-name'],
     ['rename module', EXPLORER_INITIAL_FOCUS.renameModule, createElement(RenameModuleForm, { moduleId: 'm1', initialName: 'Checkout', initialDescription: null, onUpdated: noop, onCancel: noop }), 'rename-module-name'],
     ['restore module', EXPLORER_INITIAL_FOCUS.restoreModule, createElement(RestoreModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', onRestored: noop, onCancel: noop }), 'restore-module-cancel'],
+    ['restore user story', EXPLORER_INITIAL_FOCUS.restoreStory, createElement(RestoreUserStoryDialog, { storyId: 's1', storyTitle: 'Pay by card', onRestored: noop, onCancel: noop }), 'restore-user-story-cancel'],
     ['new user story', EXPLORER_INITIAL_FOCUS.userStory, createElement(UserStoryForm, { moduleId: 'm1', onSaved: noop, onCancel: noop }), 'user-story-title'],
     ['manage criteria', EXPLORER_INITIAL_FOCUS.manageCriteria, createElement(AcceptanceCriteriaPanel, { storyId: 's1', storyTitle: 'Checkout total', initialStatus: 'draft', onCancel: noop }), 'ac-new-title'],
     ['import from Jira', EXPLORER_INITIAL_FOCUS.importFromJira, createElement(ImportFromJiraDialog, { projectId: 'p1', onClose: noop }), 'import-jql'],

@@ -179,4 +179,66 @@ describe('ProjectExplorer archived opt-in', () => {
 
     expect(byTestId(container, 'restore-module-dialog')?.textContent).toContain('Old invoices');
   });
+
+  describe('User Story restore (BK-3317)', () => {
+    const STORY = {
+      id: 's1',
+      module_id: 'live',
+      project_id: PROJECT,
+      title: 'Pay by card',
+      description: null,
+      external_id: null,
+      external_url: null,
+      status: 'draft',
+      created_at: AT,
+    };
+
+    function listing(archivedAt: string | null) {
+      return json({
+        modules: [row('live', 'Billing', null, null)],
+        user_stories: [{ ...STORY, archived_at: archivedAt, archive: archivedAt === null ? null : { archived_at: archivedAt, archived_by: null, archived_with: null } }],
+        acceptance_criteria: [],
+        archived_atcs: [],
+      });
+    }
+
+    function focusedTestId(): string | null {
+      return document.activeElement?.getAttribute('data-testid') ?? null;
+    }
+
+    test('restores from the row, closes, reads the tree again and returns focus to the row', async () => {
+      responses = [
+        listing(AT),
+        json({ restored: { id: 's1', title: 'Pay by card', changed: true, user_stories: 1, acceptance_criteria: 0, atcs: 0 } }),
+        listing(null),
+      ];
+      const container = await render();
+      await click(byTestId(container, 'explorer-include-archived'));
+      await click(byTestId(container, 'story-restore-s1'));
+      expect(byTestId(container, 'restore-user-story-dialog')?.textContent).toContain('Pay by card');
+      expect(focusedTestId()).toBe('restore-user-story-cancel');
+
+      await click(byTestId(container, 'restore-user-story-confirm'));
+
+      expect(byTestId(container, 'restore-user-story-dialog')).toBeNull();
+      expect(responses).toHaveLength(0);
+      expect(byTestId(container, 'story-archived-s1')).toBeNull();
+      expect(focusedTestId()).toBe('story-row-s1');
+    });
+
+    test('Escape closes it with no request and returns focus to the row', async () => {
+      responses = [listing(AT)];
+      const container = await render();
+      await click(byTestId(container, 'explorer-include-archived'));
+      await click(byTestId(container, 'story-restore-s1'));
+
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+
+      expect(byTestId(container, 'restore-user-story-dialog')).toBeNull();
+      expect(byTestId(container, 'story-archived-s1')).not.toBeNull();
+      expect(focusedTestId()).toBe('story-row-s1');
+    });
+  });
 });
