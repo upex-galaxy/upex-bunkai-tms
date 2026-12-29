@@ -132,6 +132,37 @@ describe('BK-3308 the archived Tests view', () => {
     expect(el(container, 'tests-archived-count')?.textContent).toBe('2 archived Tests');
   });
 
+  test('wraps the header strip and never shrinks it, so the view choice stays whole (BK-3538)', async () => {
+    const { container } = await render();
+    const strip = el(container, 'tests-list-view-toggle')?.parentElement;
+    expect(strip?.classList.contains('flex-wrap')).toBe(true);
+    expect(strip?.classList.contains('shrink-0')).toBe(true);
+  });
+
+  test('folds every column but Restore under the name while the explorer squeezes the table (BK-3538)', async () => {
+    const { container } = await render();
+    const folds = (node: Element) => ['hidden', 'sm:table-cell', 'md:max-xl:hidden'].every(name => node.classList.contains(name));
+    const headers = Array.from(container.querySelectorAll('thead th'));
+    const cells = Array.from((el(container, `tests-archived-row-${SMOKE.id}`) as HTMLElement).children);
+
+    expect(headers.map(th => [th.textContent, folds(th)])).toEqual([
+      ['Name', false],
+      ['Chain', true],
+      ['Tags', true],
+      ['Archived', true],
+      ['Restore', false],
+    ]);
+    expect(cells.map(folds)).toEqual([false, true, true, true, false]);
+    expect(cells[4].contains(restoreButton(container, SMOKE))).toBe(true);
+
+    const foldedLine = el(cells[0] as HTMLElement, 'tests-archived-by-compact')?.parentElement?.parentElement;
+    expect(foldedLine?.classList.contains('sm:hidden')).toBe(true);
+    expect(foldedLine?.classList.contains('md:max-xl:flex')).toBe(true);
+    expect(foldedLine?.textContent).toContain('3 ATCs');
+    expect(foldedLine?.textContent).toContain('smoke');
+    expect(foldedLine?.textContent).toContain('Diego');
+  });
+
   test('marks Archived as the current choice and offers Active, with no filter, sort or selection', async () => {
     const { container } = await render();
     expect(el(container, 'tests-list-view-archived')?.getAttribute('aria-current')).toBe('page');
