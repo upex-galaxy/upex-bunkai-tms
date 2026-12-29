@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { testWriteErrorMessage } from './archive-client';
-import { testArchivedToast, testArchivePlansHeadline, testArchiveRunsCopy } from './archive-copy';
+import { testArchivedToast, testArchivePlansHeadline, testArchiveRunsCopy, testRestoredToast } from './archive-copy';
 
 // BK-596 — the archive confirmation's words and the client's error copy.
 
@@ -29,6 +29,16 @@ describe('testArchivePlansHeadline', () => {
 describe('testArchivedToast', () => {
   it('names the Test and where to restore it', () => {
     expect(testArchivedToast('Checkout - guest')).toBe('Archived “Checkout - guest”. Restore it from this Test\'s page any time.');
+  });
+});
+
+describe('testRestoredToast', () => {
+  it('names the Test and where it is back', () => {
+    expect(testRestoredToast('Checkout - guest')).toBe('Restored “Checkout - guest”. It is back in search, the Tests list and Run start.');
+  });
+
+  it('says nothing changed when someone restored it first', () => {
+    expect(testRestoredToast('Checkout - guest', false)).toBe('“Checkout - guest” was already active. Nothing changed.');
   });
 });
 
