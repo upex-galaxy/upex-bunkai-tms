@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { wantsArchivedRows } from '@lib/api/include-archived';
 import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { byteLength } from '@lib/markdown/format';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
@@ -8,7 +9,8 @@ import { mapStoryWriteError, storyForbiddenRole, titleMessage, zeroRowStoryUpdat
 import { jiraKeyError, MAX_STORY_DESCRIPTION_BYTES, normalizeJiraKey, storyTitleError } from '@lib/user-stories/validation';
 import { z } from 'zod';
 
-// GET    /api/v1/user-stories/{id} — read one active story.
+// GET    /api/v1/user-stories/{id} — read one active story;
+//                                   `?include_archived=true` also reads an archived one (BK-3317).
 // PATCH  /api/v1/user-stories/{id} — edit title / description / Jira key.
 // DELETE /api/v1/user-stories/{id} — soft-archive the story, its acceptance
 //                                   criteria and its ATCs (BK-1555).
@@ -37,14 +39,14 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Story id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'user_story', storyId);
 
-  const { data, error } = await db
+  const scoped = db
     .from('user_stories')
     .select(STORY_COLUMNS)
-    .eq('id', storyId)
-    .is('archived_at', null)
-    .maybeSingle();
+    .eq('id', storyId);
+  const { data, error } = await (wantsArchivedRows(request) ? scoped : scoped.is('archived_at', null)).maybeSingle();
   if (error) {
     throw new ApiError('internal_error', error.message);
   }

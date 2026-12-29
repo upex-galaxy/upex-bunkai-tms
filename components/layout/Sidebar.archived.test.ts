@@ -79,6 +79,7 @@ const TREE = [
 let mounted: Array<{ container: HTMLElement, root: { unmount: () => void } }> = [];
 let toggles = 0;
 let restores: string[] = [];
+let storyRestores: string[] = [];
 
 async function render(canCreate: boolean, tree: ModuleTreeNode[] = TREE, pressed = true) {
   const container = document.createElement('div');
@@ -93,6 +94,7 @@ async function render(canCreate: boolean, tree: ModuleTreeNode[] = TREE, pressed
       includeArchived: pressed,
       onToggleIncludeArchived: () => { toggles += 1; },
       onRestoreModule: (target: ModuleTreeNode) => { restores.push(target.id); },
+      onRestoreUserStory: (target: UserStoryWithChildren) => { storyRestores.push(target.id); },
       onAddSubModule: () => {},
       onRenameModule: () => {},
       onMoveModule: () => {},
@@ -130,6 +132,7 @@ afterEach(async () => {
   mounted = [];
   toggles = 0;
   restores = [];
+  storyRestores = [];
 });
 
 const LIVE_ATC = {
@@ -244,6 +247,42 @@ describe('Sidebar archived rows', () => {
     expect([...menu.querySelectorAll('[role="menuitem"]')].map(i => i.getAttribute('data-testid'))).toEqual(['ctx-restore', 'ctx-copy-id']);
     await click(byTestId(container, 'ctx-restore'));
     expect(restores).toEqual(['gone']);
+  });
+
+  test('offers a writer Restore on the row of an archived User Story, on hover and on focus', async () => {
+    const container = await render(true);
+
+    const button = byTestId(container, 'story-restore-s1')!;
+    expect(button.getAttribute('aria-label')).toBe('Restore Pay by card');
+    expect(button.parentElement!.className).toContain('group-focus-within:flex');
+    expect(button.parentElement!.className).toContain('group-hover:flex');
+    await click(button);
+    expect(storyRestores).toEqual(['s1']);
+    expect(restores).toEqual([]);
+  });
+
+  test('the context menu of an archived User Story holds Restore and Copy ID, nothing else', async () => {
+    const container = await render(true);
+
+    await openContextMenu(byTestId(container, 'story-row-s1')!);
+
+    const menu = byTestId(container, 'explorer-context-menu')!;
+    expect([...menu.querySelectorAll('[role="menuitem"]')].map(i => i.getAttribute('data-testid'))).toEqual(['ctx-restore', 'ctx-copy-id']);
+    await click(byTestId(container, 'ctx-restore'));
+    expect(storyRestores).toEqual(['s1']);
+  });
+
+  test('offers no story restore without write access, nor on a live story', async () => {
+    const readOnly = await render(false);
+    expect(byTestId(readOnly, 'story-archived-s1')).not.toBeNull();
+    expect(byTestId(readOnly, 'story-restore-s1')).toBeNull();
+    await openContextMenu(byTestId(readOnly, 'story-row-s1')!);
+    expect(byTestId(readOnly, 'ctx-restore')).toBeNull();
+    expect(byTestId(readOnly, 'ctx-copy-id')).not.toBeNull();
+
+    const live = await render(true, [node('live', 'Billing', null, { user_stories: [{ ...STORY, module_id: 'live', archived_at: null, archive: null, acceptance_criteria: [] }] })]);
+    expect(byTestId(live, 'story-row-s1')).not.toBeNull();
+    expect(byTestId(live, 'story-restore-s1')).toBeNull();
   });
 
   test('keeps the toggle available in a tree with no ATCs, and reports its state', async () => {

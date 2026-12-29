@@ -359,6 +359,9 @@
             "$ref": "#/components/schemas/ActivityItemModuleRestored"
           },
           {
+            "$ref": "#/components/schemas/ActivityItemUserStoryRestored"
+          },
+          {
             "$ref": "#/components/schemas/ActivityItemAtcCreated"
           },
           {
@@ -463,6 +466,7 @@
             "module.moved": "#/components/schemas/ActivityItemModuleMoved",
             "module.archived": "#/components/schemas/ActivityItemModuleArchived",
             "module.restored": "#/components/schemas/ActivityItemModuleRestored",
+            "user_story.restored": "#/components/schemas/ActivityItemUserStoryRestored",
             "atc.created": "#/components/schemas/ActivityItemAtcCreated",
             "atc.updated": "#/components/schemas/ActivityItemAtcUpdated",
             "atc.archived": "#/components/schemas/ActivityItemAtcArchived",
@@ -822,6 +826,66 @@
           }
         },
         "required": ["name", "modules", "user_stories", "acceptance_criteria", "atcs"]
+      },
+      "ActivityItemUserStoryRestored": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["user_story"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["user_story.restored"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadUserStoryRestored"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadUserStoryRestored": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": ["string", "null"]
+          },
+          "acceptance_criteria": {
+            "type": ["integer", "null"]
+          },
+          "atcs": {
+            "type": ["integer", "null"]
+          }
+        },
+        "required": ["title", "acceptance_criteria", "atcs"]
       },
       "ActivityItemAtcCreated": {
         "type": "object",
@@ -8973,6 +9037,34 @@
           "last_used_at",
           "created_at"
         ]
+      },
+      "RestoredUserStory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "False when the call changed nothing: the story was already active."
+          },
+          "user_stories": {
+            "type": "integer",
+            "description": "One when the story came back, zero when nothing changed."
+          },
+          "acceptance_criteria": {
+            "type": "integer"
+          },
+          "atcs": {
+            "type": "integer",
+            "description": "ATCs back. One whose Module is archived passes to that Module and is not counted."
+          }
+        },
+        "required": ["id", "title", "changed", "user_stories", "acceptance_criteria", "atcs"]
       },
       "UserStoryUpdateBody": {
         "type": "object",
@@ -22993,10 +23085,116 @@
         }
       }
     },
+    "/api/v1/user-stories/{id}/restore": {
+      "post": {
+        "tags": ["User Stories"],
+        "summary": "Restore an archived user story",
+        "description": "Bearer `atc:write` (or cookie session). Brings back the story with the acceptance criteria and ATCs its own removal took. Rows archived on their own before it stay archived, and an ATC whose Module is still archived stays with that Module. The story keeps its status and its criteria keep their positions. All or nothing, with one `user_story.restored` event per real change. Idempotent: restoring an active story is a 200 with `changed: false` and no event.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The user story to restore."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restored, or already active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "restored": {
+                      "$ref": "#/components/schemas/RestoredUserStory"
+                    }
+                  },
+                  "required": ["restored"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:write scope, a token bound to another workspace, or a read-only member of the workspace. A Viewer gets `details.reason = forbidden_role`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Story not found, or out of reach.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused, nothing written. `details.reason`: `ancestor_archived` (with `ancestor_id`, `ancestor_name` of the nearest archived Module), `story_key_collision` (with `external_id`) or `concurrent_change` (retry).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The project is read-only: it is over the workspace plan limit (`project_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/user-stories/{id}": {
       "get": {
         "tags": ["User Stories"],
         "summary": "Read a user story",
+        "description": "Bearer `atc:read` (or cookie session). Member-only. An archived story is a 404 unless `?include_archived=true`, viewers included.",
         "security": [
           {
             "cookieAuth": []
@@ -23014,6 +23212,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
+            },
+            "description": "Also read the story when it is archived, with `archived_at` set. Off by default; any other value leaves an archived story a 404."
           }
         ],
         "responses": {
@@ -23029,6 +23237,16 @@
                     }
                   },
                   "required": ["user_story"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             }

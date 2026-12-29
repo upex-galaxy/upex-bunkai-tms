@@ -12,6 +12,7 @@ export const EXPLORER_INITIAL_FOCUS = {
   createModule: '[data-testid="create-module-name"]',
   renameModule: '[data-testid="rename-module-name"]',
   restoreModule: '[data-testid="restore-module-cancel"]',
+  restoreStory: '[data-testid="restore-user-story-cancel"]',
   userStory: '[data-testid="user-story-title"]',
   manageCriteria: '[data-testid="ac-new-title"]',
   importFromJira: '[data-testid="import-jql"], [data-testid="import-cancel"], [data-testid="import-close"]',

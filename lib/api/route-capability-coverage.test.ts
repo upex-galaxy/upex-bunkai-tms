@@ -164,6 +164,7 @@ describe('BK-497 — every API route handler declares a capability posture', () 
       'app/api/v1/projects/[id]/environments/route.ts',
       'app/api/v1/projects/[id]/milestones/route.ts',
       'app/api/v1/projects/[id]/modules/route.ts',
+      'app/api/v1/user-stories/[id]/restore/route.ts',
       'app/api/v1/user-stories/[id]/route.ts',
       'app/api/v1/user-stories/[id]/acceptance-criteria/route.ts',
     ];
@@ -171,7 +172,7 @@ describe('BK-497 — every API route handler declares a capability posture', () 
     const rows = actual.filter(r => AUTHORING.includes(r.file));
     // Guard the guard: a rename that silently emptied this set would otherwise
     // make every assertion below vacuously true.
-    expect(rows).toHaveLength(24);
+    expect(rows).toHaveLength(25);
 
     for (const row of rows) {
       const expected = row.method === 'GET' ? 'required:atc:read' : 'required:atc:write';

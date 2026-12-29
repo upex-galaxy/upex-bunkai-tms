@@ -90,6 +90,7 @@ interface SidebarProps {
   archivedNotice?: ReactNode
   // Opens the restore confirmation for an archived Module.
   onRestoreModule?: (node: ModuleTreeNode) => void
+  onRestoreUserStory?: (story: UserStoryWithChildren) => void
   // Replaces the "ask a member" line when nobody can add a module (a read-only project).
   emptyHint?: ReactNode
 }
@@ -118,6 +119,7 @@ export function Sidebar({
   onToggleIncludeArchived,
   archivedNotice,
   onRestoreModule,
+  onRestoreUserStory,
   emptyHint,
 }: SidebarProps) {
   const router = useRouter();
@@ -254,6 +256,7 @@ export function Sidebar({
                 onContextMenu={openCtx}
                 onOpenAtc={onOpenAtc}
                 onRestoreModule={onRestoreModule}
+                onRestoreUserStory={onRestoreUserStory}
               />
             ))}
       </nav>
@@ -277,6 +280,7 @@ export function Sidebar({
           onDuplicateAtc={onDuplicateAtc}
           onArchiveAtc={onArchiveAtc}
           onRestoreModule={onRestoreModule}
+          onRestoreUserStory={onRestoreUserStory}
         />
       )}
     </aside>
@@ -303,6 +307,7 @@ interface ModuleNodeProps {
   onContextMenu: OpenCtx
   onOpenAtc?: (atc: Atc) => void
   onRestoreModule?: (node: ModuleTreeNode) => void
+  onRestoreUserStory?: (story: UserStoryWithChildren) => void
 }
 
 // BK-601 — the marker every archived row carries (BK-571's badge), never color alone.
@@ -346,6 +351,7 @@ function ModuleNode({
   onContextMenu,
   onOpenAtc,
   onRestoreModule,
+  onRestoreUserStory,
 }: ModuleNodeProps) {
   const archived = node.archived_at !== null;
   const hasChildren
@@ -515,6 +521,7 @@ function ModuleNode({
               onContextMenu={onContextMenu}
               onOpenAtc={onOpenAtc}
               onRestoreModule={onRestoreModule}
+              onRestoreUserStory={onRestoreUserStory}
             />
           ))}
           {node.user_stories.map(story => (
@@ -531,6 +538,7 @@ function ModuleNode({
               onManageCriteria={onManageCriteria}
               onContextMenu={onContextMenu}
               onOpenAtc={onOpenAtc}
+              onRestoreUserStory={onRestoreUserStory}
             />
           ))}
           {visibleAtcs.map(atc => (
@@ -577,6 +585,7 @@ function StoryNode({
   onManageCriteria,
   onContextMenu,
   onOpenAtc,
+  onRestoreUserStory,
 }: {
   story: UserStoryWithChildren
   indent: number
@@ -589,6 +598,7 @@ function StoryNode({
   onManageCriteria?: (story: UserStoryWithChildren) => void
   onContextMenu: OpenCtx
   onOpenAtc?: (atc: Atc) => void
+  onRestoreUserStory?: (story: UserStoryWithChildren) => void
 }) {
   const [open, setOpen] = useState(false);
   const acs = story.acceptance_criteria;
@@ -643,6 +653,20 @@ function StoryNode({
             </span>
           )}
         </button>
+        {archived && canCreate && onRestoreUserStory && (
+          <div className="absolute right-1 hidden items-center gap-0.5 group-focus-within:flex group-hover:flex">
+            <button
+              type="button"
+              data-testid={`story-restore-${story.id}`}
+              onClick={() => onRestoreUserStory(story)}
+              title="Restore story"
+              aria-label={`Restore ${story.title}`}
+              className="flex h-5 w-5 items-center justify-center rounded-1 bg-surface-2 text-fg-3 hover:bg-surface-3 hover:text-fg-1"
+            >
+              <ArchiveRestore size={11} aria-hidden />
+            </button>
+          </div>
+        )}
         {canCreate && !archived && (
           <div className="absolute right-1 hidden items-center gap-0.5 group-hover:flex">
             <Link
@@ -863,6 +887,7 @@ interface ContextMenuProps {
   onDuplicateAtc?: (atc: Atc) => void
   onArchiveAtc?: (atc: Atc) => void
   onRestoreModule?: (node: ModuleTreeNode) => void
+  onRestoreUserStory?: (story: UserStoryWithChildren) => void
 }
 
 function ExplorerContextMenu({
@@ -884,6 +909,7 @@ function ExplorerContextMenu({
   onDuplicateAtc,
   onArchiveAtc,
   onRestoreModule,
+  onRestoreUserStory,
 }: ContextMenuProps) {
   // Close on Escape, on scroll, and on resize — a positioned menu shouldn't
   // linger detached from the row it points at.
@@ -992,7 +1018,12 @@ function ExplorerContextMenu({
         return {
           title: story.external_id ?? story.title,
           kind: 'Archived user story',
-          entries: [{ label: 'Copy ID', icon: Copy, shortcut: '⌘C', onClick: () => copyId(story.external_id ?? story.id) }],
+          entries: [
+            ...(canCreate && onRestoreUserStory
+              ? [{ label: 'Restore', icon: ArchiveRestore, onClick: () => onRestoreUserStory(story) }, 'divider' as const]
+              : []),
+            { label: 'Copy ID', icon: Copy, shortcut: '⌘C', onClick: () => copyId(story.external_id ?? story.id) },
+          ],
         };
       }
       const entries: MenuEntry[] = [
