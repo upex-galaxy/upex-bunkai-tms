@@ -91,6 +91,15 @@ describe('TestsListView', () => {
     expect(foldedLine).toEqual(expect.arrayContaining(['flex', 'sm:hidden', 'md:max-xl:flex']));
   });
 
+  it('wraps the header strip instead of clipping the Active / Archived choice (BK-3538)', () => {
+    const viewToggle = <TestsListViewToggle projectSlug="checkout" active="active" />;
+    const html = render('rows', { viewToggle });
+    const [, strip = '', titleGroup = ''] = html.match(/data-testid="tests-list" class="[^"]*"><div class="([^"]*)"><div class="([^"]*)"><h1/) ?? [];
+
+    expect(strip.split(' ')).toEqual(expect.arrayContaining(['shrink-0', 'flex-wrap']));
+    expect(titleGroup.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'flex-wrap']));
+  });
+
   it('states an empty chain as zero instead of hiding the row (AC-03)', () => {
     const html = render('rows');
     expect(html).toContain('data-testid="tests-list-row-t2"');
