@@ -272,11 +272,13 @@ describeOrSkip('BK-601: restore an archived Module', () => {
       }
     });
 
-    it('a User Story archived on its own takes no batch id', async () => {
+    it('a User Story archived on its own takes its own batch id and leaves its Module without one', async () => {
       const branch = await seedBranch();
       await archiveStoryOnItsOwn(branch.storyId);
-      expect((await rowOf('user_stories', branch.storyId)).archive_batch_id).toBeNull();
-      expect((await atcOf(branch.atcId)).archive_batch_id).toBeNull();
+      const batch = (await rowOf('user_stories', branch.storyId)).archive_batch_id;
+      expect(batch).not.toBeNull();
+      expect((await atcOf(branch.atcId)).archive_batch_id).toBe(batch);
+      expect((await rowOf('modules', branch.moduleId)).archive_batch_id).toBeNull();
     });
   });
 
