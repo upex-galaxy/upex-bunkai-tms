@@ -359,6 +359,9 @@
             "$ref": "#/components/schemas/ActivityItemModuleRestored"
           },
           {
+            "$ref": "#/components/schemas/ActivityItemUserStoryRestored"
+          },
+          {
             "$ref": "#/components/schemas/ActivityItemAtcCreated"
           },
           {
@@ -463,6 +466,7 @@
             "module.moved": "#/components/schemas/ActivityItemModuleMoved",
             "module.archived": "#/components/schemas/ActivityItemModuleArchived",
             "module.restored": "#/components/schemas/ActivityItemModuleRestored",
+            "user_story.restored": "#/components/schemas/ActivityItemUserStoryRestored",
             "atc.created": "#/components/schemas/ActivityItemAtcCreated",
             "atc.updated": "#/components/schemas/ActivityItemAtcUpdated",
             "atc.archived": "#/components/schemas/ActivityItemAtcArchived",
@@ -822,6 +826,66 @@
           }
         },
         "required": ["name", "modules", "user_stories", "acceptance_criteria", "atcs"]
+      },
+      "ActivityItemUserStoryRestored": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["user_story"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["user_story.restored"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadUserStoryRestored"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadUserStoryRestored": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": ["string", "null"]
+          },
+          "acceptance_criteria": {
+            "type": ["integer", "null"]
+          },
+          "atcs": {
+            "type": ["integer", "null"]
+          }
+        },
+        "required": ["title", "acceptance_criteria", "atcs"]
       },
       "ActivityItemAtcCreated": {
         "type": "object",
