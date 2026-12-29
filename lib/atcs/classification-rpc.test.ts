@@ -595,7 +595,9 @@ describe('bK-399 — the TypeScript value sets and the MIGRATION SOURCE agree', 
     const elsewhere = readdirSync(MIGRATIONS_DIR)
       .filter(name => name.endsWith('.sql') && name !== MIGRATION_FILE)
       .filter((name) => {
-        const body = readFileSync(join(MIGRATIONS_DIR, name), 'utf8');
+        const body = readFileSync(join(MIGRATIONS_DIR, name), 'utf8')
+          .replace(/--.*$/gm, '')
+          .replace(/\/\*[\s\S]*?\*\//g, '');
         return body.includes('atcs_technique_allowed') || body.includes('atcs_priority_allowed');
       });
     expect(elsewhere).toEqual([]);
