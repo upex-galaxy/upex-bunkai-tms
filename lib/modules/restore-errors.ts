@@ -17,7 +17,7 @@ export const RESTORE_REFUSALS = {
 
 export type RestoreRefusal = (typeof RESTORE_REFUSALS)[keyof typeof RESTORE_REFUSALS];
 
-interface RpcError {
+export interface RpcError {
   code?: string
   message: string
   details?: string | null
@@ -25,7 +25,7 @@ interface RpcError {
 
 // The function carries its facts in RAISE ... DETAIL as JSON. A missing or
 // unreadable detail still answers the named refusal, just with less to say.
-function detailOf(error: RpcError): Record<string, unknown> {
+export function detailOf(error: RpcError): Record<string, unknown> {
   if (!error.details) { return {}; }
   try {
     const parsed: unknown = JSON.parse(error.details);
@@ -36,11 +36,11 @@ function detailOf(error: RpcError): Record<string, unknown> {
   }
 }
 
-function text(value: unknown): string | null {
+export function text(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-function refusal(reason: RestoreRefusal, message: string, extra: Record<string, unknown> = {}): ApiError {
+export function refusal(reason: RestoreRefusal, message: string, extra: Record<string, unknown> = {}): ApiError {
   return new ApiError('conflict', message, { details: { reason, ...extra } });
 }
 
