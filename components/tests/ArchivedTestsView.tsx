@@ -169,10 +169,10 @@ export function ArchivedTestsView({ projectSlug, rows, error, canRestore }: Arch
       <table ref={tableRef} data-testid="tests-archived-table" className="w-full border-collapse text-sm">
         <thead className="sticky top-0 z-10 bg-surface-1">
           <tr>
-            <th scope="col" className={cn(HEADER_CELL, 'w-full sm:w-2/5')}>Name</th>
-            <th scope="col" className={cn(HEADER_CELL, 'hidden w-24 sm:table-cell')}>Chain</th>
-            <th scope="col" className={cn(HEADER_CELL, 'hidden sm:table-cell')}>Tags</th>
-            <th scope="col" className={cn(HEADER_CELL, 'hidden sm:table-cell')}>Archived</th>
+            <th scope="col" className={cn(HEADER_CELL, 'w-full sm:w-2/5 md:max-xl:w-full')}>Name</th>
+            <th scope="col" className={cn(HEADER_CELL, 'hidden w-24 sm:table-cell md:max-xl:hidden')}>Chain</th>
+            <th scope="col" className={cn(HEADER_CELL, 'hidden sm:table-cell md:max-xl:hidden')}>Tags</th>
+            <th scope="col" className={cn(HEADER_CELL, 'hidden sm:table-cell md:max-xl:hidden')}>Archived</th>
             {canRestore && (
               <th scope="col" className={cn(HEADER_CELL, 'w-px')}><span className="sr-only">Restore</span></th>
             )}
@@ -192,32 +192,34 @@ export function ArchivedTestsView({ projectSlug, rows, error, canRestore }: Arch
                   <Link
                     href={`/projects/${projectSlug}/tests/${row.id}`}
                     data-testid={`tests-archived-open-${row.id}`}
-                    className="flex min-w-0 items-center gap-2 text-fg-0 hover:text-accent"
+                    className="flex min-w-0 items-center gap-2 text-fg-0 hover:text-accent md:max-xl:flex-wrap md:max-xl:gap-y-1"
                     title={row.title}
                   >
-                    <GitBranch size={12} className="shrink-0 text-fg-3" aria-hidden />
-                    <span className="min-w-0 truncate">{row.title}</span>
+                    <span className="flex min-w-0 items-center gap-2 md:max-xl:basis-full">
+                      <GitBranch size={12} className="shrink-0 text-fg-3" aria-hidden />
+                      <span className="min-w-0 truncate">{row.title}</span>
+                    </span>
                     <span className="status-chip shrink-0" data-status="skipped">Archived</span>
                   </Link>
-                  <div className="mt-1 flex flex-col gap-1 pl-5 text-xs sm:hidden">
+                  <div className="mt-1 flex flex-col gap-1 pl-5 text-xs sm:hidden md:max-xl:flex md:max-xl:pl-0">
                     <span className="font-mono text-fg-2">{formatChainLength(row.step_count)}</span>
                     {row.tags.length > 0 && <TagChips tags={row.tags} />}
                     <div className="min-w-0"><ArchivedBy row={row} testIdSuffix="-compact" /></div>
                   </div>
                   {failure !== undefined && (
-                    <div role="alert" data-testid="tests-archived-restore-error" className="mt-1 pl-5 text-xs text-signal-fail">
+                    <div role="alert" data-testid="tests-archived-restore-error" className="mt-1 pl-5 text-xs text-signal-fail md:max-xl:pl-0">
                       <span className="block font-semibold">{TEST_RESTORE_FAILURE_COPY}</span>
                       <span className="block font-mono text-fg-3">{failure}</span>
                     </div>
                   )}
                 </td>
-                <td className="hidden whitespace-nowrap px-3 py-2 align-middle font-mono text-xs text-fg-2 sm:table-cell">
+                <td className="hidden whitespace-nowrap px-3 py-2 align-middle font-mono text-xs text-fg-2 sm:table-cell md:max-xl:hidden">
                   {formatChainLength(row.step_count)}
                 </td>
-                <td className="hidden max-w-[280px] px-3 py-2 align-middle sm:table-cell">
+                <td className="hidden max-w-[280px] px-3 py-2 align-middle sm:table-cell md:max-xl:hidden">
                   <TagChips tags={row.tags} />
                 </td>
-                <td className="hidden max-w-[240px] whitespace-nowrap px-3 py-2 align-middle text-xs sm:table-cell">
+                <td className="hidden max-w-[240px] whitespace-nowrap px-3 py-2 align-middle text-xs sm:table-cell md:max-xl:hidden">
                   <ArchivedBy row={row} />
                 </td>
                 {canRestore && (
