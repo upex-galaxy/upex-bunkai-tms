@@ -3351,6 +3351,7 @@ export interface Database {
         Args: { p_actor_user_id: string, p_test_id: string }
         Returns: Json
       }
+      bunkai_restore_user_story: { Args: { p_story_id: string }, Returns: Json }
       bunkai_restore_workspace_deletion: {
         Args: { p_workspace_id: string }
         Returns: Json

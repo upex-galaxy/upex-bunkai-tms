@@ -42,6 +42,7 @@ Point 5's table now has more readers than the removal RPC. Decided by the BK-173
 | `atc_archive.before_event` | `bunkai_archive_atc` | `0116_atc_archive_restore.sql` | before the archive activity insert |
 | `atc_restore.before_event` | `bunkai_restore_atc` | `0116_atc_archive_restore.sql` | before the restore activity insert |
 | `module_restore.before_event` | `bunkai_restore_module_subtree` | `0117_module_restore.sql` | before the restore activity insert |
+| `user_story_restore.before_event` | `bunkai_restore_user_story` | `0165_user_story_restore.sql` | before the restore activity insert |
 | `atc_bulk_edit.before_event` | `bunkai_bulk_edit_atcs` | `0124_atc_bulk_edit.sql` | inside the per-ATC loop, before its activity insert; the loop's exception block catches it, rolls back only that ATC and reports it `refused` / `write_failed`, and the call still succeeds |
 | `workspace_delete.before_return` | `bunkai_request_workspace_deletion` | `0126_workspace_deletion_failpoint.sql` | after every write, the `workspace_deletions` tombstone included, before the return (this RPC writes no activity event, hence the name) |
 
