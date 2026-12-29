@@ -428,3 +428,17 @@ describe('BK-3218 ActivityView opens the item an entry is about', () => {
     expect(byTestId('activity-row-e-upd')?.querySelectorAll('a').length).toBe(1);
   });
 });
+
+describe('BK-3317 ActivityView shows a User Story restore', () => {
+  it('says what came back with the story, as plain text without a note', () => {
+    renderEntries([
+      entry('e-back', 'user_story', 'user_story.restored', 'Pay by card', null, { title: 'Pay by card', acceptance_criteria: 2, atcs: 2 }),
+      entry('e-alone', 'user_story', 'user_story.restored', 'Pay by cash', null, { title: 'Pay by cash', acceptance_criteria: 0, atcs: 0 }),
+    ]);
+
+    expect(byTestId('activity-row-e-back')?.textContent).toContain('Pay by card');
+    expect(byTestId('activity-restored-e-back')?.textContent).toBe('Back with 2 acceptance criteria and 2 ATCs');
+    expect(byTestId('activity-restored-e-alone')?.textContent).toBe('Nothing else came back with it');
+    expect(byTestId('activity-item-unavailable-e-back')).toBeNull();
+  });
+});

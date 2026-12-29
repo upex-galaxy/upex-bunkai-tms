@@ -31,6 +31,7 @@ export const ACTIVITY_ALLOWED_ACTIONS = [
   'module.archived',
   // BK-601 — one entry per real restore, none for a no-op.
   'module.restored',
+  'user_story.restored',
   'atc.created',
   // BK-268 — ATC edits (in-app editor + API share bunkai_update_atc).
   'atc.updated',

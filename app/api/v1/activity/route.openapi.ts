@@ -78,6 +78,11 @@ const ActivityItemSchema = z
       acceptance_criteria: z.number().int().nullable(),
       atcs: z.number().int().nullable(),
     }),
+    activityItemVariant('UserStoryRestored', 'user_story.restored', 'user_story', {
+      title: z.string().nullable(),
+      acceptance_criteria: z.number().int().nullable(),
+      atcs: z.number().int().nullable(),
+    }),
     activityItemVariant('AtcCreated', 'atc.created', 'atc', {
       title: z.string().nullable(),
     }),

@@ -184,6 +184,8 @@ export function deriveItemLabel(row: Pick<ActivityRpcRow, 'action' | 'entity_typ
     case 'bug.restored':
     case 'bug.corrected': // BK-1835: the defect's title after the correction (0129).
       return nonEmptyString(row.payload.title) ?? fallback;
+    case 'user_story.restored':
+      return nonEmptyString(row.payload.title) ?? 'a user story';
     case 'module.archived':
     case 'module.restored':
     case 'milestone.archived': // BK-1899: the Milestone's name (0130).

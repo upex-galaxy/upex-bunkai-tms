@@ -48,6 +48,20 @@ export function formatModuleRestored(action: string, payload: Record<string, unk
   return withIt.length === 0 ? 'Nothing else came back with it' : `Back with ${joined(withIt)}`;
 }
 
+export function formatUserStoryRestored(action: string, payload: Record<string, unknown>): string | null {
+  if (action !== 'user_story.restored') { return null; }
+  const count = (key: string) => (typeof payload[key] === 'number' ? payload[key] : 0);
+  const withIt = storyChildren(count('acceptance_criteria'), count('atcs'));
+  return withIt.length === 0 ? 'Nothing else came back with it' : `Back with ${joined(withIt)}`;
+}
+
+function storyChildren(criteria: number, atcs: number): string[] {
+  return [
+    counted(criteria, 'acceptance criterion', 'acceptance criteria'),
+    counted(atcs, 'ATC', 'ATCs'),
+  ].filter((part): part is string => part !== null);
+}
+
 // The line under an archived row: when, and who or what when that is known. A row
 // archived on its own shows the date only, because no actor was ever recorded.
 export function archiveLine(info: ArchiveInfo): string {

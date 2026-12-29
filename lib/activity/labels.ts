@@ -19,6 +19,7 @@ export const ACTION_LABELS: Record<ActivityAction, string> = {
   'module.moved': 'moved a module',
   'module.archived': 'archived a module',
   'module.restored': 'restored a module',
+  'user_story.restored': 'restored a user story',
   'atc.created': 'created an ATC',
   'atc.updated': 'edited an ATC',
   'atc.archived': 'archived an ATC',

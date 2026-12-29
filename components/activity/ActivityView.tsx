@@ -10,7 +10,7 @@ import { ACTIVITY_PAGE_SIZE, isLinkableActivityEntity, ITEM_UNAVAILABLE_NOTE } f
 import { ACTIVITY_KIND_LABELS, ALL_ACTIVITY_LABEL, isActivityKind, visibleActivityKinds } from '@lib/activity/kinds';
 import { buildActivityHref, EVERYONE_ACTIVITY_LABEL, sortActivityMembers } from '@lib/activity/person';
 import { extractRunVerdict, formatActivityTime, formatAffectedTests, resolveActivityViewState, resolveActorLabel } from '@lib/activity/view';
-import { formatModuleRestored } from '@lib/modules/restore-copy';
+import { formatModuleRestored, formatUserStoryRestored } from '@lib/modules/restore-copy';
 import { Activity as ActivityIcon, ArrowDown, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -368,7 +368,7 @@ export function ActivityView({ initialPage, initialError = null, kind = null, pe
 function ActivityRow({ item }: { item: ActivityItem }) {
   const verdict = extractRunVerdict(item.action, item.payload);
   const affectedTests = formatAffectedTests(item.action, item.payload);
-  const restoredCounts = formatModuleRestored(item.action, item.payload);
+  const restoredCounts = formatModuleRestored(item.action, item.payload) ?? formatUserStoryRestored(item.action, item.payload);
 
   return (
     <tr
