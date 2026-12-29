@@ -79,6 +79,10 @@ Emitted only when the Description really changes (BK-1590, migration `0115`): th
 
 `payload`: what came back, in the same shape — `{ "modules": n, "user_stories": n, "acceptance_criteria": n, "atcs": n }`, with `modules` counting the restored Module itself (`bunkai_restore_module_subtree`, `0117_module_restore.sql`). One entry per real restore; an already active Module writes none.
 
+### `user_story.restored`
+
+`entity_type` = `user_story`, `entity_id` = the restored User Story. `payload`: `{ "user_stories": 1, "acceptance_criteria": n, "atcs": n }`, what came back (`bunkai_restore_user_story`, `0165_user_story_restore.sql`). The Activity Stream projects the two child counts and the story's title, read under the caller's RLS. One entry per real restore; an already active User Story writes none.
+
 ## Run events (BK-34/36/37/39)
 
 Covers the remaining write sites not already documented above: two `test.*` events (BK-27, BK-26, BK-30) and the three `run.*` events (BK-34/40, BK-36, BK-37). Grouped under one heading per the BK-49 Activity Stream refresh (item 4 of the 2026-07-31 canonical resolution) — the header name mirrors the module-events precedent's format even though it spans two entity types (`test`, `run`), since both are emitted by the Runs/Tests domain's RPCs.
