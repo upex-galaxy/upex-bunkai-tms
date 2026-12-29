@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { archiveLine, formatModuleRestored, formatUserStoryRestored, restoreModuleToast } from './restore-copy';
+import { archiveLine, formatModuleRestored, formatUserStoryRestored, restoreModuleToast, restoreUserStoryToast } from './restore-copy';
 
 const BASE = { id: 'm', name: 'Checkout', changed: true, modules: 1, user_stories: 0, acceptance_criteria: 0, atcs: 0 };
 const AT = '2026-11-05T10:30:00.123456+00:00';
@@ -35,6 +35,20 @@ describe('formatModuleRestored', () => {
 
   it('survives a payload with no counts', () => {
     expect(formatModuleRestored('module.restored', {})).toBe('Nothing else came back with it');
+  });
+});
+
+describe('restoreUserStoryToast', () => {
+  const STORY = { id: 's', title: 'Pay by card', changed: true, user_stories: 1, acceptance_criteria: 2, atcs: 2 };
+
+  it('names the story and counts only what came back with it', () => {
+    expect(restoreUserStoryToast(STORY)).toBe('Restored "Pay by card" with 2 acceptance criteria and 2 ATCs.');
+    expect(restoreUserStoryToast({ ...STORY, acceptance_criteria: 1, atcs: 0 })).toBe('Restored "Pay by card" with 1 acceptance criterion.');
+    expect(restoreUserStoryToast({ ...STORY, acceptance_criteria: 0, atcs: 0 })).toBe('Restored "Pay by card".');
+  });
+
+  it('does not claim a restore when nothing changed', () => {
+    expect(restoreUserStoryToast({ ...STORY, changed: false, user_stories: 0, acceptance_criteria: 0, atcs: 0 })).toBe('"Pay by card" was already active.');
   });
 });
 

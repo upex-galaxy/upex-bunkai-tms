@@ -30,6 +30,7 @@ import { MoveModuleDialog } from './move-module-dialog';
 import { RenameEnvironmentForm } from './rename-environment-form';
 import { RenameModuleForm } from './rename-module-form';
 import { RestoreModuleDialog } from './restore-module-dialog';
+import { RestoreUserStoryDialog } from './restore-user-story-dialog';
 import { useArchivedTree } from './use-archived-tree';
 import { UserStoryForm } from './user-story-form';
 import { useWorkbench } from './workbench-context';
@@ -201,6 +202,7 @@ export function ProjectExplorer({
   // BK-601 — off on every mount; see `use-archived-tree.ts`.
   const [includeArchived, setIncludeArchived] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState<ModuleTreeNode | null>(null);
+  const [restoreStory, setRestoreStory] = useState<UserStoryWithChildren | null>(null);
   const { read: archivedRead, tree: shownTree, reload: reloadArchived } = useArchivedTree(projectId, tree, includeArchived);
 
   // Tests group accordion (BK-27). Open by default so a just-created Test is
@@ -256,6 +258,7 @@ export function ProjectExplorer({
       setMoveTarget(null);
       setDeleteTarget(null);
       setRestoreTarget(null);
+      setRestoreStory(null);
       setNewStoryModule(null);
       setEditStory(null);
       setDeleteStory(null);
@@ -373,6 +376,7 @@ export function ProjectExplorer({
                   />
                 )}
                 onRestoreModule={setRestoreTarget}
+                onRestoreUserStory={setRestoreStory}
                 emptyHint={readOnlyAudience ? <ReadOnlyExplorerHint audience={readOnlyAudience} /> : undefined}
                 selectedModuleId={selectedModuleId}
                 selectedAtcId={selectedAtcId}
@@ -704,6 +708,27 @@ export function ProjectExplorer({
               reloadArchived();
             }}
             onCancel={() => setRestoreTarget(null)}
+          />
+        </ExplorerOverlay>
+      )}
+
+      {restoreStory && (
+        <ExplorerOverlay
+          testId="restore-user-story-modal"
+          label="Restore user story"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.restoreStory}
+          returnFocusTo={() => explorerRow('story', restoreStory.id)}
+          onClose={() => setRestoreStory(null)}
+        >
+          <RestoreUserStoryDialog
+            storyId={restoreStory.id}
+            storyTitle={restoreStory.title}
+            onRestored={() => {
+              setRestoreStory(null);
+              reloadArchived();
+            }}
+            onCancel={() => setRestoreStory(null)}
           />
         </ExplorerOverlay>
       )}

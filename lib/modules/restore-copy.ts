@@ -1,4 +1,5 @@
 import type { ArchiveInfo } from '@lib/types';
+import type { RestoredUserStory } from '@lib/user-stories/restore-client';
 import type { RestoredModule } from './archive-client';
 import { formatActivityTime } from '@lib/activity/view';
 
@@ -6,6 +7,7 @@ import { formatActivityTime } from '@lib/activity/view';
 // `lib/atcs/restore-copy.ts`. Pure, unit-tested in `restore-copy.test.ts`.
 
 export const RESTORE_MODULE_FAILURE_COPY = 'Could not restore this module. Nothing changed.';
+export const RESTORE_USER_STORY_FAILURE_COPY = 'Could not restore this user story. Nothing changed.';
 export const NOTHING_ARCHIVED_COPY = 'Nothing in this project is archived.';
 export const ARCHIVED_LOAD_FAILURE_COPY = 'Could not load the archived rows.';
 
@@ -46,6 +48,14 @@ export function formatModuleRestored(action: string, payload: Record<string, unk
     counted(count('atcs'), 'ATC', 'ATCs'),
   ].filter((part): part is string => part !== null);
   return withIt.length === 0 ? 'Nothing else came back with it' : `Back with ${joined(withIt)}`;
+}
+
+export function restoreUserStoryToast(result: RestoredUserStory): string {
+  if (!result.changed) { return `"${result.title}" was already active.`; }
+  const withIt = storyChildren(result.acceptance_criteria, result.atcs);
+  return withIt.length === 0
+    ? `Restored "${result.title}".`
+    : `Restored "${result.title}" with ${joined(withIt)}.`;
 }
 
 export function formatUserStoryRestored(action: string, payload: Record<string, unknown>): string | null {
