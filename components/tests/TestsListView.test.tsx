@@ -71,6 +71,26 @@ describe('TestsListView', () => {
     expect(html).toContain('href="/projects/checkout/tests/t1"');
   });
 
+  it('gives Name a width and folds Tags and Created while the explorer squeezes the table (BK-3538)', () => {
+    const html = render('rows');
+    const classesOf = (pattern: RegExp) => (html.match(pattern)?.[1] ?? '').split(' ');
+
+    expect(classesOf(/<th[^>]*class="([^"]*)"[^>]*><button[^>]*data-testid="tests-list-sort-name"/)).toContain('sm:w-1/2');
+
+    const columns = [
+      classesOf(/<th[^>]*class="([^"]*)"[^>]*>Tags<\/th>/),
+      classesOf(/<th[^>]*class="([^"]*)"[^>]*><button[^>]*data-testid="tests-list-sort-created"/),
+      classesOf(/<td class="([^"]*)"><div class="flex flex-wrap gap-1"><span[^>]*>smoke/),
+      classesOf(/<td class="([^"]*)" title="2026-10-05T10:00:00Z"/),
+    ];
+    for (const column of columns) {
+      expect(column).toEqual(expect.arrayContaining(['hidden', 'sm:table-cell', 'md:max-xl:hidden']));
+    }
+
+    const foldedLine = classesOf(/<\/a><div class="([^"]*)"/);
+    expect(foldedLine).toEqual(expect.arrayContaining(['flex', 'sm:hidden', 'md:max-xl:flex']));
+  });
+
   it('states an empty chain as zero instead of hiding the row (AC-03)', () => {
     const html = render('rows');
     expect(html).toContain('data-testid="tests-list-row-t2"');

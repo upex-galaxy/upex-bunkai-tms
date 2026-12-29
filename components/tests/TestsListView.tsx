@@ -321,15 +321,15 @@ export function TestsListView({
                     <TestsSelectAllCheckbox state={selection.headerState} onToggle={selection.onToggleVisible} />
                   </th>
                 )}
-                <SortHeader column="name" sort={sort} onSort={onSort} />
+                <SortHeader column="name" sort={sort} onSort={onSort} className="sm:w-1/2 md:max-xl:w-auto" />
                 <SortHeader column="chain" sort={sort} onSort={onSort} className="w-24" />
                 <th
                   scope="col"
-                  className="hidden border-b border-stroke-1 px-3 py-2 text-left font-mono text-xs font-semibold uppercase tracking-wider text-fg-3 sm:table-cell"
+                  className="hidden border-b border-stroke-1 px-3 py-2 text-left font-mono text-xs font-semibold uppercase tracking-wider text-fg-3 sm:table-cell md:max-xl:hidden"
                 >
                   Tags
                 </th>
-                <SortHeader column="created" sort={sort} onSort={onSort} className="hidden w-32 sm:table-cell" />
+                <SortHeader column="created" sort={sort} onSort={onSort} className="hidden w-32 sm:table-cell md:max-xl:hidden" />
               </tr>
             </thead>
             <tbody>
@@ -355,17 +355,16 @@ export function TestsListView({
                     <Link
                       href={`/projects/${projectSlug}/tests/${test.id}`}
                       data-testid={`tests-list-open-${test.id}`}
-                      className="flex min-w-0 items-center gap-2 text-fg-0 hover:text-accent"
+                      className="flex min-w-0 items-center gap-2 text-fg-0 hover:text-accent md:max-xl:flex-wrap md:max-xl:gap-y-1"
                       title={test.title}
                     >
-                      <GitBranch size={12} className="shrink-0 text-fg-3" aria-hidden />
-                      <span className="min-w-0 truncate">{test.title}</span>
+                      <span className="flex min-w-0 items-center gap-2 md:max-xl:basis-full">
+                        <GitBranch size={12} className="shrink-0 text-fg-3" aria-hidden />
+                        <span className="min-w-0 truncate">{test.title}</span>
+                      </span>
                       <AutomationStatusBadge status={test.automation_status} data-testid={`tests-list-status-${test.id}`} />
                     </Link>
-                    {/* Phone width: the Tags and Created columns fold into a
-                        second line under the name (D57), so every AC-03 field
-                        stays readable without sideways scrolling. */}
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-5 sm:hidden">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-5 sm:hidden md:max-xl:flex md:max-xl:pl-0">
                       {test.tags.length > 0 && <TagChips tags={test.tags} />}
                       <span className="font-mono text-2xs text-fg-3">{formatTestCreatedDate(test.created_at)}</span>
                     </div>
@@ -373,11 +372,11 @@ export function TestsListView({
                   <td className="whitespace-nowrap px-3 py-2 align-top font-mono text-xs text-fg-2 sm:align-middle">
                     {formatChainLength(test.step_count)}
                   </td>
-                  <td className="hidden max-w-[280px] px-3 py-2 align-middle sm:table-cell">
+                  <td className="hidden max-w-[280px] px-3 py-2 align-middle sm:table-cell md:max-xl:hidden">
                     <TagChips tags={test.tags} />
                   </td>
                   <td
-                    className="hidden whitespace-nowrap px-3 py-2 align-middle font-mono text-xs text-fg-3 sm:table-cell"
+                    className="hidden whitespace-nowrap px-3 py-2 align-middle font-mono text-xs text-fg-3 sm:table-cell md:max-xl:hidden"
                     title={test.created_at}
                   >
                     {formatTestCreatedDate(test.created_at)}
