@@ -39,7 +39,8 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Story id must be a UUID.');
   }
 
-  const { db } = getAuth(ctx);
+  const { principal, db } = getAuth(ctx);
+  await assertResourceTokenWorkspace(principal, 'user_story', storyId);
 
   const scoped = db
     .from('user_stories')
