@@ -132,6 +132,13 @@ describe('BK-3308 the archived Tests view', () => {
     expect(el(container, 'tests-archived-count')?.textContent).toBe('2 archived Tests');
   });
 
+  test('wraps the header strip and never shrinks it, so the view choice stays whole (BK-3538)', async () => {
+    const { container } = await render();
+    const strip = el(container, 'tests-list-view-toggle')?.parentElement;
+    expect(strip?.classList.contains('flex-wrap')).toBe(true);
+    expect(strip?.classList.contains('shrink-0')).toBe(true);
+  });
+
   test('marks Archived as the current choice and offers Active, with no filter, sort or selection', async () => {
     const { container } = await render();
     expect(el(container, 'tests-list-view-archived')?.getAttribute('aria-current')).toBe('page');

@@ -204,8 +204,8 @@ export function TestsListView({
   return (
     // `compact`: the strip, the bulk bar and the table scroll as one region (BK-3213).
     <div data-testid="tests-list" className="flex flex-1 flex-col overflow-hidden compact:overflow-y-auto compact:overflow-x-auto">
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-stroke-1 bg-surface-1 px-4 py-2">
-        <div className="flex items-center gap-3">
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-stroke-1 bg-surface-1 px-4 py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           <h1 className="m-0 flex items-center gap-2 text-sm font-medium text-fg-1">
             <GitBranch size={13} className="text-fg-3" aria-hidden />
             Tests
