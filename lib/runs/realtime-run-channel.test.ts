@@ -10,7 +10,7 @@ import { describe, expect, test } from 'bun:test';
 // BK-35 / ADR-0010 — this codebase's first unit test for real-time logic (no
 // existing pattern to mirror, per ADR-0010's own "Consequences" section).
 // Covers the three pure primitives realtime-run-channel.ts exports: the
-// channel config builder (D8's two-binding shape), the refetch-coalescing
+// channel config builder (D8 plus the run itself), the refetch-coalescing
 // scheduler (a manually-injected fake clock stands in for real timers, since
 // no fake-timer helper exists elsewhere in this repo to mirror), and the
 // reconnect/reconciliation decision function ADR-0010's "Negative/trade-offs"
@@ -24,6 +24,17 @@ describe('buildRunChannelConfig', () => {
   test('names the channel after the run id', () => {
     const config = buildRunChannelConfig({ id: 'run-1', atcs: [{ id: 'atc-1' }] });
     expect(config.channelName).toBe('run-run-1');
+  });
+
+  test('binds the run itself, so a close that touches no step still arrives (BK-3620)', () => {
+    const config = buildRunChannelConfig({ id: 'run-1', atcs: [{ id: 'atc-1' }] });
+
+    expect(config.bindings.find(b => b.table === 'runs')).toEqual({
+      event: 'UPDATE',
+      schema: 'public',
+      table: 'runs',
+      filter: 'id=eq.run-1',
+    });
   });
 
   test('binds run_atcs on its real run_id column', () => {
@@ -60,10 +71,10 @@ describe('buildRunChannelConfig', () => {
     expect(binding?.filter).toBe('run_atc_id=in.(only-atc)');
   });
 
-  test('returns exactly two bindings, both UPDATE-only on the public schema', () => {
+  test('returns exactly three bindings, all UPDATE-only on the public schema', () => {
     const config = buildRunChannelConfig({ id: 'run-1', atcs: [{ id: 'atc-1' }] });
 
-    expect(config.bindings).toHaveLength(2);
+    expect(config.bindings).toHaveLength(3);
     for (const binding of config.bindings) {
       expect(binding.event).toBe('UPDATE');
       expect(binding.schema).toBe('public');
