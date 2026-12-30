@@ -9,6 +9,7 @@ import type {
 import { ArchivedAtcDetail } from '@components/atcs/ArchivedAtcDetail';
 import { AtcEditor } from '@components/atcs/AtcEditor';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
+import { fetchAnchoringOptions } from '@lib/atcs/anchoring-query';
 import { fetchLatestResults, withLatestResult } from '@lib/atcs/latest-run-result';
 import { archivedAtcSource, resolveArchiveActors } from '@lib/atcs/library';
 import { buildAtcUsageReport } from '@lib/atcs/usage';
@@ -129,29 +130,7 @@ export default async function AtcEditorPage({ params }: PageProps) {
   // For the anchoring picker we need every story in the project + their ACs —
   // archived (soft-deleted) modules/stories/criteria are excluded so an ATC can
   // never be re-anchored to retired content.
-  const { data: projectModules } = await supabase
-    .from('modules')
-    .select('id')
-    .eq('project_id', project.id)
-    .is('archived_at', null);
-
-  const moduleIds = (projectModules ?? []).map(m => m.id);
-
-  const { data: storiesData } = moduleIds.length > 0
-    ? await supabase.from('user_stories').select('*').in('module_id', moduleIds).is('archived_at', null)
-    : { data: [] };
-
-  const storyIds = (storiesData ?? []).map(s => s.id);
-  const { data: acsData } = storyIds.length > 0
-    ? await supabase.from('acceptance_criteria').select('*').in('user_story_id', storyIds).is('archived_at', null).order('position', { ascending: true })
-    : { data: [] };
-
-  const stories = (storiesData ?? []) as UserStory[];
-  const acceptanceCriteria = (acsData ?? []) as AcceptanceCriterion[];
-  const storyAcs: Record<string, AcceptanceCriterion[]> = {};
-  for (const s of stories) {
-    storyAcs[s.id] = acceptanceCriteria.filter(ac => ac.user_story_id === s.id);
-  }
+  const { stories, storyAcs } = await fetchAnchoringOptions(supabase, project.id);
 
   return (
     <AtcEditor
