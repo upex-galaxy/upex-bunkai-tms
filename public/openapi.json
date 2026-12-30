@@ -12162,7 +12162,7 @@
             }
           },
           "409": {
-            "description": "Slug collision (`slug_collision`), or: Idempotency-Key reused with a different request payload, or a request with the same key is still in flight (`conflict`).",
+            "description": "Slug collision (`slug_collision`), or the call crossed another change to the ATC's module (code `conflict`, `details.reason: concurrent_change`, nothing was created, retry), or: Idempotency-Key reused with a different request payload, or a request with the same key is still in flight (`conflict`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -12380,6 +12380,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The call crossed another change to the ATC or its module (code `conflict`, `details.reason: concurrent_change`). Nothing changed. Retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
           }
         }
       }
@@ -12497,7 +12507,7 @@
             }
           },
           "409": {
-            "description": "Version conflict (code `conflict`, `details.reason: version_conflict`), or the ATC is archived and must be restored first (`details.reason: atc_archived`).",
+            "description": "Version conflict (code `conflict`, `details.reason: version_conflict`), or the ATC is archived and must be restored first (`details.reason: atc_archived`), or the call crossed another change to the ATC or its module (`details.reason: concurrent_change`, nothing changed, retry).",
             "content": {
               "application/json": {
                 "schema": {
@@ -12777,6 +12787,16 @@
           },
           "404": {
             "description": "ATC not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The call crossed another change to the ATC or its module (code `conflict`, `details.reason: concurrent_change`). Nothing changed. Retry.",
             "content": {
               "application/json": {
                 "schema": {
