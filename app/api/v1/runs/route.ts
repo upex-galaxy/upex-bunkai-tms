@@ -2,7 +2,6 @@ import type { Principal } from '@lib/api/principal';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { NextRequest } from 'next/server';
-import { randomUUID } from 'node:crypto';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
 import { beginIdempotentRequest, discardIdempotencyResult, recordIdempotencyResult } from '@lib/api/idempotency';
@@ -71,13 +70,6 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     ? 'human'
     : (body.executor_mode ?? 'human');
 
-  // Domain idempotency token (PO-pending §4 Q1 — expired/absent token):
-  // when the client omits a start_token, mint a fresh one so each start is a new
-  // Run. A client that wants retry-safety within the 24h window sends a stable
-  // start_token; after 24h the same token misses the window and starts a NEW Run
-  // (the working answer — no expired-token reject path is built here).
-  const startToken = body.start_token ?? randomUUID();
-
   // Resolve the workspace for the Idempotency-Key namespace. The RPC re-resolves
   // the authoritative workspace from the Test; this is only the dedupe scope.
   // Cookie sessions use the active workspace; bearer callers fall back to their
@@ -96,11 +88,19 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     userId: principal.userId,
     endpoint: 'POST /api/v1/runs',
     workspaceId,
-    requestPayload: { test_id: body.test_id, environment_id: body.environment_id, executor_mode: executorMode, start_token: startToken, ...presentCiContext(ci) },
+    requestPayload: { test_id: body.test_id, environment_id: body.environment_id, executor_mode: executorMode, ...(body.start_token ? { start_token: body.start_token } : {}), ...presentCiContext(ci) },
   });
   if (begin.isReplay) {
     return jsonResponse(begin.snapshot, { status: begin.status });
   }
+
+  // Domain idempotency token (PO-pending §4 Q1 — expired/absent token): when the
+  // client omits a start_token, the id of its Idempotency-Key row stands in. It is
+  // new for every key, so each start is a new Run, and stable across retries of one
+  // key, so a retry after a lost database answer finds the Run already opened
+  // (BK-3621). After 24h the same start_token misses the window and starts a NEW Run
+  // (the working answer — no expired-token reject path is built here).
+  const startToken = body.start_token ?? begin.token.rowId;
 
   // Any throw before the RPC commits must not strand the pending key: discard,
   // then rethrow so envelope mapping stays in withApiHandler.
