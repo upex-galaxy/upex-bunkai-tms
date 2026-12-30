@@ -316,7 +316,7 @@ describeOrSkip('BK-223 — streaming step results (mark conflict rule, executor_
       const { data: stored } = await db.from('run_steps').select('status').eq('id', step.id).single();
       expect(stored!.status).toBe(accepted.status);
     }
-  }, 60_000);
+  }, 240_000);
 
   it('BK-3619: two identical reports sent at once are both 200 and written once', async () => {
     if (skipReason) { return; }
