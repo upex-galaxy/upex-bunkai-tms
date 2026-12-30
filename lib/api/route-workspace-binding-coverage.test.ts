@@ -321,8 +321,8 @@ describe('workspace-scoped token binding coverage across mutating API routes', (
     }
   });
 
-  it('accounts for all 113 mutating handlers (90 bound, 23 allowlisted)', () => {
-    expect(bound.length).toBe(90);
+  it('accounts for all 114 mutating handlers (91 bound, 23 allowlisted)', () => {
+    expect(bound.length).toBe(91);
     expect(allowlisted.length).toBe(23);
     expect(bound.length + allowlisted.length).toBe(mutatingHandlers.length);
   });
