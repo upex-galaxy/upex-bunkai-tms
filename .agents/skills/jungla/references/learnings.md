@@ -519,3 +519,5 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 ## 2026-12-29
 
 - **A cloud worker runs only the test files it thinks are related, and this repo has no CI workflow to catch the rest.** BK-3317 added a write route and left the workspace binding coverage count stale. Before a merge, run the repo-scanning gate tests (the files that use `readdirSync` or `scanRoutePostures`) in the scratch worktree with the Supabase variables unset and no `.env`; it takes seconds. `agent-project.md` still says the full suite runs in `.github/workflows/tests.yml`, which is not on `staging`.
+- **In the script shell, write `${var}` shell expansions as `$var` or put the script in a file.** Escaping them as `${'$'}{var}` inside a `$` template prints the text literally: a wait loop for two cloud PRs never matched and sat for 45 minutes. Check the output of a new wait once before trusting it.
+- **A browser check at 390 and 1440 px misses the squeezed range.** Sidebar plus explorer leave the table 263 to 519 px between 768 and 1279 px: two screens shipped the same day lost their names there. Add 768 and 1024 to every table check.
