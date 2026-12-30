@@ -96,8 +96,9 @@ export type RunFinishBody = z.infer<typeof RunFinishBodySchema>;
 // backstop (0042_run_step_mark.sql): status is one of passed/failed/blocked
 // only — 'pending' is never accepted, so a re-mark-to-pending attempt is
 // rejected here, at the HTTP edge, before it would reach the RPC's own 45213
-// backstop. No AC freezes copy for a malformed body here (unlike Q2's abort
-// reason), so the generic ZodError envelope (handler.ts) is fine.
+// backstop. An invalid status answers with the message that names the accepted
+// values (BK-3623); any other malformed field keeps the generic ZodError
+// envelope (handler.ts).
 //
 // BK-466 — this schema closes the gap for callers that go through THIS
 // route (a bearer-token `run:execute` caller hits it directly and never
@@ -123,6 +124,8 @@ export type RunFinishBody = z.infer<typeof RunFinishBodySchema>;
 // it got written. This schema is defense-in-depth for the one write path it
 // actually gates, not the backstop.
 export const RUN_STEP_STATUSES = ['passed', 'failed', 'blocked'] as const;
+
+export const RUN_STEP_STATUS_INVALID_MESSAGE = 'Status must be one of passed, failed, or blocked.';
 
 // Generic cap — no existing length-CHECK precedent in the Runs domain
 // (content/expected/test_title are all uncapped at the DB, D7), so this is a

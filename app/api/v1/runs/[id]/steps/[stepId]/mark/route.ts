@@ -5,7 +5,7 @@ import { beginIdempotentRequest, discardIdempotencyResult, recordIdempotencyResu
 import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { refuseIfRunWorkspaceDeleted } from '@lib/runs/deleted-workspace';
 import { mapRunRpcError } from '@lib/runs/errors';
-import { RunStepMarkBodySchema } from '@lib/runs/validation';
+import { RUN_STEP_STATUS_INVALID_MESSAGE, RunStepMarkBodySchema } from '@lib/runs/validation';
 import { createAdminClient } from '@lib/supabase/admin';
 import { markRunStep } from '@lib/supabase/rpc';
 
@@ -36,10 +36,14 @@ export const POST = withApiHandler(async (request: NextRequest, ctx) => {
     throw new ApiError('bad_request', 'Request body must be valid JSON.');
   });
 
-  // No AC freezes copy for a malformed mark body (unlike abort/finish's
-  // frozen reason/verdict messages), so the generic ZodError envelope
-  // (handler.ts) is fine — parse (not safeParse) and let it throw.
-  const parsed = RunStepMarkBodySchema.parse(payload);
+  const result = RunStepMarkBodySchema.safeParse(payload);
+  if (!result.success) {
+    if (result.error.issues.some(issue => issue.path[0] === 'status')) {
+      throw new ApiError('validation_failed', RUN_STEP_STATUS_INVALID_MESSAGE, { details: result.error.issues });
+    }
+    throw result.error;
+  }
+  const parsed = result.data;
 
   // Optional header: only engage the guard when the caller sent one (the guard
   // itself treats a missing header as an error, which suits the endpoints where
