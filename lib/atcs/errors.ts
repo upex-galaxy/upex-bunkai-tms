@@ -113,6 +113,10 @@ export function mapAtcRpcError(error: { code?: string, message: string }): never
       throw new ApiError('validation_failed', 'An ATC can have at most 10 tags.', {
         details: { reason: 'tags_limit_exceeded' },
       });
+    case '40P01':
+      throw new ApiError('conflict', 'Another change to this ATC or its module got in the way. Nothing changed. Try again.', {
+        details: { reason: 'concurrent_change' },
+      });
     default:
       throw new ApiError('internal_error', error.message);
   }

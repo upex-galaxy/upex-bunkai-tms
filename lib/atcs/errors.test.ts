@@ -161,4 +161,12 @@ describe('mapAtcRpcError', () => {
     expect(err.message).toBe('Layer must be one of: UI, API, Unit.');
     expect(err.message).not.toContain('violates check constraint');
   });
+
+  test('BK-3618: a deadlock with a tree change is a retryable 409, not a 500', () => {
+    const err = caught(() => mapAtcRpcError({ code: '40P01', message: 'deadlock detected' }));
+    expect(err.status).toBe(409);
+    expect(err.code).toBe('conflict');
+    expect(err.details).toEqual({ reason: 'concurrent_change' });
+    expect(err.message).not.toContain('deadlock');
+  });
 });

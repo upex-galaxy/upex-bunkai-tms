@@ -12277,7 +12277,7 @@
             }
           },
           "409": {
-            "description": "Slug collision (`slug_collision`, retry), or the source ATC is archived and must be restored first (`atc_archived`).",
+            "description": "Slug collision (`slug_collision`, retry), or the source ATC is archived and must be restored first (`atc_archived`), or the call crossed another change to the ATC or its module (`concurrent_change`, retry).",
             "content": {
               "application/json": {
                 "schema": {
@@ -16136,7 +16136,7 @@
             }
           },
           "409": {
-            "description": "Module is already archived.",
+            "description": "Module is already archived (`already_archived`), or the call crossed another change to the tree (`concurrent_change`, retry).",
             "content": {
               "application/json": {
                 "schema": {
