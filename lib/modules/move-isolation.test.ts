@@ -154,7 +154,7 @@ describeOrSkip('BK-3618: a Module move keeps every ATC under its User Story', ()
     const [from, to] = [await seedModule(), await seedModule()];
     const child = await seedModule(from);
     const atc = must(await createAtc(child.id, await seedAnchor(from.id)), 'atc') as { id: string };
-    must(await qa.rpc('bunkai_archive_atc', { p_actor_user_id: qaUserId, p_atc_id: atc.id }), 'archive');
+    must(await service().rpc('bunkai_archive_atc', { p_actor_user_id: qaUserId, p_atc_id: atc.id }), 'archive');
 
     const { error } = await move(child.id, to.id);
 
