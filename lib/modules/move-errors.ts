@@ -31,7 +31,7 @@ function strandedMessage(atcs: StrandedAtc[], count: number | null): string {
   const single = count === 1;
   const subject = count === null ? 'ATCs' : `${count} ${single ? 'ATC' : 'ATCs'}`;
   const owner = single ? 'its' : 'their';
-  return `This move would leave ${subject} outside ${owner} User Story's module branch${nameList(atcs, count)}. ${remedy(atcs, single)} ${owner} User Story's module, then retry.`;
+  return `This move would leave ${subject} outside ${owner} User Story's module branch${nameList(atcs, count)}. ${remedy(atcs, single)} ${owner} User Story's module and retry.`;
 }
 
 function nameList(atcs: StrandedAtc[], count: number | null): string {
@@ -47,5 +47,7 @@ function remedy(atcs: StrandedAtc[], single: boolean): string {
   if (!atcs.some(atc => atc.archived)) {
     return single ? 'Move it to' : 'Move them to';
   }
-  return single ? 'Restore it, move it to' : 'Restore the archived ones, move them all to';
+  return single
+    ? 'Restore it first, with its User Story or Module if that is archived too. Then move it to'
+    : 'Restore the archived ones first, with their User Story or Module if that is archived too. Then move them all to';
 }
