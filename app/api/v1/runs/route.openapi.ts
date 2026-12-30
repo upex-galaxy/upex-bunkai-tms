@@ -122,7 +122,7 @@ const CreateBodySchema = z
       .min(1)
       .max(200)
       .optional()
-      .describe('Domain idempotency token (distinct from the Idempotency-Key header). A same (test_id, start_token) within 24h returns the existing Run (HTTP 200). Omit it to mint a fresh one server-side (always a new Run). Gotcha: the same start_token inside 24h returns the existing Run even when it was closed (finished, aborted, or stale-aborted by the inactivity timeout), so restarting after a stale abort needs a NEW start_token. BK-1995: the same start_token with different CI details (commit, branch, pipeline_name, pipeline_url) is 409 `ci_context_conflict` and opens nothing. A start_token holding a NUL character or an unpaired UTF-16 surrogate is refused with 422 `validation_failed`.'),
+      .describe('Domain idempotency token (distinct from the Idempotency-Key header). A same (test_id, start_token) within 24h returns the existing Run (HTTP 200). Omit it to start a new Run for each new Idempotency-Key; repeating the request with the same key returns the stored response. Gotcha: the same start_token inside 24h returns the existing Run even when it was closed (finished, aborted, or stale-aborted by the inactivity timeout), so restarting after a stale abort needs a NEW start_token. BK-1995: the same start_token with different CI details (commit, branch, pipeline_name, pipeline_url) is 409 `ci_context_conflict` and opens nothing. A start_token holding a NUL character or an unpaired UTF-16 surrogate is refused with 422 `validation_failed`.'),
     ...CiContextBodyFields,
   })
   .openapi('RunCreateBody');
