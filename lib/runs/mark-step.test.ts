@@ -27,9 +27,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 //   * AC5   a step cannot be marked on a Run that is already closed
 //           (aborted OR finished/passed) — 45212, step NOT recorded;
 //   * Q4    authorization is member+ (the same tier BK-36/39 already use):
-//           a non-member is rejected with 42501, and (when the shared seed DB
-//           has an active viewer-role member to exercise it) so is a
-//           viewer-tier member — non-disclosing, no mutation;
+//           a non-member gets the unknown-run P0002 (BK-3622), and (when the shared seed DB
+//           has an active viewer-role member to exercise it) a
+//           viewer-tier member gets 42501 — no mutation;
 //   * not-found: a nonexistent step, or a real step that belongs to a
 //     DIFFERENT run than the one passed in, both collapse to the SAME P0002
 //     (no cross-run existence leakage);
@@ -428,17 +428,29 @@ describeOrSkip('BK-35 — bunkai_mark_run_step', () => {
     expect((check.data as { status: string }).status).toBe('pending');
   });
 
-  it('authorization — a non-member actor is rejected (42501), step not recorded, no existence disclosure', async () => {
+  it('BK-3622: a non-member gets the same answer for a real run and an unknown one on mark, finish and abort, and nothing changes', async () => {
     if (!anchor) { return warn(); }
     const db = service();
     const { runId, stepIds: [s1] } = await seedRun(db, { stepCount: 1 });
+    const outsider = { p_actor_user_id: ZERO_UUID };
+    const attempts = [
+      async (run: string, step: string) => mark(db, { runId: run, stepId: step, status: 'passed', actorUserId: ZERO_UUID }),
+      async (run: string) => db.rpc('bunkai_finish_run', { ...outsider, p_run_id: run, p_verdict: 'failed' }),
+      async (run: string) => db.rpc('bunkai_abort_run', { ...outsider, p_run_id: run, p_reason: 'not my run' }),
+    ];
 
-    const { data, error } = await mark(db, { runId, stepId: s1, status: 'passed', actorUserId: ZERO_UUID });
-    expect(error?.code).toBe('42501');
-    expect(data).toBeNull();
+    for (const attempt of attempts) {
+      const real = await attempt(runId, s1);
+      const unknown = await attempt(crypto.randomUUID(), crypto.randomUUID());
+      expect(real.error?.code).toBe('P0002');
+      expect(real.error).toEqual(unknown.error);
+      expect(real.data).toBeNull();
+    }
 
-    const check = await db.from('run_steps').select('status').eq('id', s1).single();
-    expect((check.data as { status: string }).status).toBe('pending');
+    const step = await db.from('run_steps').select('status').eq('id', s1).single();
+    expect((step.data as { status: string }).status).toBe('pending');
+    const run = await db.from('runs').select('status').eq('id', runId).single();
+    expect((run.data as { status: string }).status).toBe('running');
   });
 
   it('authorization — a viewer-tier member (Q4 member+ tier, not just non-members) is rejected (42501)', async () => {

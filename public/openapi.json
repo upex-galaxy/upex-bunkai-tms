@@ -19715,7 +19715,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope or not a workspace member with write access (non-disclosing — also returned for a Run the caller cannot see).",
+            "description": "Missing run:execute scope or the caller can see the Run but has no write access in its workspace (a viewer).",
             "content": {
               "application/json": {
                 "schema": {
@@ -19725,7 +19725,7 @@
             }
           },
           "404": {
-            "description": "The caller is a member of the Run's workspace and the Owner has deleted it (`not_found`, reason `workspace_deleted`, BK-1129).",
+            "description": "Run not found: it does not exist, or the caller is not a member of its workspace (non-disclosing: both answers are identical). A member of a workspace the Owner has deleted gets `not_found` with reason `workspace_deleted` instead (BK-1129).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20171,7 +20171,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope or not a workspace member with write access (non-disclosing — also returned for a Run the caller cannot see).",
+            "description": "Missing run:execute scope or the caller can see the Run but has no write access in its workspace (a viewer).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20181,7 +20181,7 @@
             }
           },
           "404": {
-            "description": "The caller is a member of the Run's workspace and the Owner has deleted it (`not_found`, reason `workspace_deleted`, BK-1129).",
+            "description": "Run not found: it does not exist, or the caller is not a member of its workspace (non-disclosing: both answers are identical). A member of a workspace the Owner has deleted gets `not_found` with reason `workspace_deleted` instead (BK-1129).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20817,7 +20817,7 @@
             }
           },
           "403": {
-            "description": "Missing run:execute scope or not a workspace member with write access (non-disclosing — also returned for a Run/step the caller cannot see).",
+            "description": "Missing run:execute scope or the caller can see the Run but has no write access in its workspace (a viewer).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20827,7 +20827,7 @@
             }
           },
           "404": {
-            "description": "Run step not found — missing, or belonging to a different run than {id} (non-disclosing). A member of a workspace the Owner has deleted gets `not_found` with reason `workspace_deleted` instead (BK-1129).",
+            "description": "Run step not found: missing, belonging to a different run than {id}, or in a workspace the caller is not a member of (non-disclosing: the answers are identical). A member of a workspace the Owner has deleted gets `not_found` with reason `workspace_deleted` instead (BK-1129).",
             "content": {
               "application/json": {
                 "schema": {
