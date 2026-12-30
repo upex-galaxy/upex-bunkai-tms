@@ -97,6 +97,18 @@ export async function fetchTreeModules(db: Db, projectId: string, options: TreeR
   }));
 }
 
+export type ArchivedModuleName = Pick<Module, 'id' | 'parent_module_id' | 'name' | 'path'>;
+
+export async function fetchArchivedModuleNames(db: Db, projectId: string): Promise<ArchivedModuleName[]> {
+  return dedupeById(await fetchAllPages<ArchivedModuleName>(async (offset, limit) => db
+    .from('modules')
+    .select('id, parent_module_id, name, path')
+    .eq('project_id', projectId)
+    .not('archived_at', 'is', null)
+    .order('id', { ascending: true })
+    .range(offset, offset + limit - 1)));
+}
+
 // Live ATCs of the Project. Neither the explorer nor the table sorts ATCs, so
 // fetch order is display order: creation order, as the unordered read
 // returned them in practice.

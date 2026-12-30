@@ -5,6 +5,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   batchIds,
   dedupeById,
+  fetchArchivedModuleNames,
   fetchExplorerTests,
   fetchTreeAcceptanceCriteria,
   fetchTreeAtcs,
@@ -49,6 +50,7 @@ function fakeDb({ total, failAtOffset, shiftAfterFirstPage = 0, rowFields }: Fak
         eq: (...args: unknown[]) => { call.ops.push(['eq', ...args]); return builder; },
         in: (...args: unknown[]) => { call.ops.push(['in', ...args]); return builder; },
         is: (...args: unknown[]) => { call.ops.push(['is', ...args]); return builder; },
+        not: (...args: unknown[]) => { call.ops.push(['not', ...args]); return builder; },
         order: (...args: unknown[]) => { call.ops.push(['order', ...args]); return builder; },
         range: async (from: number, to: number) => {
           call.ops.push(['range', from, to]);
@@ -172,6 +174,15 @@ describe('BK-1233 — the sibling tree reads are paged too', () => {
       ['order', 'position', { ascending: true }],
       ['order', 'id', { ascending: true }],
     ]);
+  });
+
+  it('fetchArchivedModuleNames pages only the archived modules of the Project (BK-3318)', async () => {
+    const { calls, db } = fakeDb({ total: () => 1001 });
+    expect(await fetchArchivedModuleNames(db, 'project-1')).toHaveLength(1001);
+    expect(calls).toHaveLength(2);
+    expect(ops(calls[0], 'select')).toEqual([['select', 'id, parent_module_id, name, path']]);
+    expect(ops(calls[0], 'eq')).toEqual([['eq', 'project_id', 'project-1']]);
+    expect(ops(calls[0], 'not')).toEqual([['not', 'archived_at', 'is', null]]);
   });
 
   it('fetchExplorerTests pages the workspace Tests newest first with an id tiebreak', async () => {
