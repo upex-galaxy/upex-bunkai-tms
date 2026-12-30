@@ -298,6 +298,38 @@ describeOrSkip('BK-223 — streaming step results (mark conflict rule, executor_
     expect(differentNote.status).toBe(409);
   });
 
+  it('BK-3619: of two different reports sent at once, one is stored and answered 200 and the other is a 409', async () => {
+    if (skipReason) { return; }
+    const db = service();
+    for (let pair = 0; pair < 10; pair++) {
+      const run = (await start(agentToken, 'agent', `${PREFIX}-race-${pair}`)).json.run!;
+      const step = stepsOf(run)[0];
+      const reports = await Promise.all((['failed', 'passed'] as const).map(async status => ({
+        status,
+        answer: await mark(agentToken, run.id, step.id, { status }),
+      })));
+
+      expect(reports.map(r => r.answer.status).sort()).toEqual([200, 409]);
+      const accepted = reports.find(r => r.answer.status === 200)!;
+      const refused = reports.find(r => r.answer.status === 409)!;
+      expect(refused.answer.json.error!.details?.reason).toBe('run_step_conflict');
+      const { data: stored } = await db.from('run_steps').select('status').eq('id', step.id).single();
+      expect(stored!.status).toBe(accepted.status);
+    }
+  }, 240_000);
+
+  it('BK-3619: two identical reports sent at once are both 200 and written once', async () => {
+    if (skipReason) { return; }
+    const db = service();
+    const run = (await start(agentToken, 'agent', `${PREFIX}-race-same`)).json.run!;
+    const step = stepsOf(run)[0];
+    const answers = await Promise.all([1, 2].map(async () => mark(agentToken, run.id, step.id, { status: 'passed' })));
+    expect(answers.map(a => a.status)).toEqual([200, 200]);
+    const { data: writes } = await db.from('activity_log').select('id').eq('action', 'run_step.marked').eq('entity_id', step.id);
+    expect(writes).toHaveLength(1);
+    await db.from('activity_log').delete().eq('action', 'run_step.marked').eq('entity_id', step.id);
+  });
+
   it('the RPC without p_via (a cookie session) keeps last-write-wins', async () => {
     if (skipReason) { return; }
     const db = service();
