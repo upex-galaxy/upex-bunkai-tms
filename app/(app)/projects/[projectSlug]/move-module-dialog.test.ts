@@ -21,7 +21,7 @@ const MODULES = [
   { id: 'new', name: 'New', path: 'new', parent_module_id: null },
   { id: 'other', name: 'Other', path: 'other', parent_module_id: null },
 ];
-const REFUSAL = 'This move would leave 1 ATC outside its User Story\'s module branch: "Rejects an expired card". Move it to its User Story\'s module, then retry.';
+const REFUSAL = 'This move would leave 1 ATC outside its User Story\'s module branch: "Rejects an expired card". Move it to its User Story\'s module and retry.';
 
 const realFetch = globalThis.fetch;
 let response: Response;
