@@ -1,6 +1,6 @@
 import { ApiError } from '@lib/api/error-envelope';
 import { throwIfProjectReadOnly } from '@lib/api/project-read-only';
-import { FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE } from '@lib/runs/validation';
+import { FINISH_VERDICT_CONTRADICTS_RESULTS_MESSAGE, RUN_STEP_STATUS_INVALID_MESSAGE } from '@lib/runs/validation';
 
 // BK-34 — map a bunkai_create_run / bunkai_get_run_expanded RPC error (Postgres
 // SQLSTATE) to the canonical API envelope. The RPC raises the runs-domain 452xx
@@ -113,7 +113,7 @@ export function mapRunRpcError(error: { code?: string, message: string }): never
       // lands here). The HTTP route's Zod layer catches this BEFORE the RPC
       // runs, so an API caller never reaches here; this only fires for a
       // direct (non-HTTP) RPC caller.
-      throw new ApiError('validation_failed', 'Status must be one of passed, failed, or blocked.', {
+      throw new ApiError('validation_failed', RUN_STEP_STATUS_INVALID_MESSAGE, {
         details: { reason: 'step_status_invalid' },
       });
     case '45239':
