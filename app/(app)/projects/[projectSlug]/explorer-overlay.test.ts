@@ -190,7 +190,7 @@ describe('bK-2791 — every other explorer overlay', () => {
   const cases: Array<[string, string, ReactElement, string]> = [
     ['new module', EXPLORER_INITIAL_FOCUS.createModule, createElement(CreateModuleForm, { projectId: 'p1', parentModuleId: null, onCreated: noop, onCancel: noop }), 'create-module-name'],
     ['rename module', EXPLORER_INITIAL_FOCUS.renameModule, createElement(RenameModuleForm, { moduleId: 'm1', initialName: 'Checkout', initialDescription: null, onUpdated: noop, onCancel: noop }), 'rename-module-name'],
-    ['duplicate module', EXPLORER_INITIAL_FOCUS.duplicateModule, createElement(DuplicateModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', siblings: [], onDuplicated: noop, onCancel: noop }), 'duplicate-module-name'],
+    ['duplicate module', EXPLORER_INITIAL_FOCUS.duplicateModule, createElement(DuplicateModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', siblings: [], onDuplicated: noop, onPendingChange: noop, onCancel: noop }), 'duplicate-module-name'],
     ['restore module', EXPLORER_INITIAL_FOCUS.restoreModule, createElement(RestoreModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', onRestored: noop, onCancel: noop }), 'restore-module-cancel'],
     ['restore user story', EXPLORER_INITIAL_FOCUS.restoreStory, createElement(RestoreUserStoryDialog, { storyId: 's1', storyTitle: 'Pay by card', onRestored: noop, onCancel: noop }), 'restore-user-story-cancel'],
     ['new user story', EXPLORER_INITIAL_FOCUS.userStory, createElement(UserStoryForm, { moduleId: 'm1', onSaved: noop, onCancel: noop }), 'user-story-title'],

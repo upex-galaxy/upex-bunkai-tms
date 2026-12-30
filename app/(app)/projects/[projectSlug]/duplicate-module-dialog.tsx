@@ -17,15 +17,15 @@ interface DuplicateModuleDialogProps {
   moduleName: string
   siblings: TakenSibling[]
   onDuplicated: (newModuleId: string) => void
+  onPendingChange: (pending: boolean) => void
   onCancel: () => void
 }
 
-export function DuplicateModuleDialog({ moduleId, moduleName, siblings, onDuplicated, onCancel }: DuplicateModuleDialogProps) {
+export function DuplicateModuleDialog({ moduleId, moduleName, siblings, onDuplicated, onPendingChange, onCancel }: DuplicateModuleDialogProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(() => duplicateCandidate(moduleName, firstFreeCopy(moduleName, siblings)).name);
   const [touched, setTouched] = useState(false);
-  // The key follows the name: a retry of the same request must not make a second copy.
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,16 +38,19 @@ export function DuplicateModuleDialog({ moduleId, moduleName, siblings, onDuplic
     e.preventDefault();
     if (!isValid) { return; }
     setSubmitting(true);
+    onPendingChange(true);
     setError(null);
     const result = await duplicateModule(moduleId, { newName: touched ? name.trim() : undefined, idempotencyKey });
     if (!result.ok) {
       setError(result.errorMessage);
       setSubmitting(false);
+      onPendingChange(false);
       return;
     }
     await revalidateAfterAtcCreated().catch(() => {});
     toast.success(duplicateModuleToast(result.duplicated));
     router.refresh();
+    onPendingChange(false);
     onDuplicated(result.duplicated.module.id);
   };
 

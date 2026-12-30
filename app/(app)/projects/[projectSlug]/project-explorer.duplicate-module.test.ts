@@ -236,6 +236,27 @@ describe('ProjectExplorer duplicates a Module (BK-3318)', () => {
     expect(byTestId('duplicate-module-modal')).toBeNull();
   });
 
+  test('ignores Escape and a backdrop click while the request runs, and obeys them after a refusal', async () => {
+    await render();
+    let answer: (response: Response) => void = () => {};
+    responses = [new Promise<Response>((resolve) => { answer = resolve; })];
+    await openDialog();
+    await submit();
+
+    await pressEscape();
+    await click('duplicate-module-modal');
+    expect(byTestId('duplicate-module-modal')).not.toBeNull();
+
+    await act(async () => { answer(json({ error: { code: 'internal_error', message: 'boom' } }, 500)); });
+    expect(byTestId('duplicate-module-error')).not.toBeNull();
+    await click('duplicate-module-modal');
+    expect(byTestId('duplicate-module-modal')).toBeNull();
+
+    await openDialog();
+    await pressEscape();
+    expect(byTestId('duplicate-module-modal')).toBeNull();
+  });
+
   test('keeps the dialog open with the reason and the typed name on a 409 and a 422', async () => {
     await render();
     responses = [
