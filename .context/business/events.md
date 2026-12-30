@@ -79,6 +79,10 @@ Emitted only when the Description really changes (BK-1590, migration `0115`): th
 
 `payload`: what came back, in the same shape — `{ "modules": n, "user_stories": n, "acceptance_criteria": n, "atcs": n }`, with `modules` counting the restored Module itself (`bunkai_restore_module_subtree`, `0117_module_restore.sql`). One entry per real restore; an already active Module writes none.
 
+### `module.duplicated`
+
+`entity_id` = the new Module. `payload`: `{ "name": "<new name>", "source_module_id": "<uuid>", "source_name": "<name at that moment>", "modules": n, "user_stories": n, "acceptance_criteria": n, "atcs": n, "atcs_skipped": n }`, with `modules` counting the new Module itself and `atcs_skipped` the ATCs left out because they could not keep a valid User Story (`bunkai_duplicate_module`, `0166_module_duplicate.sql`). One entry per duplicate; the copied ATCs write no `atc.created` of their own.
+
 ### `user_story.restored`
 
 `entity_type` = `user_story`, `entity_id` = the restored User Story. `payload`: `{ "user_stories": 1, "acceptance_criteria": n, "atcs": n }`, what came back (`bunkai_restore_user_story`, `0165_user_story_restore.sql`). The Activity Stream projects the two child counts and the story's title, read under the caller's RLS. One entry per real restore; an already active User Story writes none.
