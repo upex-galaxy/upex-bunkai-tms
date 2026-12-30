@@ -24,6 +24,7 @@ import { CreateModuleForm } from './create-module-form';
 import { DeleteEnvironmentDialog } from './delete-environment-dialog';
 import { DeleteModuleDialog } from './delete-module-dialog';
 import { DeleteUserStoryDialog } from './delete-user-story-dialog';
+import { DuplicateModuleDialog } from './duplicate-module-dialog';
 import { EXPLORER_INITIAL_FOCUS, ExplorerOverlay } from './explorer-overlay';
 import { ImportFromJiraDialog } from './import-from-jira-dialog';
 import { MoveModuleDialog } from './move-module-dialog';
@@ -191,6 +192,7 @@ export function ProjectExplorer({
   // itself on Escape, so it is not in the explorer-wide Escape handler below.
   const [archiveAtcTarget, setArchiveAtcTarget] = useState<Atc | null>(null);
   const [renameTarget, setRenameTarget] = useState<ModuleTreeNode | null>(null);
+  const [duplicateTarget, setDuplicateTarget] = useState<ModuleTreeNode | null>(null);
   const [moveTarget, setMoveTarget] = useState<ModuleTreeNode | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ModuleTreeNode | null>(null);
   const [newStoryModule, setNewStoryModule] = useState<ModuleTreeNode | null>(null);
@@ -255,6 +257,7 @@ export function ProjectExplorer({
       if (e.key !== 'Escape') { return; }
       setTarget(null);
       setRenameTarget(null);
+      setDuplicateTarget(null);
       setMoveTarget(null);
       setDeleteTarget(null);
       setRestoreTarget(null);
@@ -385,6 +388,7 @@ export function ProjectExplorer({
                   setTarget({ parentModuleId: node.id, parentLabel: node.name })}
                 onRenameModule={setRenameTarget}
                 onMoveModule={setMoveTarget}
+                onDuplicateModule={setDuplicateTarget}
                 onDeleteModule={setDeleteTarget}
                 onNewUserStory={setNewStoryModule}
                 onEditUserStory={setEditStory}
@@ -640,6 +644,29 @@ export function ProjectExplorer({
             initialDescription={renameTarget.description}
             onUpdated={() => setRenameTarget(null)}
             onCancel={() => setRenameTarget(null)}
+          />
+        </ExplorerOverlay>
+      )}
+
+      {duplicateTarget && (
+        <ExplorerOverlay
+          testId="duplicate-module-modal"
+          label="Duplicate module"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.duplicateModule}
+          returnFocusTo={() => explorerRow('module', duplicateTarget.id)}
+          onClose={() => setDuplicateTarget(null)}
+        >
+          <DuplicateModuleDialog
+            moduleId={duplicateTarget.id}
+            moduleName={duplicateTarget.name}
+            siblings={flattenModules(shownTree).filter(m => m.parent_module_id === duplicateTarget.parent_module_id)}
+            onDuplicated={(newModuleId) => {
+              setSelectedModuleId(newModuleId);
+              setDuplicateTarget(null);
+              reloadArchived();
+            }}
+            onCancel={() => setDuplicateTarget(null)}
           />
         </ExplorerOverlay>
       )}

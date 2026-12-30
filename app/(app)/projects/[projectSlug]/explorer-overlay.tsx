@@ -10,6 +10,7 @@ export const EXPLORER_INITIAL_FOCUS = {
   deleteModule: '[data-testid="delete-module-cancel"]',
   removeStory: '[data-testid="delete-user-story-cancel"]',
   createModule: '[data-testid="create-module-name"]',
+  duplicateModule: '[data-testid="duplicate-module-name"]',
   renameModule: '[data-testid="rename-module-name"]',
   restoreModule: '[data-testid="restore-module-cancel"]',
   restoreStory: '[data-testid="restore-user-story-cancel"]',
