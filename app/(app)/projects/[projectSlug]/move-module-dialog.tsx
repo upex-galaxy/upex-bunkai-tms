@@ -163,7 +163,7 @@ export function MoveModuleDialog({ source, modules, onMoved, onCancel }: MoveMod
       </label>
 
       {error && (
-        <p className="mb-3 text-xs text-signal-fail" data-testid="move-module-error">
+        <p className="mb-3 break-words text-xs text-signal-fail" role="alert" data-testid="move-module-error">
           {error}
         </p>
       )}
