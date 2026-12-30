@@ -23,7 +23,7 @@ void mock.module('@lib/api/principal', () => ({
     request.headers.get(MARKER) === null ? realPrincipal.resolveIdentity(request) : caller,
 }));
 
-const { PATCH } = await import('./route');
+const { DELETE, PATCH } = await import('./route');
 
 const MODULE = '00000000-0000-4000-8000-000000000001';
 const PARENT = '00000000-0000-4000-8000-000000000002';
@@ -38,7 +38,7 @@ const db = {
       select: () => chain,
       eq: () => chain,
       is: () => chain,
-      maybeSingle: async () => ({ data: { id: MODULE, project_id: 'p-1', path: 'old/child' }, error: null }),
+      maybeSingle: async () => ({ data: { id: MODULE, project_id: 'p-1', path: 'old/child', archived_at: null }, error: null }),
     };
     return chain;
   },
@@ -100,5 +100,15 @@ describe('PATCH /api/v1/modules/{id}: move', () => {
     const { status, body } = await move();
     expect(status).toBe(409);
     expect(body.error.details).toEqual({ reason: 'concurrent_change' });
+  });
+});
+
+describe('DELETE /api/v1/modules/{id}', () => {
+  it('names a crossed transaction as retryable, not a 500', async () => {
+    answer = { data: null, error: { code: '40P01', message: 'deadlock detected' } };
+    const response = await DELETE(new NextRequest(`http://localhost:3000/api/v1/modules/${MODULE}`, { method: 'DELETE', headers: { [MARKER]: '1' } }));
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.details).toEqual({ reason: 'concurrent_change' });
+    expect(calls.map(call => call.name)).toEqual(['bunkai_archive_module_subtree']);
   });
 });
