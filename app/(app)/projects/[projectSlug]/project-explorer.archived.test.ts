@@ -81,6 +81,7 @@ async function render() {
       projectSlug: 'web',
       projectName: 'Web',
       tree: LIVE_TREE,
+      archivedModules: [],
       canCreate: true,
     }));
   });

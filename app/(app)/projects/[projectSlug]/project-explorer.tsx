@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReadOnlyAudience } from '@components/billing/ReadOnlyProjectNotice';
+import type { ArchivedModuleName } from '@lib/projects/workbench-tree-query';
 import type { AutomationStatus } from '@lib/tests/automation-status';
 import type { Atc, ModuleTreeNode, UserStoryWithChildren } from '@lib/types';
 import type { CSSProperties } from 'react';
@@ -62,6 +63,7 @@ interface ProjectExplorerProps {
   projectSlug: string
   projectName: string
   tree: ModuleTreeNode[]
+  archivedModules: ArchivedModuleName[]
   // Workspace Tests for the read-only Tests group. Opening a Test as a `t:`
   // tab is BK-32 — rows here are creation feedback only.
   tests?: ExplorerTestItem[]
@@ -163,6 +165,7 @@ export function ProjectExplorer({
   projectSlug,
   projectName,
   tree,
+  archivedModules,
   tests = [],
   environments = [],
   canCreate,
@@ -660,7 +663,7 @@ export function ProjectExplorer({
           <DuplicateModuleDialog
             moduleId={duplicateTarget.id}
             moduleName={duplicateTarget.name}
-            siblings={flattenModules(shownTree).filter(m => m.parent_module_id === duplicateTarget.parent_module_id)}
+            siblings={[...flattenModules(tree), ...archivedModules].filter(m => m.parent_module_id === duplicateTarget.parent_module_id)}
             onDuplicated={(newModuleId) => {
               setSelectedModuleId(newModuleId);
               setDuplicateTarget(null);

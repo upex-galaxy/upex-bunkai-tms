@@ -48,6 +48,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
     projectName,
     workspaceName,
     tree,
+    archivedModules,
     tests,
     environments,
     canCreate,
@@ -161,6 +162,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
               projectSlug={projectSlug}
               projectName={projectName}
               tree={tree}
+              archivedModules={archivedModules}
               tests={tests}
               environments={environments}
               canCreate={canCreate}

@@ -1,3 +1,4 @@
+import type { ArchivedModuleName } from '@lib/projects/workbench-tree-query';
 import type { ModuleTreeNode } from '@lib/types';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
@@ -74,12 +75,12 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
-async function render(canCreate = true) {
+async function render(canCreate = true, archivedModules: ArchivedModuleName[] = []) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   const show = async (tree: ModuleTreeNode[]) => act(async () => {
-    root.render(createElement(ProjectExplorer, { projectId: 'p1', projectSlug: 'web', projectName: 'Web', tree, canCreate }));
+    root.render(createElement(ProjectExplorer, { projectId: 'p1', projectSlug: 'web', projectName: 'Web', tree, archivedModules, canCreate }));
   });
   await show(TREE);
   mounted.push({ container, root });
@@ -104,6 +105,12 @@ async function openDialog(id = 'billing') {
 async function click(id: string) {
   await act(async () => {
     byTestId(id)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+}
+
+async function pressEscape() {
+  await act(async () => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   });
 }
 
@@ -162,6 +169,17 @@ describe('ProjectExplorer duplicates a Module (BK-3318)', () => {
     expect(byTestId<HTMLInputElement>('duplicate-module-name')!.value).toBe('Store (copy)');
   });
 
+  test('skips a name an archived sibling holds with Show archived off, and ignores archived Modules elsewhere', async () => {
+    await render(true, [
+      { id: 'gone', parent_module_id: 'store', name: 'Billing (copy 2)', path: 'store/billing-copy-2' },
+      { id: 'elsewhere', parent_module_id: null, name: 'Billing (copy 3)', path: 'billing-copy-3' },
+    ]);
+    expect(byTestId('explorer-include-archived')?.getAttribute('aria-pressed')).toBe('false');
+    await openDialog();
+    expect(byTestId<HTMLInputElement>('duplicate-module-name')!.value).toBe('Billing (copy 3)');
+    expect(calls).toEqual([]);
+  });
+
   test('Cancel and Escape close it and write nothing', async () => {
     await render();
     await openDialog();
@@ -170,7 +188,7 @@ describe('ProjectExplorer duplicates a Module (BK-3318)', () => {
 
     await openDialog();
     await type('Other');
-    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    await pressEscape();
     expect(byTestId('duplicate-module-modal')).toBeNull();
     expect(calls).toEqual([]);
   });

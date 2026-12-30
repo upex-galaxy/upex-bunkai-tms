@@ -2,6 +2,7 @@
 
 import type { ReadOnlyAudience } from '@components/billing/ReadOnlyProjectNotice';
 import type { AtcListFilters } from '@lib/atcs/list-filters';
+import type { ArchivedModuleName } from '@lib/projects/workbench-tree-query';
 import type { AddressWriter } from '@lib/saved-views/address-writer';
 import type { SavedViewState } from '@lib/saved-views/state';
 import type { Atc, ModuleTreeNode } from '@lib/types';
@@ -51,6 +52,7 @@ export interface WorkbenchData {
   workspaceName: string
   workspaceId: string
   tree: ModuleTreeNode[]
+  archivedModules: ArchivedModuleName[]
   rows: ProjectRow[]
   tests: ExplorerTestItem[]
   // BK-148 — the project's environments, fed to the explorer's Environments group.
@@ -172,6 +174,7 @@ export function WorkbenchProvider({
   workspaceName,
   workspaceId,
   tree,
+  archivedModules,
   rows,
   tests,
   environments,
@@ -367,6 +370,7 @@ export function WorkbenchProvider({
     workspaceName,
     workspaceId,
     tree,
+    archivedModules,
     rows,
     tests,
     environments,
@@ -405,6 +409,7 @@ export function WorkbenchProvider({
     workspaceName,
     workspaceId,
     tree,
+    archivedModules,
     rows,
     tests,
     environments,
