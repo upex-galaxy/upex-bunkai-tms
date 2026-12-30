@@ -32,7 +32,7 @@ export interface RunChannelSource {
 export interface PostgresChangesBinding {
   event: 'UPDATE'
   schema: 'public'
-  table: 'run_atcs' | 'run_steps'
+  table: 'runs' | 'run_atcs' | 'run_steps'
   filter: string
 }
 
@@ -52,15 +52,23 @@ export interface RunChannelConfig {
 // ever created once, at run start, per the plan's schema audit) so the
 // caller resolves it once from data it already has (the same payload that
 // renders the checklist) — this function takes it as an argument rather than
-// fetching it itself. Both bindings listen for UPDATE only: marking a step
-// and recomputing its parent ATC verdict (D9) are both in-place UPDATEs on
-// this data model (D5, D7), never an INSERT or DELETE.
+// fetching it itself. `runs` is bound on its own id because closing a run whose
+// steps all have a result updates no other table (BK-3620). Every binding
+// listens for UPDATE only: marking a step, recomputing its parent ATC verdict
+// (D9) and closing the run are in-place UPDATEs on this data model (D5, D7),
+// never an INSERT or DELETE.
 export function buildRunChannelConfig(run: RunChannelSource): RunChannelConfig {
   const runAtcIds = run.atcs.map(atc => atc.id);
 
   return {
     channelName: `run-${run.id}`,
     bindings: [
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'runs',
+        filter: `id=eq.${run.id}`,
+      },
       {
         event: 'UPDATE',
         schema: 'public',
