@@ -1,7 +1,6 @@
-import type { ModuleOption } from '@components/atcs/NewAtcEditor';
-import type { AcceptanceCriterion, UserStory } from '@lib/types';
 import { NewAtcEditor } from '@components/atcs/NewAtcEditor';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
+import { fetchAnchoringOptions } from '@lib/atcs/anchoring-query';
 import { createClient } from '@lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@lib/workspaces/active';
 import { cookies } from 'next/headers';
@@ -46,31 +45,7 @@ export default async function NewAtcPage({ params, searchParams }: PageProps) {
   // their ACs feed the anchoring panel. Archived (soft-deleted) content is
   // excluded so a new ATC can never be anchored to retired material — same
   // invariant the edit page enforces.
-  const { data: moduleRows } = await supabase
-    .from('modules')
-    .select('id, path, name')
-    .eq('project_id', project.id)
-    .is('archived_at', null)
-    .order('path', { ascending: true });
-
-  const modules = (moduleRows ?? []) as ModuleOption[];
-  const moduleIds = modules.map(m => m.id);
-
-  const { data: storiesData } = moduleIds.length > 0
-    ? await supabase.from('user_stories').select('*').in('module_id', moduleIds).is('archived_at', null)
-    : { data: [] };
-
-  const storyIds = (storiesData ?? []).map(s => s.id);
-  const { data: acsData } = storyIds.length > 0
-    ? await supabase.from('acceptance_criteria').select('*').in('user_story_id', storyIds).is('archived_at', null).order('position', { ascending: true })
-    : { data: [] };
-
-  const stories = (storiesData ?? []) as UserStory[];
-  const acceptanceCriteria = (acsData ?? []) as AcceptanceCriterion[];
-  const storyAcs: Record<string, AcceptanceCriterion[]> = {};
-  for (const s of stories) {
-    storyAcs[s.id] = acceptanceCriteria.filter(ac => ac.user_story_id === s.id);
-  }
+  const { modules, stories, storyAcs } = await fetchAnchoringOptions(supabase, project.id);
 
   // Resolve the explorer "Create ATC" deep-link (`?story=…&ac=…`). Only honour
   // params that point at material visible in THIS project (RLS-narrowed above),
