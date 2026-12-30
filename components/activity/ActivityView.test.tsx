@@ -442,3 +442,15 @@ describe('BK-3317 ActivityView shows a User Story restore', () => {
     expect(byTestId('activity-item-unavailable-e-back')).toBeNull();
   });
 });
+
+describe('BK-3318 ActivityView shows a Module duplicate', () => {
+  it('names the new Module, and the source and counts on the second line', () => {
+    renderEntries([
+      entry('e-dup', 'module', 'module.duplicated', 'Checkout (copy)', null, { name: 'Checkout (copy)', source_name: 'Checkout', modules: 2, user_stories: 1, acceptance_criteria: 2, atcs: 2, atcs_skipped: 1 }),
+    ]);
+
+    expect(byTestId('activity-row-e-dup')?.textContent).toContain('Checkout (copy)');
+    expect(byTestId('activity-duplicated-e-dup')?.textContent).toBe('From Checkout, with 1 sub-module, 1 user story, 2 acceptance criteria and 2 ATCs. 1 ATC left out');
+    expect(byTestId('activity-restored-e-dup')).toBeNull();
+  });
+});

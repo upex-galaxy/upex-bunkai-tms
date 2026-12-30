@@ -197,6 +197,11 @@ describe('deriveItemLabel / buildActivityItem (payload projection table)', () =>
     expect(deriveItemLabel({ action: 'module.restored', entity_type: 'module', payload: {} })).toBe('a module');
   });
 
+  it('BK-3318: a Module duplicate is labelled with the new Module', () => {
+    expect(deriveItemLabel({ action: 'module.duplicated', entity_type: 'module', payload: { name: 'Checkout (copy)', source_name: 'Checkout' } })).toBe('Checkout (copy)');
+    expect(deriveItemLabel({ action: 'module.duplicated', entity_type: 'module', payload: {} })).toBe('a module');
+  });
+
   it('BK-3317: a User Story restore is labelled with the story\'s title', () => {
     expect(deriveItemLabel({ action: 'user_story.restored', entity_type: 'user_story', payload: { title: 'Pay by card' } })).toBe('Pay by card');
     expect(deriveItemLabel({ action: 'user_story.restored', entity_type: 'user_story', payload: { title: null } })).toBe('a user story');
