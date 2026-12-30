@@ -46,6 +46,7 @@ async function render(flags: { canCreate: boolean, canRemoveEnvironments: boolea
       projectSlug: 'web',
       projectName: 'Web',
       tree: [],
+      archivedModules: [],
       environments: [ENVIRONMENT],
       ...flags,
     }));

@@ -11,12 +11,12 @@ export const RESTORE_USER_STORY_FAILURE_COPY = 'Could not restore this user stor
 export const NOTHING_ARCHIVED_COPY = 'Nothing in this project is archived.';
 export const ARCHIVED_LOAD_FAILURE_COPY = 'Could not load the archived rows.';
 
-function counted(count: number, singular: string, plural: string): string | null {
+export function counted(count: number, singular: string, plural: string): string | null {
   if (count === 0) { return null; }
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function joined(parts: string[]): string {
+export function joined(parts: string[]): string {
   if (parts.length <= 1) { return parts.join(''); }
   return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`;
 }

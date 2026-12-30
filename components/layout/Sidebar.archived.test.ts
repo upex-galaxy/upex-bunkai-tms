@@ -101,6 +101,7 @@ async function render(canCreate: boolean, tree: ModuleTreeNode[] = TREE, pressed
       onDeleteModule: () => {},
       onNewUserStory: () => {},
       onDuplicateAtc: () => {},
+      onDuplicateModule: () => {},
       onArchiveAtc: () => {},
     }));
   });
@@ -189,6 +190,25 @@ describe('Sidebar archived ATCs', () => {
     expect(byTestId(container, 'ctx-open')).not.toBeNull();
     expect(byTestId(container, 'ctx-duplicate')).toBeNull();
     expect(byTestId(container, 'ctx-archive')).toBeNull();
+  });
+});
+
+describe('Sidebar Module duplicate (BK-3318)', () => {
+  test('is offered on an active Module to a writer only, and never on an archived one', async () => {
+    const writer = await render(true);
+    await openContextMenu(byTestId(writer, 'module-row-live')!);
+    const entry = byTestId(writer, 'ctx-duplicate') as HTMLButtonElement;
+    expect(entry.disabled).toBe(false);
+    expect(entry.textContent).toBe('Duplicate⌘D');
+
+    await openContextMenu(byTestId(writer, 'module-row-gone')!);
+    expect(byTestId(writer, 'ctx-restore')).not.toBeNull();
+    expect(byTestId(writer, 'ctx-duplicate')).toBeNull();
+
+    const reader = await render(false);
+    await openContextMenu(byTestId(reader, 'module-row-live')!);
+    expect(byTestId(reader, 'ctx-open')).not.toBeNull();
+    expect(byTestId(reader, 'ctx-duplicate')).toBeNull();
   });
 });
 

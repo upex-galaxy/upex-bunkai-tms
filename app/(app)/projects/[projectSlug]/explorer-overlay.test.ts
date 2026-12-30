@@ -10,7 +10,7 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 const router = { push: () => {}, refresh: () => {} };
 void mock.module('next/navigation', () => ({ useRouter: () => router }));
 void mock.module('sonner', () => ({ toast: { success: () => {}, error: () => {} } }));
-void mock.module('@app/(app)/atcs/actions', () => ({ revalidateAfterArchiveChange: async () => {} }));
+void mock.module('@app/(app)/atcs/actions', () => ({ revalidateAfterArchiveChange: async () => {}, revalidateAfterAtcCreated: async () => {} }));
 
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
@@ -20,6 +20,7 @@ const { DeleteUserStoryDialog } = await import('./delete-user-story-dialog');
 const { MoveModuleDialog } = await import('./move-module-dialog');
 const { CreateModuleForm } = await import('./create-module-form');
 const { RenameModuleForm } = await import('./rename-module-form');
+const { DuplicateModuleDialog } = await import('./duplicate-module-dialog');
 const { RestoreModuleDialog } = await import('./restore-module-dialog');
 const { RestoreUserStoryDialog } = await import('./restore-user-story-dialog');
 const { UserStoryForm } = await import('./user-story-form');
@@ -189,6 +190,7 @@ describe('bK-2791 — every other explorer overlay', () => {
   const cases: Array<[string, string, ReactElement, string]> = [
     ['new module', EXPLORER_INITIAL_FOCUS.createModule, createElement(CreateModuleForm, { projectId: 'p1', parentModuleId: null, onCreated: noop, onCancel: noop }), 'create-module-name'],
     ['rename module', EXPLORER_INITIAL_FOCUS.renameModule, createElement(RenameModuleForm, { moduleId: 'm1', initialName: 'Checkout', initialDescription: null, onUpdated: noop, onCancel: noop }), 'rename-module-name'],
+    ['duplicate module', EXPLORER_INITIAL_FOCUS.duplicateModule, createElement(DuplicateModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', siblings: [], onDuplicated: noop, onPendingChange: noop, onCancel: noop }), 'duplicate-module-name'],
     ['restore module', EXPLORER_INITIAL_FOCUS.restoreModule, createElement(RestoreModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', onRestored: noop, onCancel: noop }), 'restore-module-cancel'],
     ['restore user story', EXPLORER_INITIAL_FOCUS.restoreStory, createElement(RestoreUserStoryDialog, { storyId: 's1', storyTitle: 'Pay by card', onRestored: noop, onCancel: noop }), 'restore-user-story-cancel'],
     ['new user story', EXPLORER_INITIAL_FOCUS.userStory, createElement(UserStoryForm, { moduleId: 'm1', onSaved: noop, onCancel: noop }), 'user-story-title'],

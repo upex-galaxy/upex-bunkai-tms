@@ -359,6 +359,9 @@
             "$ref": "#/components/schemas/ActivityItemModuleRestored"
           },
           {
+            "$ref": "#/components/schemas/ActivityItemModuleDuplicated"
+          },
+          {
             "$ref": "#/components/schemas/ActivityItemUserStoryRestored"
           },
           {
@@ -466,6 +469,7 @@
             "module.moved": "#/components/schemas/ActivityItemModuleMoved",
             "module.archived": "#/components/schemas/ActivityItemModuleArchived",
             "module.restored": "#/components/schemas/ActivityItemModuleRestored",
+            "module.duplicated": "#/components/schemas/ActivityItemModuleDuplicated",
             "user_story.restored": "#/components/schemas/ActivityItemUserStoryRestored",
             "atc.created": "#/components/schemas/ActivityItemAtcCreated",
             "atc.updated": "#/components/schemas/ActivityItemAtcUpdated",
@@ -826,6 +830,91 @@
           }
         },
         "required": ["name", "modules", "user_stories", "acceptance_criteria", "atcs"]
+      },
+      "ActivityItemModuleDuplicated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["module"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["module.duplicated"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadModuleDuplicated"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadModuleDuplicated": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"]
+          },
+          "source_module_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "source_name": {
+            "type": ["string", "null"]
+          },
+          "modules": {
+            "type": ["integer", "null"]
+          },
+          "user_stories": {
+            "type": ["integer", "null"]
+          },
+          "acceptance_criteria": {
+            "type": ["integer", "null"]
+          },
+          "atcs": {
+            "type": ["integer", "null"]
+          },
+          "atcs_skipped": {
+            "type": ["integer", "null"]
+          }
+        },
+        "required": [
+          "name",
+          "source_module_id",
+          "source_name",
+          "modules",
+          "user_stories",
+          "acceptance_criteria",
+          "atcs",
+          "atcs_skipped"
+        ]
       },
       "ActivityItemUserStoryRestored": {
         "type": "object",
@@ -5180,6 +5269,81 @@
           }
         },
         "required": ["name", "target_date"]
+      },
+      "DuplicatedModule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_module_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "parent_module_id",
+          "path",
+          "name",
+          "position",
+          "description",
+          "created_at"
+        ]
+      },
+      "ModuleDuplicateCounts": {
+        "type": "object",
+        "properties": {
+          "modules": {
+            "type": "integer",
+            "description": "Modules created, the new top Module included."
+          },
+          "user_stories": {
+            "type": "integer"
+          },
+          "acceptance_criteria": {
+            "type": "integer"
+          },
+          "atcs": {
+            "type": "integer"
+          },
+          "atcs_skipped": {
+            "type": "integer",
+            "description": "ATCs left out because they could not keep a valid User Story."
+          }
+        },
+        "required": ["modules", "user_stories", "acceptance_criteria", "atcs", "atcs_skipped"]
+      },
+      "ModuleDuplicateBody": {
+        "type": "object",
+        "properties": {
+          "new_name": {
+            "type": "string",
+            "description": "2-80 chars, at least one letter or number. HTML tags are stripped first. Leave it out for the first free `<name> (copy)`, `<name> (copy 2)`, shortened to fit 80 characters."
+          }
+        }
       },
       "RestoredModule": {
         "type": "object",
@@ -15556,6 +15720,134 @@
           },
           "422": {
             "description": "Validation failed (name/description length, or target date out of bounds when changed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/modules/{id}/duplicate": {
+      "post": {
+        "tags": ["Modules"],
+        "summary": "Duplicate a module with its active structure",
+        "description": "Bearer `atc:write` (or cookie session). Copies an active Module, its active sub-modules, User Stories, Acceptance Criteria and the ATCs placed in them, as the last sibling of the source. All or nothing. Copied Stories are `draft` with no Jira link; copied ATCs are `version` 1 and `unrun`. An ATC whose User Story sits above the source keeps that Story; one that cannot keep a valid Story is left out and counted. Archived rows, Tests, Runs, Bugs and history are never copied. Writes one `module.duplicated` event.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The Module to duplicate."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{8,128}$"
+            },
+            "description": "Optional. 8-128 chars, [a-zA-Z0-9_-]. A replay with the same key and payload returns the first result without a second copy; the same key with a different payload returns 409 `conflict`. Window: 24h. Without it, every call makes a new copy."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleDuplicateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Duplicated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "module": {
+                      "$ref": "#/components/schemas/DuplicatedModule"
+                    },
+                    "counts": {
+                      "$ref": "#/components/schemas/ModuleDuplicateCounts"
+                    }
+                  },
+                  "required": ["module", "counts"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id, JSON body or Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:write scope, a token of another workspace, or a read-only member. A Viewer gets `details.reason = forbidden_role`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Module not found, archived, or out of reach.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing written. `details.reason`: `module_slug_duplicate`, `module_name_archived` (with `archived_module_id`, `archived_module_name`) or `concurrent_change` (retry). Also: Idempotency-Key reused with a different request payload, or a request with the same key is still in flight (`conflict`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nothing written. `details.reason`: `name_too_short`, `name_too_long`, `name_no_alphanumeric`, `duplicate_limit_exceeded` (over 200 items), `source_atc_title_too_short` (with `atc_id`, `atc_slug`, `atc_title`) or `project_read_only`.",
             "content": {
               "application/json": {
                 "schema": {

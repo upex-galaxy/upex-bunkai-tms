@@ -5,6 +5,7 @@ import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { fetchLatestResults, withLatestResults } from '@lib/atcs/latest-run-result';
 import { readProjectReadOnly } from '@lib/billing/project-read-only-state';
 import {
+  fetchArchivedModuleNames,
   fetchExplorerTests,
   fetchTreeAcceptanceCriteria,
   fetchTreeAtcs,
@@ -134,12 +135,13 @@ export default async function ProjectLayout({ children, params }: LayoutProps) {
     return fetchLatestResults(supabase, { actorUserId: user.id, projectId: project.id });
   };
 
-  const [{ modules, stories, acceptanceCriteria }, treeAtcs, testsData, environmentsData, latestResults] = await Promise.all([
+  const [{ modules, stories, acceptanceCriteria }, treeAtcs, testsData, environmentsData, latestResults, archivedModules] = await Promise.all([
     loadModuleChain(),
     fetchTreeAtcs(supabase, project.id),
     fetchExplorerTests(supabase, activeWorkspaceId, project.id),
     loadEnvironments(),
     loadLatestResults(),
+    canCreate ? fetchArchivedModuleNames(supabase, project.id) : [],
   ]);
 
   const atcs = withLatestResults(treeAtcs, latestResults);
@@ -181,6 +183,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps) {
       workspaceName={workspace.name}
       workspaceId={project.workspace_id}
       tree={tree}
+      archivedModules={archivedModules}
       rows={rows}
       tests={tests}
       environments={environments}

@@ -2958,6 +2958,10 @@ export interface Database {
         }
         Returns: Json
       }
+      bunkai_duplicate_module: {
+        Args: { p_module_id: string, p_name: string, p_segment: string }
+        Returns: Json
+      }
       bunkai_effective_plan: {
         Args: { p_grace_ends_at: string, p_now?: string, p_plan: string }
         Returns: string

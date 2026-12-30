@@ -35,6 +35,7 @@ const DATA = {
   workspaceName: 'Acme',
   workspaceId: 'w1',
   tree: [],
+  archivedModules: [],
   rows: [],
   tests: [],
   environments: [],

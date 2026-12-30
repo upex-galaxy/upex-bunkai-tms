@@ -80,6 +80,7 @@ interface SidebarProps {
   // Duplicates an ATC from its context menu (BK-23). One click → deep-copy with
   // the default `(copy)` title → navigate to the new ATC editor.
   onDuplicateAtc?: (atc: Atc) => void
+  onDuplicateModule?: (node: ModuleTreeNode) => void
   // Archives an ATC from its context menu (BK-571), next to Duplicate. The
   // caller owns the confirmation dialog.
   onArchiveAtc?: (atc: Atc) => void
@@ -114,6 +115,7 @@ export function Sidebar({
   onSelect,
   onOpenAtc,
   onDuplicateAtc,
+  onDuplicateModule,
   onArchiveAtc,
   includeArchived = false,
   onToggleIncludeArchived,
@@ -278,6 +280,7 @@ export function Sidebar({
           onDeleteUserStory={onDeleteUserStory}
           onManageCriteria={onManageCriteria}
           onDuplicateAtc={onDuplicateAtc}
+          onDuplicateModule={onDuplicateModule}
           onArchiveAtc={onArchiveAtc}
           onRestoreModule={onRestoreModule}
           onRestoreUserStory={onRestoreUserStory}
@@ -838,8 +841,7 @@ function AtcLink({
 // ── Context menu (BK-10) ───────────────────────────────────────────
 // Custom right-click menu. Deliberately not @radix-ui/react-context-menu —
 // that's not in deps and adding it churns package.json/lockfile. Items reuse
-// the callbacks already threaded into Sidebar; affordances without a backend
-// (Run, Duplicate, View deps) render disabled with a "soon" hint.
+// the callbacks already threaded into Sidebar.
 
 interface MenuItem {
   label: string
@@ -848,7 +850,6 @@ interface MenuItem {
   onClick?: () => void
   danger?: boolean
   accent?: boolean
-  soon?: boolean
 }
 
 type MenuEntry = MenuItem | 'divider';
@@ -885,6 +886,7 @@ interface ContextMenuProps {
   onDeleteUserStory?: (story: UserStoryWithChildren) => void
   onManageCriteria?: (story: UserStoryWithChildren) => void
   onDuplicateAtc?: (atc: Atc) => void
+  onDuplicateModule?: (node: ModuleTreeNode) => void
   onArchiveAtc?: (atc: Atc) => void
   onRestoreModule?: (node: ModuleTreeNode) => void
   onRestoreUserStory?: (story: UserStoryWithChildren) => void
@@ -907,6 +909,7 @@ function ExplorerContextMenu({
   onDeleteUserStory,
   onManageCriteria,
   onDuplicateAtc,
+  onDuplicateModule,
   onArchiveAtc,
   onRestoreModule,
   onRestoreUserStory,
@@ -1000,7 +1003,7 @@ function ExplorerContextMenu({
           'divider',
           ...(onRenameModule ? [{ label: 'Rename', icon: Pencil, shortcut: 'F2', onClick: () => onRenameModule(node) }] : []),
           ...(onMoveModule ? [{ label: 'Move', icon: FolderInput, onClick: () => onMoveModule(node) }] : []),
-          { label: 'Duplicate', icon: Files, shortcut: '⌘D', soon: true },
+          ...(onDuplicateModule ? [{ label: 'Duplicate', icon: Files, shortcut: '⌘D', onClick: () => onDuplicateModule(node) }] : []),
         );
       }
       entries.push(
@@ -1113,8 +1116,8 @@ function ExplorerContextMenu({
                   role="menuitem"
                   data-testid={`ctx-${it.label.toLowerCase().replace(/\s+/g, '-')}`}
                   data-shortcut={it.shortcut}
-                  aria-keyshortcuts={it.shortcut && !it.soon ? ariaShortcut(it.shortcut) : undefined}
-                  disabled={it.soon || !it.onClick}
+                  aria-keyshortcuts={it.shortcut ? ariaShortcut(it.shortcut) : undefined}
+                  disabled={!it.onClick}
                   onClick={() => {
                     it.onClick?.();
                     onChosen();
@@ -1126,7 +1129,7 @@ function ExplorerContextMenu({
                       : it.accent
                         ? 'text-accent-hi hover:bg-surface-4'
                         : 'text-fg-1 hover:bg-surface-4',
-                    (it.soon || !it.onClick) && 'cursor-default opacity-40 hover:bg-transparent',
+                    !it.onClick && 'cursor-default opacity-40 hover:bg-transparent',
                   )}
                 >
                   <span className="flex items-center justify-center">
@@ -1134,9 +1137,8 @@ function ExplorerContextMenu({
                   </span>
                   <span className="flex items-center gap-1.5">
                     {it.label}
-                    {it.soon && <span className="rounded-1 bg-surface-2 px-1 font-mono text-[9px] uppercase text-fg-4">soon</span>}
                   </span>
-                  {it.shortcut && !it.soon ? <span className="kbd">{it.shortcut}</span> : <span />}
+                  {it.shortcut ? <span className="kbd">{it.shortcut}</span> : <span />}
                 </button>
               ),
         )}

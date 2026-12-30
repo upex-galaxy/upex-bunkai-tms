@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReadOnlyAudience } from '@components/billing/ReadOnlyProjectNotice';
+import type { ArchivedModuleName } from '@lib/projects/workbench-tree-query';
 import type { AutomationStatus } from '@lib/tests/automation-status';
 import type { Atc, ModuleTreeNode, UserStoryWithChildren } from '@lib/types';
 import type { CSSProperties } from 'react';
@@ -24,6 +25,7 @@ import { CreateModuleForm } from './create-module-form';
 import { DeleteEnvironmentDialog } from './delete-environment-dialog';
 import { DeleteModuleDialog } from './delete-module-dialog';
 import { DeleteUserStoryDialog } from './delete-user-story-dialog';
+import { DuplicateModuleDialog } from './duplicate-module-dialog';
 import { EXPLORER_INITIAL_FOCUS, ExplorerOverlay } from './explorer-overlay';
 import { ImportFromJiraDialog } from './import-from-jira-dialog';
 import { MoveModuleDialog } from './move-module-dialog';
@@ -61,6 +63,7 @@ interface ProjectExplorerProps {
   projectSlug: string
   projectName: string
   tree: ModuleTreeNode[]
+  archivedModules: ArchivedModuleName[]
   // Workspace Tests for the read-only Tests group. Opening a Test as a `t:`
   // tab is BK-32 — rows here are creation feedback only.
   tests?: ExplorerTestItem[]
@@ -162,6 +165,7 @@ export function ProjectExplorer({
   projectSlug,
   projectName,
   tree,
+  archivedModules,
   tests = [],
   environments = [],
   canCreate,
@@ -191,6 +195,8 @@ export function ProjectExplorer({
   // itself on Escape, so it is not in the explorer-wide Escape handler below.
   const [archiveAtcTarget, setArchiveAtcTarget] = useState<Atc | null>(null);
   const [renameTarget, setRenameTarget] = useState<ModuleTreeNode | null>(null);
+  const [duplicateTarget, setDuplicateTarget] = useState<ModuleTreeNode | null>(null);
+  const duplicatePendingRef = useRef(false);
   const [moveTarget, setMoveTarget] = useState<ModuleTreeNode | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ModuleTreeNode | null>(null);
   const [newStoryModule, setNewStoryModule] = useState<ModuleTreeNode | null>(null);
@@ -247,6 +253,10 @@ export function ProjectExplorer({
     window.addEventListener('mouseup', onUp);
   };
 
+  const closeDuplicate = () => {
+    if (!duplicatePendingRef.current) { setDuplicateTarget(null); }
+  };
+
   // Close any open modal on Escape — mirrors the CommandPalette behaviour and
   // matches the backdrop-click dismissal each modal already has. Only one of
   // these is ever open at a time, so clearing all close handlers is safe.
@@ -255,6 +265,7 @@ export function ProjectExplorer({
       if (e.key !== 'Escape') { return; }
       setTarget(null);
       setRenameTarget(null);
+      if (!duplicatePendingRef.current) { setDuplicateTarget(null); }
       setMoveTarget(null);
       setDeleteTarget(null);
       setRestoreTarget(null);
@@ -385,6 +396,7 @@ export function ProjectExplorer({
                   setTarget({ parentModuleId: node.id, parentLabel: node.name })}
                 onRenameModule={setRenameTarget}
                 onMoveModule={setMoveTarget}
+                onDuplicateModule={setDuplicateTarget}
                 onDeleteModule={setDeleteTarget}
                 onNewUserStory={setNewStoryModule}
                 onEditUserStory={setEditStory}
@@ -640,6 +652,30 @@ export function ProjectExplorer({
             initialDescription={renameTarget.description}
             onUpdated={() => setRenameTarget(null)}
             onCancel={() => setRenameTarget(null)}
+          />
+        </ExplorerOverlay>
+      )}
+
+      {duplicateTarget && (
+        <ExplorerOverlay
+          testId="duplicate-module-modal"
+          label="Duplicate module"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.duplicateModule}
+          returnFocusTo={() => explorerRow('module', duplicateTarget.id)}
+          onClose={closeDuplicate}
+        >
+          <DuplicateModuleDialog
+            moduleId={duplicateTarget.id}
+            moduleName={duplicateTarget.name}
+            siblings={[...flattenModules(tree), ...archivedModules].filter(m => m.parent_module_id === duplicateTarget.parent_module_id)}
+            onDuplicated={(newModuleId) => {
+              setSelectedModuleId(newModuleId);
+              setDuplicateTarget(null);
+              reloadArchived();
+            }}
+            onPendingChange={(pending) => { duplicatePendingRef.current = pending; }}
+            onCancel={closeDuplicate}
           />
         </ExplorerOverlay>
       )}
