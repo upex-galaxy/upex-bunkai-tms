@@ -11,10 +11,10 @@ describe('duplicateModuleToast', () => {
   });
 
   it('says how many ATCs were left out', () => {
-    const module = { id: 'm', name: 'A (copy)' };
-    expect(duplicateModuleToast({ module, counts: { ...EMPTY, atcs_skipped: 1 } }))
+    const created = { id: 'm', name: 'A (copy)' };
+    expect(duplicateModuleToast({ module: created, counts: { ...EMPTY, atcs_skipped: 1 } }))
       .toBe('Created "A (copy)". 1 ATC was left out because it could not keep its user story.');
-    expect(duplicateModuleToast({ module, counts: { ...EMPTY, atcs: 1, atcs_skipped: 3 } }))
+    expect(duplicateModuleToast({ module: created, counts: { ...EMPTY, atcs: 1, atcs_skipped: 3 } }))
       .toBe('Created "A (copy)" with 1 ATC. 3 ATCs were left out because they could not keep their user story.');
   });
 });

@@ -73,6 +73,7 @@ const RESULT = {
 
 interface Rpc { data: unknown, error: { code?: string, message: string, details?: string } | null }
 const OK: Rpc = { data: RESULT, error: null };
+const LOST_RACE: Rpc = { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "modules_project_id_path_key"' } };
 
 const rpcCalls: { name: string, args: Record<string, unknown> }[] = [];
 
@@ -170,8 +171,7 @@ describe('POST /api/v1/modules/{id}/duplicate (BK-3318)', () => {
   });
 
   it('tries the next suffix when another duplicate took the name first', async () => {
-    const race: Rpc = { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "modules_project_id_path_key"' } };
-    signIn(fakeDb({ rpc: [taken({ archived: false }), race, OK] }));
+    signIn(fakeDb({ rpc: [taken({ archived: false }), LOST_RACE, OK] }));
     expect((await duplicate()).status).toBe(201);
     expect(rpcCalls.map(call => call.args.p_name)).toEqual(['Billing (copy)', 'Billing (copy 2)', 'Billing (copy 3)']);
   });
@@ -206,6 +206,11 @@ describe('POST /api/v1/modules/{id}/duplicate (BK-3318)', () => {
     expect(clash.status).toBe(409);
     expect((await errorOf(clash)).details).toEqual({ reason: 'module_slug_duplicate' });
     expect(rpcCalls).toHaveLength(1);
+
+    signIn(fakeDb({ rpc: [LOST_RACE] }));
+    const raced = await duplicate({ new_name: 'Billing (copy)' });
+    expect(raced.status).toBe(409);
+    expect((await errorOf(raced)).details).toEqual({ reason: 'module_slug_duplicate' });
   });
 
   it('names the archived Module a chosen name clashes with, also after a race', async () => {
