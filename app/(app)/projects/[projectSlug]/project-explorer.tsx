@@ -196,6 +196,7 @@ export function ProjectExplorer({
   const [archiveAtcTarget, setArchiveAtcTarget] = useState<Atc | null>(null);
   const [renameTarget, setRenameTarget] = useState<ModuleTreeNode | null>(null);
   const [duplicateTarget, setDuplicateTarget] = useState<ModuleTreeNode | null>(null);
+  const duplicatePendingRef = useRef(false);
   const [moveTarget, setMoveTarget] = useState<ModuleTreeNode | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ModuleTreeNode | null>(null);
   const [newStoryModule, setNewStoryModule] = useState<ModuleTreeNode | null>(null);
@@ -252,6 +253,10 @@ export function ProjectExplorer({
     window.addEventListener('mouseup', onUp);
   };
 
+  const closeDuplicate = () => {
+    if (!duplicatePendingRef.current) { setDuplicateTarget(null); }
+  };
+
   // Close any open modal on Escape — mirrors the CommandPalette behaviour and
   // matches the backdrop-click dismissal each modal already has. Only one of
   // these is ever open at a time, so clearing all close handlers is safe.
@@ -260,7 +265,7 @@ export function ProjectExplorer({
       if (e.key !== 'Escape') { return; }
       setTarget(null);
       setRenameTarget(null);
-      setDuplicateTarget(null);
+      if (!duplicatePendingRef.current) { setDuplicateTarget(null); }
       setMoveTarget(null);
       setDeleteTarget(null);
       setRestoreTarget(null);
@@ -658,7 +663,7 @@ export function ProjectExplorer({
           panelClassName="max-w-[420px]"
           initialFocus={EXPLORER_INITIAL_FOCUS.duplicateModule}
           returnFocusTo={() => explorerRow('module', duplicateTarget.id)}
-          onClose={() => setDuplicateTarget(null)}
+          onClose={closeDuplicate}
         >
           <DuplicateModuleDialog
             moduleId={duplicateTarget.id}
@@ -669,7 +674,8 @@ export function ProjectExplorer({
               setDuplicateTarget(null);
               reloadArchived();
             }}
-            onCancel={() => setDuplicateTarget(null)}
+            onPendingChange={(pending) => { duplicatePendingRef.current = pending; }}
+            onCancel={closeDuplicate}
           />
         </ExplorerOverlay>
       )}
