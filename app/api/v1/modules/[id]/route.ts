@@ -5,6 +5,7 @@ import { forbiddenRole } from '@lib/api/role-refusal';
 import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { sanitizeMarkdown } from '@lib/markdown/sanitize';
 import { archivedNameConflict } from '@lib/modules/archived-name-conflict';
+import { strandedAtcError } from '@lib/modules/move-errors';
 import { buildModulePath, moduleNameError } from '@lib/modules/path';
 import { modulePatchShapeError, stripHtmlTags } from '@lib/modules/validation';
 import { slugifyWithFallback } from '@lib/utils/slug';
@@ -213,9 +214,10 @@ async function assertActiveModule(
 // the SECURITY DEFINER functions raise means a viewer; P0002 is a missing
 // module; a sibling/destination slug collision trips unique(project_id, path) →
 // 23505; the move function raises 45001/45002/45003 (with the reason as the
-// message) for cycle / depth / invalid-parent.
+// message) for cycle / depth / invalid-parent, and 45003 again with its own
+// message when the move would strand ATCs (BK-3618).
 async function mapRpcError(
-  error: { code?: string, message: string },
+  error: { code?: string, message: string, details?: string | null },
   archivedConflict?: () => Promise<ApiError | null>,
 ): Promise<never> {
   if (error.code === '42501') {
@@ -228,6 +230,15 @@ async function mapRpcError(
   }
   if (error.code === 'P0002') {
     throw new ApiError('not_found', 'Module not found.');
+  }
+  if (error.code === '40P01') {
+    throw new ApiError('conflict', 'Another change to this tree got in the way. Nothing changed. Try again.', {
+      details: { reason: 'concurrent_change' },
+    });
+  }
+  const stranded = strandedAtcError(error);
+  if (stranded) {
+    throw stranded;
   }
   const moveReason = moveReasonFromError(error);
   if (moveReason) {
