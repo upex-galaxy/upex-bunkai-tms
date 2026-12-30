@@ -33,5 +33,6 @@ registry.registerPath({
     401: { description: 'Not authenticated.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope, or not a writer of the owning workspace. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'ATC not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'The call crossed another change to the ATC or its module (code `conflict`, `details.reason: concurrent_change`). Nothing changed. Retry.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

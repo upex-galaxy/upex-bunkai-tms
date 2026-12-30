@@ -55,7 +55,7 @@
 - **Relacionado a**: US 2.2, US 2.3
 - **Input**: `project_id`, `name` (2–80 chars), optional `parent_module_id`, optional `description` (Markdown).
 - **Processing**: Insert / update / soft-delete `modules` row. Maintain `path` materialized column (`/cart/add-to-cart`) for tree queries. Soft-delete cascades to descendant modules + linked entities (US, ATC, Tests) via `archived_at`.
-- **Output**: 201/200 `{ module }`; or 422 `validation_failed` with `details.reason = "move_cycle"` (as shipped — there is no `MODULE_CIRCULAR_PARENT` code).
+- **Output**: 201/200 `{ module }`; or 422 `validation_failed` with `details.reason = "move_cycle"` (as shipped — there is no `MODULE_CIRCULAR_PARENT` code), or `"atc_outside_user_story_branch"` when a move would leave an ATC outside its User Story's Module branch (BK-3618).
 - **Validations**: depth ≤ 6 (soft warning at depth 4 returned in response metadata); parent in same project; no circular ancestry.
 
 ---
