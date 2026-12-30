@@ -359,6 +359,9 @@
             "$ref": "#/components/schemas/ActivityItemModuleRestored"
           },
           {
+            "$ref": "#/components/schemas/ActivityItemModuleDuplicated"
+          },
+          {
             "$ref": "#/components/schemas/ActivityItemUserStoryRestored"
           },
           {
@@ -466,6 +469,7 @@
             "module.moved": "#/components/schemas/ActivityItemModuleMoved",
             "module.archived": "#/components/schemas/ActivityItemModuleArchived",
             "module.restored": "#/components/schemas/ActivityItemModuleRestored",
+            "module.duplicated": "#/components/schemas/ActivityItemModuleDuplicated",
             "user_story.restored": "#/components/schemas/ActivityItemUserStoryRestored",
             "atc.created": "#/components/schemas/ActivityItemAtcCreated",
             "atc.updated": "#/components/schemas/ActivityItemAtcUpdated",
@@ -826,6 +830,91 @@
           }
         },
         "required": ["name", "modules", "user_stories", "acceptance_criteria", "atcs"]
+      },
+      "ActivityItemModuleDuplicated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["module"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["module.duplicated"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadModuleDuplicated"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadModuleDuplicated": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"]
+          },
+          "source_module_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "source_name": {
+            "type": ["string", "null"]
+          },
+          "modules": {
+            "type": ["integer", "null"]
+          },
+          "user_stories": {
+            "type": ["integer", "null"]
+          },
+          "acceptance_criteria": {
+            "type": ["integer", "null"]
+          },
+          "atcs": {
+            "type": ["integer", "null"]
+          },
+          "atcs_skipped": {
+            "type": ["integer", "null"]
+          }
+        },
+        "required": [
+          "name",
+          "source_module_id",
+          "source_name",
+          "modules",
+          "user_stories",
+          "acceptance_criteria",
+          "atcs",
+          "atcs_skipped"
+        ]
       },
       "ActivityItemUserStoryRestored": {
         "type": "object",

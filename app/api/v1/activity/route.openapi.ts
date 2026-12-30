@@ -78,6 +78,16 @@ const ActivityItemSchema = z
       acceptance_criteria: z.number().int().nullable(),
       atcs: z.number().int().nullable(),
     }),
+    activityItemVariant('ModuleDuplicated', 'module.duplicated', 'module', {
+      name: z.string().nullable(),
+      source_module_id: z.string().uuid().nullable(),
+      source_name: z.string().nullable(),
+      modules: z.number().int().nullable(),
+      user_stories: z.number().int().nullable(),
+      acceptance_criteria: z.number().int().nullable(),
+      atcs: z.number().int().nullable(),
+      atcs_skipped: z.number().int().nullable(),
+    }),
     activityItemVariant('UserStoryRestored', 'user_story.restored', 'user_story', {
       title: z.string().nullable(),
       acceptance_criteria: z.number().int().nullable(),

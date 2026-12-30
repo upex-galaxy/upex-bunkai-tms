@@ -10,6 +10,7 @@ import { ACTIVITY_PAGE_SIZE, isLinkableActivityEntity, ITEM_UNAVAILABLE_NOTE } f
 import { ACTIVITY_KIND_LABELS, ALL_ACTIVITY_LABEL, isActivityKind, visibleActivityKinds } from '@lib/activity/kinds';
 import { buildActivityHref, EVERYONE_ACTIVITY_LABEL, sortActivityMembers } from '@lib/activity/person';
 import { extractRunVerdict, formatActivityTime, formatAffectedTests, resolveActivityViewState, resolveActorLabel } from '@lib/activity/view';
+import { formatModuleDuplicated } from '@lib/modules/duplicate-copy';
 import { formatModuleRestored, formatUserStoryRestored } from '@lib/modules/restore-copy';
 import { Activity as ActivityIcon, ArrowDown, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
@@ -369,6 +370,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
   const verdict = extractRunVerdict(item.action, item.payload);
   const affectedTests = formatAffectedTests(item.action, item.payload);
   const restoredCounts = formatModuleRestored(item.action, item.payload) ?? formatUserStoryRestored(item.action, item.payload);
+  const duplicated = formatModuleDuplicated(item.action, item.payload);
 
   return (
     <tr
@@ -398,6 +400,15 @@ function ActivityRow({ item }: { item: ActivityItem }) {
             title={restoredCounts}
           >
             {restoredCounts}
+          </span>
+        )}
+        {duplicated !== null && (
+          <span
+            data-testid={`activity-duplicated-${item.id}`}
+            className="block truncate text-xs text-fg-3"
+            title={duplicated}
+          >
+            {duplicated}
           </span>
         )}
         {affectedTests !== null && (
