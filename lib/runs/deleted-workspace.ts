@@ -4,8 +4,8 @@ import { ApiError } from '@lib/api/error-envelope';
 import { WORKSPACE_DELETED_MESSAGE, WORKSPACE_DELETED_REASON } from '@lib/workspaces/deleted-notice';
 
 // BK-1129 — BK-512 Scenario N3. Once the Owner soft-deletes a workspace
-// (ADR-0015), the Run RPCs refuse its members exactly like non-members: 42501
-// on writes (mark/abort/finish), P0002 on the read. That refusal is correct
+// (ADR-0015), the Run RPCs refuse its members: 42501 on writes
+// (mark/abort/finish), P0002 on the read. A non-member gets P0002 on both. That refusal is correct
 // but says nothing, so a teammate on an open Runner is left clicking a dead
 // view. This tells the two apart AFTER the RPC has already refused.
 //
