@@ -642,6 +642,7 @@ describeOrSkip('BK-601: restore an archived Module', () => {
       const branch = await seedBranch();
       const { error } = await qa.from('atcs').update({ archive_batch_id: crypto.randomUUID() }).eq('id', branch.atcId);
       expect(error?.code).toBe('42501');
+      expect(error?.message).toMatch(/permission denied/);
       expect((await atcOf(branch.atcId)).archive_batch_id).toBeNull();
     });
   });

@@ -397,17 +397,19 @@ describeOrSkip('BK-571: archive and restore an ATC', () => {
       expect((await atcRow(b.atcId)).archived_at).toBeNull();
     });
 
-    it('a signed-in writer cannot PATCH the archive columns through the table grant', async () => {
+    it('a signed-in writer has no table grant to PATCH the archive columns or the tags', async () => {
       const b = await seedBranch(need().projectId);
       const set = await qa.from('atcs').update({ archived_at: new Date().toISOString() }).eq('id', b.atcId);
       expect(set.error?.code).toBe('42501');
+      expect(set.error?.message).toMatch(/permission denied/);
       const forged = await qa.from('atcs').update({ archived_by: need().qaUserId }).eq('id', b.atcId);
       expect(forged.error?.code).toBe('42501');
+      expect(forged.error?.message).toMatch(/permission denied/);
       expect((await atcRow(b.atcId)).archived_at).toBeNull();
 
-      // The guard covers only these columns: the existing grant keeps working.
-      const edit = await qa.from('atcs').update({ tags: ['still-writable'] }).eq('id', b.atcId);
-      expect(edit.error).toBeNull();
+      const edit = await qa.from('atcs').update({ tags: ['direct'] }).eq('id', b.atcId);
+      expect(edit.error?.code).toBe('42501');
+      expect(edit.error?.message).toMatch(/permission denied/);
     });
 
     it('refuses a stranger with 42501 and changes nothing', async () => {
