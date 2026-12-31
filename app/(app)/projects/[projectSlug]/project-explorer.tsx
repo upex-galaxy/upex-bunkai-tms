@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReadOnlyAudience } from '@components/billing/ReadOnlyProjectNotice';
+import type { ExplorerReveal } from '@components/layout/Sidebar';
 import type { ArchivedModuleName } from '@lib/projects/workbench-tree-query';
 import type { AutomationStatus } from '@lib/tests/automation-status';
 import type { Atc, ModuleTreeNode, UserStoryWithChildren } from '@lib/types';
@@ -29,6 +30,7 @@ import { DuplicateModuleDialog } from './duplicate-module-dialog';
 import { EXPLORER_INITIAL_FOCUS, ExplorerOverlay } from './explorer-overlay';
 import { ImportFromJiraDialog } from './import-from-jira-dialog';
 import { MoveModuleDialog } from './move-module-dialog';
+import { MoveUserStoryDialog } from './move-user-story-dialog';
 import { RenameEnvironmentForm } from './rename-environment-form';
 import { RenameModuleForm } from './rename-module-form';
 import { RestoreModuleDialog } from './restore-module-dialog';
@@ -148,6 +150,13 @@ function findNode(nodes: ModuleTreeNode[], id: string): ModuleTreeNode | null {
   return null;
 }
 
+function ancestorIds(modules: ModuleLite[], id: string): string[] {
+  const parentOf = new Map(modules.map(m => [m.id, m.parent_module_id]));
+  const ids: string[] = [];
+  for (let next: string | null | undefined = id; next && !ids.includes(next); next = parentOf.get(next)) { ids.unshift(next); }
+  return ids;
+}
+
 function explorerRow(kind: 'module' | 'story', id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${kind}-row-${id}"]`);
 }
@@ -198,6 +207,9 @@ export function ProjectExplorer({
   const [duplicateTarget, setDuplicateTarget] = useState<ModuleTreeNode | null>(null);
   const duplicatePendingRef = useRef(false);
   const [moveTarget, setMoveTarget] = useState<ModuleTreeNode | null>(null);
+  const [moveStory, setMoveStory] = useState<UserStoryWithChildren | null>(null);
+  const moveStoryPendingRef = useRef(false);
+  const [reveal, setReveal] = useState<ExplorerReveal | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ModuleTreeNode | null>(null);
   const [newStoryModule, setNewStoryModule] = useState<ModuleTreeNode | null>(null);
   const [editStory, setEditStory] = useState<UserStoryWithChildren | null>(null);
@@ -257,6 +269,10 @@ export function ProjectExplorer({
     if (!duplicatePendingRef.current) { setDuplicateTarget(null); }
   };
 
+  const closeMoveStory = () => {
+    if (!moveStoryPendingRef.current) { setMoveStory(null); }
+  };
+
   // Close any open modal on Escape — mirrors the CommandPalette behaviour and
   // matches the backdrop-click dismissal each modal already has. Only one of
   // these is ever open at a time, so clearing all close handlers is safe.
@@ -267,6 +283,7 @@ export function ProjectExplorer({
       setRenameTarget(null);
       if (!duplicatePendingRef.current) { setDuplicateTarget(null); }
       setMoveTarget(null);
+      if (!moveStoryPendingRef.current) { setMoveStory(null); }
       setDeleteTarget(null);
       setRestoreTarget(null);
       setRestoreStory(null);
@@ -331,6 +348,19 @@ export function ProjectExplorer({
   }, []);
 
   const chain = useMemo(() => flattenChain(shownTree), [shownTree]);
+
+  // The moved story mounts again under its new Module, so its old row can no longer take the focus back.
+  useEffect(() => {
+    const destination = reveal?.moduleIds.at(-1);
+    if (!reveal || !destination) { return; }
+    if (!findNode(shownTree, destination)?.user_stories.some(s => s.id === reveal.storyId)) { return; }
+    const row = explorerRow('story', reveal.storyId);
+    if (!row) { return; }
+    row.scrollIntoView({ block: 'nearest' });
+    if (document.activeElement === null || document.activeElement === document.body) { row.focus({ preventScroll: true }); }
+    setReveal(null);
+  }, [reveal, shownTree]);
+
   const breadcrumb = selectedModuleId
     ? moduleBreadcrumb(chain, selectedModuleId)
     : [];
@@ -388,6 +418,7 @@ export function ProjectExplorer({
                 )}
                 onRestoreModule={setRestoreTarget}
                 onRestoreUserStory={setRestoreStory}
+                reveal={reveal}
                 emptyHint={readOnlyAudience ? <ReadOnlyExplorerHint audience={readOnlyAudience} /> : undefined}
                 selectedModuleId={selectedModuleId}
                 selectedAtcId={selectedAtcId}
@@ -400,6 +431,7 @@ export function ProjectExplorer({
                 onDeleteModule={setDeleteTarget}
                 onNewUserStory={setNewStoryModule}
                 onEditUserStory={setEditStory}
+                onMoveUserStory={setMoveStory}
                 onDeleteUserStory={setDeleteStory}
                 onManageCriteria={setManageStory}
                 onSelect={setSelectedModuleId}
@@ -699,6 +731,31 @@ export function ProjectExplorer({
             modules={flatModules}
             onMoved={() => setMoveTarget(null)}
             onCancel={() => setMoveTarget(null)}
+          />
+        </ExplorerOverlay>
+      )}
+
+      {moveStory && (
+        <ExplorerOverlay
+          testId="move-user-story-modal"
+          label="Move user story"
+          panelClassName="max-w-[420px]"
+          initialFocus={EXPLORER_INITIAL_FOCUS.moveStory}
+          returnFocusTo={() => explorerRow('story', moveStory.id)}
+          onClose={closeMoveStory}
+        >
+          <MoveUserStoryDialog
+            storyId={moveStory.id}
+            storyTitle={moveStory.title}
+            currentModuleId={moveStory.module_id}
+            modules={flatModules}
+            onMoved={(destinationId) => {
+              setReveal({ storyId: moveStory.id, moduleIds: ancestorIds(flatModules, destinationId) });
+              setMoveStory(null);
+              reloadArchived();
+            }}
+            onPendingChange={(pending) => { moveStoryPendingRef.current = pending; }}
+            onCancel={closeMoveStory}
           />
         </ExplorerOverlay>
       )}

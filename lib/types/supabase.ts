@@ -3181,6 +3181,10 @@ export interface Database {
         Args: { p_module_id: string, p_new_parent_id?: string }
         Returns: Json
       }
+      bunkai_move_user_story: {
+        Args: { p_dry_run?: boolean, p_module_id: string, p_story_id: string }
+        Returns: Json
+      }
       bunkai_normalize_test_tags: {
         Args: { p_tags: string[] }
         Returns: string[]

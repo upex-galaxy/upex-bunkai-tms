@@ -93,6 +93,15 @@ const ActivityItemSchema = z
       acceptance_criteria: z.number().int().nullable(),
       atcs: z.number().int().nullable(),
     }),
+    activityItemVariant('UserStoryMoved', 'user_story.moved', 'user_story', {
+      title: z.string().nullable(),
+      old_module_id: z.string().uuid().nullable(),
+      old_module: z.string().nullable().describe('Module names from the top, joined with ` / `, at the moment of the move.'),
+      new_module_id: z.string().uuid().nullable(),
+      new_module: z.string().nullable(),
+      atcs_moved: z.number().int().nullable(),
+      atcs_archived: z.number().int().nullable(),
+    }),
     activityItemVariant('AtcCreated', 'atc.created', 'atc', {
       title: z.string().nullable(),
     }),

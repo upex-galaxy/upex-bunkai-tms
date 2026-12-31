@@ -454,3 +454,15 @@ describe('BK-3318 ActivityView shows a Module duplicate', () => {
     expect(byTestId('activity-restored-e-dup')).toBeNull();
   });
 });
+
+describe('BK-3349 ActivityView shows a User Story move', () => {
+  it('names the story, and the old and new Module on the second line', () => {
+    renderEntries([
+      entry('e-move', 'user_story', 'user_story.moved', 'Pay by card', null, { title: 'Pay by card', old_module: 'Cart', new_module: 'Shop / Checkout', atcs_moved: 3, atcs_archived: 1 }),
+    ]);
+
+    expect(byTestId('activity-row-e-move')?.textContent).toContain('Pay by card');
+    expect(byTestId('activity-moved-e-move')?.textContent).toBe('From Cart to Shop / Checkout, with 3 ATCs');
+    expect(byTestId('activity-item-unavailable-e-move')).toBeNull();
+  });
+});
