@@ -60,6 +60,7 @@ interface Fixture {
   workspaceId: string
   projectId: string
   moduleId: string
+  storyId: string
   atcId: string
   testId: string
   environmentId: string
@@ -137,6 +138,7 @@ async function newFixture(owner: Actor, member: Actor): Promise<Fixture> {
     workspaceId: workspace.id,
     projectId: project.id,
     moduleId: mod.id,
+    storyId: story.id,
     atcId: atc.id,
     testId: test.id,
     environmentId: environment.id,
@@ -522,6 +524,129 @@ describeOrSkip('BK-2592 client writes the data API refuses (database)', () => {
       const second = await beginIdempotentRequest(args);
       expect(second).toMatchObject({ isReplay: true, snapshot: { ok: true }, status: 201 });
     }, 20_000);
+  });
+
+  describe('narrow client grants on the ATC tables', () => {
+    let criterionId: string;
+    let stepId: string;
+    let assertionId: string;
+
+    beforeAll(async () => {
+      const db = service();
+      criterionId = must(await db.from('acceptance_criteria').insert({ user_story_id: fx.storyId, title: `${PREFIX} criterion`, position: 1 }).select('id').single()).id;
+      must(await db.from('atc_acceptance_criteria').insert({ atc_id: fx.atcId, acceptance_criterion_id: criterionId }).select('atc_id'));
+      stepId = must(await db.from('atc_steps').select('id').eq('atc_id', fx.atcId).single()).id;
+      assertionId = must(await db.from('atc_assertions').insert({ atc_id: fx.atcId, position: 1, content: 'Seed assertion' }).select('id').single()).id;
+    }, 20_000);
+
+    async function stored() {
+      const db = service();
+      const [atc, steps, assertions, links] = await Promise.all([
+        db.from('atcs').select('*').eq('project_id', fx.projectId).order('id'),
+        db.from('atc_steps').select('*').eq('atc_id', fx.atcId).order('id'),
+        db.from('atc_assertions').select('*').eq('atc_id', fx.atcId).order('id'),
+        db.from('atc_acceptance_criteria').select('*').eq('atc_id', fx.atcId).order('acceptance_criterion_id'),
+      ]);
+      return { atcs: must(atc), steps: must(steps), assertions: must(assertions), links: must(links) };
+    }
+
+    const columns: Array<[string, () => Tables['atcs']['Update']]> = [
+      ['module_id', () => ({ module_id: fx.moduleId })],
+      ['user_story_id', () => ({ user_story_id: fx.storyId })],
+      ['project_id', () => ({ project_id: fx.projectId })],
+      ['project_id, module_id and user_story_id together', () => ({ project_id: fx.projectId, module_id: fx.moduleId, user_story_id: fx.storyId })],
+      ['title', () => ({ title: 'direct' })],
+      ['tags', () => ({ tags: ['direct'] })],
+      ['layer', () => ({ layer: 'API' })],
+    ];
+
+    for (const [column, change] of columns) {
+      it(`refuses a client update of ${column}`, async () => {
+        const before = await stored();
+        const { error } = await member.db.from('atcs').update(change()).eq('id', fx.atcId).select('id');
+        expectNoPrivilege(error);
+        expect(await stored()).toEqual(before);
+      }, 20_000);
+    }
+
+    it('refuses a client insert or delete of an ATC', async () => {
+      const before = await stored();
+      const inserted = await member.db.from('atcs').insert({ project_id: fx.projectId, module_id: fx.moduleId, user_story_id: fx.storyId, slug: 'direct', title: 'direct', layer: 'UI' }).select('id');
+      expectNoPrivilege(inserted.error);
+      const deleted = await member.db.from('atcs').delete().eq('id', fx.atcId).select('id');
+      expectNoPrivilege(deleted.error);
+      expect(await stored()).toEqual(before);
+    }, 20_000);
+
+    it('refuses client writes of steps, assertions and criterion links', async () => {
+      const before = await stored();
+      const attempts = [
+        await member.db.from('atc_steps').insert({ atc_id: fx.atcId, position: 2, content: 'direct' }).select('id'),
+        await member.db.from('atc_steps').update({ content: 'direct' }).eq('id', stepId).select('id'),
+        await member.db.from('atc_steps').delete().eq('id', stepId).select('id'),
+        await member.db.from('atc_assertions').insert({ atc_id: fx.atcId, position: 2, content: 'direct' }).select('id'),
+        await member.db.from('atc_assertions').update({ content: 'direct' }).eq('id', assertionId).select('id'),
+        await member.db.from('atc_assertions').delete().eq('id', assertionId).select('id'),
+        await member.db.from('atc_acceptance_criteria').insert({ atc_id: fx.atcId, acceptance_criterion_id: criterionId }).select('atc_id'),
+        await member.db.from('atc_acceptance_criteria').update({ acceptance_criterion_id: criterionId }).eq('atc_id', fx.atcId).select('atc_id'),
+        await member.db.from('atc_acceptance_criteria').delete().eq('atc_id', fx.atcId).select('atc_id'),
+      ];
+      for (const attempt of attempts) {
+        expectNoPrivilege(attempt.error);
+      }
+      expect(await stored()).toEqual(before);
+    }, 30_000);
+
+    it('refuses a client call to bunkai_save_atc', async () => {
+      const before = await stored();
+      const { error } = await member.db.rpc('bunkai_save_atc', {
+        p_atc_id: fx.atcId,
+        p_title: 'direct',
+        p_layer: 'UI',
+        p_tags: [],
+        p_user_story_id: fx.storyId,
+        p_steps: [],
+        p_assertions: [],
+        p_ac_ids: [criterionId],
+      });
+      expectNoPrivilege(error);
+      expect(await stored()).toEqual(before);
+    }, 20_000);
+
+    it('refuses an anonymous insert', async () => {
+      const db = anon();
+      const attempts = await Promise.all([
+        db.from('atcs').insert({ project_id: fx.projectId, module_id: fx.moduleId, user_story_id: fx.storyId, slug: 'anon', title: 'anon', layer: 'UI' }).select('id'),
+        db.from('atc_steps').insert({ atc_id: fx.atcId, position: 3, content: 'anon' }).select('id'),
+        db.from('atc_assertions').insert({ atc_id: fx.atcId, position: 3, content: 'anon' }).select('id'),
+        db.from('atc_acceptance_criteria').insert({ atc_id: fx.atcId, acceptance_criterion_id: criterionId }).select('atc_id'),
+      ]);
+      for (const attempt of attempts) {
+        expectNoPrivilege(attempt.error);
+      }
+    }, 20_000);
+
+    it('a member still reads, creates and edits an ATC through the ATC functions', async () => {
+      const read = await member.db.from('atcs').select('id, atc_steps(id), atc_assertions(id), atc_acceptance_criteria(acceptance_criterion_id)').eq('id', fx.atcId).single();
+      expect(read.error).toBeNull();
+      expect(read.data).toMatchObject({ id: fx.atcId, atc_steps: [{ id: stepId }], atc_assertions: [{ id: assertionId }], atc_acceptance_criteria: [{ acceptance_criterion_id: criterionId }] });
+
+      const content = {
+        p_actor_user_id: member.id,
+        p_layer: 'UI',
+        p_tags: ['kept'],
+        p_steps: [{ content: 'Open the page' }],
+        p_assertions: [{ content: 'The page opens' }],
+        p_ac_ids: [criterionId],
+      };
+      const created = await member.db.rpc('bunkai_create_atc', { ...content, p_user_story_id: fx.storyId, p_module_id: fx.moduleId, p_title: `${PREFIX} created` });
+      expect(created.error).toBeNull();
+      const { id, version } = created.data as { id: string, version: number };
+      const edited = await member.db.rpc('bunkai_update_atc', { ...content, p_atc_id: id, p_if_match: version, p_title: `${PREFIX} edited` });
+      expect(edited.error).toBeNull();
+      expect(must(await service().from('atcs').select('title, version').eq('id', id).single())).toMatchObject({ title: `${PREFIX} edited`, version: version + 1 });
+      must(await service().from('atcs').delete().eq('id', id).select('id'));
+    }, 30_000);
   });
 
   it('an anonymous caller cannot insert into any of these tables', async () => {
