@@ -12,6 +12,7 @@ import { buildActivityHref, EVERYONE_ACTIVITY_LABEL, sortActivityMembers } from 
 import { extractRunVerdict, formatActivityTime, formatAffectedTests, resolveActivityViewState, resolveActorLabel } from '@lib/activity/view';
 import { formatModuleDuplicated } from '@lib/modules/duplicate-copy';
 import { formatModuleRestored, formatUserStoryRestored } from '@lib/modules/restore-copy';
+import { formatUserStoryMoved } from '@lib/user-stories/move-copy';
 import { Activity as ActivityIcon, ArrowDown, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -371,6 +372,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
   const affectedTests = formatAffectedTests(item.action, item.payload);
   const restoredCounts = formatModuleRestored(item.action, item.payload) ?? formatUserStoryRestored(item.action, item.payload);
   const duplicated = formatModuleDuplicated(item.action, item.payload);
+  const moved = formatUserStoryMoved(item.action, item.payload);
 
   return (
     <tr
@@ -409,6 +411,15 @@ function ActivityRow({ item }: { item: ActivityItem }) {
             title={duplicated}
           >
             {duplicated}
+          </span>
+        )}
+        {moved !== null && (
+          <span
+            data-testid={`activity-moved-${item.id}`}
+            className="block truncate text-xs text-fg-3"
+            title={moved}
+          >
+            {moved}
           </span>
         )}
         {affectedTests !== null && (

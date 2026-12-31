@@ -38,6 +38,7 @@ export const ACTIVITY_KIND_ACTIONS: Record<ActivityKind, readonly ActivityAction
     'module.restored',
     'module.duplicated',
     'user_story.restored',
+    'user_story.moved',
   ],
   atcs: ['atc.created', 'atc.updated', 'atc.archived', 'atc.restored'],
   tests: [
