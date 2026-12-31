@@ -87,6 +87,10 @@ Emitted only when the Description really changes (BK-1590, migration `0115`): th
 
 `entity_type` = `user_story`, `entity_id` = the restored User Story. `payload`: `{ "user_stories": 1, "acceptance_criteria": n, "atcs": n }`, what came back (`bunkai_restore_user_story`, `0165_user_story_restore.sql`). The Activity Stream projects the two child counts and the story's title, read under the caller's RLS. One entry per real restore; an already active User Story writes none.
 
+### `user_story.moved`
+
+`entity_type` = `user_story`, `entity_id` = the moved User Story. `payload`: `{ "title": "<title at that moment>", "old_module_id": "<uuid>", "old_module": "Cart", "new_module_id": "<uuid>", "new_module": "Shop / Checkout", "atcs_moved": n, "atcs_archived": n }`, with the Module names from the top as they were at the move and `atcs_moved` counting every ATC that changed Module, archived ones included (`bunkai_move_user_story`, `0171_user_story_move.sql`). One entry per real move; choosing the current Module writes none. Each live ATC that changed Module also writes the `atc.updated` entry a bulk edit writes, with `changed_fields: ["module"]`.
+
 ## Run events (BK-34/36/37/39)
 
 Covers the remaining write sites not already documented above: two `test.*` events (BK-27, BK-26, BK-30) and the three `run.*` events (BK-34/40, BK-36, BK-37). Grouped under one heading per the BK-49 Activity Stream refresh (item 4 of the 2026-07-31 canonical resolution) — the header name mirrors the module-events precedent's format even though it spans two entity types (`test`, `run`), since both are emitted by the Runs/Tests domain's RPCs.

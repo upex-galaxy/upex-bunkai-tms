@@ -365,6 +365,9 @@
             "$ref": "#/components/schemas/ActivityItemUserStoryRestored"
           },
           {
+            "$ref": "#/components/schemas/ActivityItemUserStoryMoved"
+          },
+          {
             "$ref": "#/components/schemas/ActivityItemAtcCreated"
           },
           {
@@ -471,6 +474,7 @@
             "module.restored": "#/components/schemas/ActivityItemModuleRestored",
             "module.duplicated": "#/components/schemas/ActivityItemModuleDuplicated",
             "user_story.restored": "#/components/schemas/ActivityItemUserStoryRestored",
+            "user_story.moved": "#/components/schemas/ActivityItemUserStoryMoved",
             "atc.created": "#/components/schemas/ActivityItemAtcCreated",
             "atc.updated": "#/components/schemas/ActivityItemAtcUpdated",
             "atc.archived": "#/components/schemas/ActivityItemAtcArchived",
@@ -975,6 +979,89 @@
           }
         },
         "required": ["title", "acceptance_criteria", "atcs"]
+      },
+      "ActivityItemUserStoryMoved": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["user_story"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["user_story.moved"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadUserStoryMoved"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadUserStoryMoved": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": ["string", "null"]
+          },
+          "old_module_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "old_module": {
+            "type": ["string", "null"],
+            "description": "Module names from the top, joined with ` / `, at the moment of the move."
+          },
+          "new_module_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "new_module": {
+            "type": ["string", "null"]
+          },
+          "atcs_moved": {
+            "type": ["integer", "null"]
+          },
+          "atcs_archived": {
+            "type": ["integer", "null"]
+          }
+        },
+        "required": [
+          "title",
+          "old_module_id",
+          "old_module",
+          "new_module_id",
+          "new_module",
+          "atcs_moved",
+          "atcs_archived"
+        ]
       },
       "ActivityItemAtcCreated": {
         "type": "object",

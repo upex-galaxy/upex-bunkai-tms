@@ -33,6 +33,7 @@ export const ACTIVITY_ALLOWED_ACTIONS = [
   'module.restored',
   'module.duplicated',
   'user_story.restored',
+  'user_story.moved',
   'atc.created',
   // BK-268 — ATC edits (in-app editor + API share bunkai_update_atc).
   'atc.updated',

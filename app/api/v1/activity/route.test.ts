@@ -207,6 +207,11 @@ describe('deriveItemLabel / buildActivityItem (payload projection table)', () =>
     expect(deriveItemLabel({ action: 'user_story.restored', entity_type: 'user_story', payload: { title: null } })).toBe('a user story');
   });
 
+  it('BK-3349: a User Story move is labelled with the story\'s title', () => {
+    expect(deriveItemLabel({ action: 'user_story.moved', entity_type: 'user_story', payload: { title: 'Pay by card', new_module: 'Checkout' } })).toBe('Pay by card');
+    expect(deriveItemLabel({ action: 'user_story.moved', entity_type: 'user_story', payload: {} })).toBe('a user story');
+  });
+
   it('BK-1899: a Milestone archive or restore is labelled with the Milestone\'s name', () => {
     expect(deriveItemLabel({ action: 'milestone.archived', entity_type: 'milestone', payload: { name: 'Release 1.0' } })).toBe('Release 1.0');
     expect(deriveItemLabel({ action: 'milestone.restored', entity_type: 'milestone', payload: { name: 'Release 1.0' } })).toBe('Release 1.0');

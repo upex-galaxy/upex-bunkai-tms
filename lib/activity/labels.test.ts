@@ -29,6 +29,7 @@ describe('aCTION_LABELS coverage (Risk R1)', () => {
       'module.restored': 'restored a module',
       'module.duplicated': 'duplicated a module',
       'user_story.restored': 'restored a user story',
+      'user_story.moved': 'moved a user story',
       'atc.created': 'created an ATC',
       'atc.updated': 'edited an ATC',
       'atc.archived': 'archived an ATC',
