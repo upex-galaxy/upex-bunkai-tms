@@ -1,5 +1,4 @@
 import type {
-  AcceptanceCriterion,
   Atc,
   AtcAssertion,
   AtcStep,
@@ -9,7 +8,7 @@ import type {
 import { ArchivedAtcDetail } from '@components/atcs/ArchivedAtcDetail';
 import { AtcEditor } from '@components/atcs/AtcEditor';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
-import { fetchAnchoringOptions } from '@lib/atcs/anchoring-query';
+import { fetchAnchoringOptions, fetchCriteriaByIds } from '@lib/atcs/anchoring-query';
 import { fetchLatestResults, withLatestResult } from '@lib/atcs/latest-run-result';
 import { archivedAtcSource, resolveArchiveActors } from '@lib/atcs/library';
 import { buildAtcUsageReport } from '@lib/atcs/usage';
@@ -75,13 +74,16 @@ export default async function AtcEditorPage({ params }: PageProps) {
   });
   const atc = withLatestResult(atcRow, latestResults);
 
-  const [{ data: stepsData }, { data: assertionsData }, { data: boundData }, { data: moduleData }, { data: ownStoryData }] = await Promise.all([
+  const ownReads = await Promise.all([
     supabase.from('atc_steps').select('*').eq('atc_id', atc.id).order('position', { ascending: true }),
     supabase.from('atc_assertions').select('*').eq('atc_id', atc.id).order('position', { ascending: true }),
     supabase.from('atc_acceptance_criteria').select('acceptance_criterion_id').eq('atc_id', atc.id),
     supabase.from('modules').select('*').eq('id', atc.module_id).maybeSingle(),
     supabase.from('user_stories').select('*').eq('id', atc.user_story_id).maybeSingle(),
   ]);
+  const failedRead = ownReads.find(read => read.error !== null);
+  if (failedRead?.error) { throw new Error(failedRead.error.message); }
+  const [{ data: stepsData }, { data: assertionsData }, { data: boundData }, { data: moduleData }, { data: ownStoryData }] = ownReads;
 
   if (atc.archived_at === null && (moduleData?.archived_at != null || ownStoryData?.archived_at != null)) {
     notFound();
@@ -89,9 +91,7 @@ export default async function AtcEditorPage({ params }: PageProps) {
 
   if (atc.archived_at !== null) {
     const boundIds = (boundData ?? []).map(b => b.acceptance_criterion_id);
-    const { data: boundAcs } = boundIds.length > 0
-      ? await supabase.from('acceptance_criteria').select('*').in('id', boundIds).order('position', { ascending: true })
-      : { data: [] };
+    const boundAcs = await fetchCriteriaByIds(supabase, boundIds);
     const { data: chainRows, error: chainError } = await supabase
       .from('test_steps')
       .select('position, tests(id, title, archived_at)')
@@ -115,7 +115,7 @@ export default async function AtcEditorPage({ params }: PageProps) {
         module={(moduleData ?? null) as Module | null}
         modulePath={moduleData?.path ?? '—'}
         story={(ownStoryData ?? null) as UserStory | null}
-        acs={(boundAcs ?? []) as AcceptanceCriterion[]}
+        acs={boundAcs}
         steps={(stepsData ?? []) as AtcStep[]}
         assertions={(assertionsData ?? []) as AtcAssertion[]}
         projectSlug={project.slug}
