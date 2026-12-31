@@ -1,5 +1,4 @@
 import type {
-  AcceptanceCriterion,
   Atc,
   AtcAssertion,
   AtcStep,
@@ -9,6 +8,7 @@ import type {
 import { ArchivedAtcDetail } from '@components/atcs/ArchivedAtcDetail';
 import { AtcEditor } from '@components/atcs/AtcEditor';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
+import { fetchAnchoringOptions, fetchCriteriaByIds } from '@lib/atcs/anchoring-query';
 import { fetchLatestResults, withLatestResult } from '@lib/atcs/latest-run-result';
 import { archivedAtcSource, resolveArchiveActors } from '@lib/atcs/library';
 import { buildAtcUsageReport } from '@lib/atcs/usage';
@@ -74,13 +74,16 @@ export default async function AtcEditorPage({ params }: PageProps) {
   });
   const atc = withLatestResult(atcRow, latestResults);
 
-  const [{ data: stepsData }, { data: assertionsData }, { data: boundData }, { data: moduleData }, { data: ownStoryData }] = await Promise.all([
+  const ownReads = await Promise.all([
     supabase.from('atc_steps').select('*').eq('atc_id', atc.id).order('position', { ascending: true }),
     supabase.from('atc_assertions').select('*').eq('atc_id', atc.id).order('position', { ascending: true }),
     supabase.from('atc_acceptance_criteria').select('acceptance_criterion_id').eq('atc_id', atc.id),
     supabase.from('modules').select('*').eq('id', atc.module_id).maybeSingle(),
     supabase.from('user_stories').select('*').eq('id', atc.user_story_id).maybeSingle(),
   ]);
+  const failedRead = ownReads.find(read => read.error !== null);
+  if (failedRead?.error) { throw new Error(failedRead.error.message); }
+  const [{ data: stepsData }, { data: assertionsData }, { data: boundData }, { data: moduleData }, { data: ownStoryData }] = ownReads;
 
   if (atc.archived_at === null && (moduleData?.archived_at != null || ownStoryData?.archived_at != null)) {
     notFound();
@@ -88,9 +91,7 @@ export default async function AtcEditorPage({ params }: PageProps) {
 
   if (atc.archived_at !== null) {
     const boundIds = (boundData ?? []).map(b => b.acceptance_criterion_id);
-    const { data: boundAcs } = boundIds.length > 0
-      ? await supabase.from('acceptance_criteria').select('*').in('id', boundIds).order('position', { ascending: true })
-      : { data: [] };
+    const boundAcs = await fetchCriteriaByIds(supabase, boundIds);
     const { data: chainRows, error: chainError } = await supabase
       .from('test_steps')
       .select('position, tests(id, title, archived_at)')
@@ -114,7 +115,7 @@ export default async function AtcEditorPage({ params }: PageProps) {
         module={(moduleData ?? null) as Module | null}
         modulePath={moduleData?.path ?? '—'}
         story={(ownStoryData ?? null) as UserStory | null}
-        acs={(boundAcs ?? []) as AcceptanceCriterion[]}
+        acs={boundAcs}
         steps={(stepsData ?? []) as AtcStep[]}
         assertions={(assertionsData ?? []) as AtcAssertion[]}
         projectSlug={project.slug}
@@ -129,29 +130,7 @@ export default async function AtcEditorPage({ params }: PageProps) {
   // For the anchoring picker we need every story in the project + their ACs —
   // archived (soft-deleted) modules/stories/criteria are excluded so an ATC can
   // never be re-anchored to retired content.
-  const { data: projectModules } = await supabase
-    .from('modules')
-    .select('id')
-    .eq('project_id', project.id)
-    .is('archived_at', null);
-
-  const moduleIds = (projectModules ?? []).map(m => m.id);
-
-  const { data: storiesData } = moduleIds.length > 0
-    ? await supabase.from('user_stories').select('*').in('module_id', moduleIds).is('archived_at', null)
-    : { data: [] };
-
-  const storyIds = (storiesData ?? []).map(s => s.id);
-  const { data: acsData } = storyIds.length > 0
-    ? await supabase.from('acceptance_criteria').select('*').in('user_story_id', storyIds).is('archived_at', null).order('position', { ascending: true })
-    : { data: [] };
-
-  const stories = (storiesData ?? []) as UserStory[];
-  const acceptanceCriteria = (acsData ?? []) as AcceptanceCriterion[];
-  const storyAcs: Record<string, AcceptanceCriterion[]> = {};
-  for (const s of stories) {
-    storyAcs[s.id] = acceptanceCriteria.filter(ac => ac.user_story_id === s.id);
-  }
+  const { stories, storyAcs } = await fetchAnchoringOptions(supabase, project.id);
 
   return (
     <AtcEditor
