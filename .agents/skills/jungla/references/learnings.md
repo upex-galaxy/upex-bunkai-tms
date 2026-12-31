@@ -521,3 +521,10 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - **A cloud worker runs only the test files it thinks are related, and this repo has no CI workflow to catch the rest.** BK-3317 added a write route and left the workspace binding coverage count stale. Before a merge, run the repo-scanning gate tests (the files that use `readdirSync` or `scanRoutePostures`) in the scratch worktree with the Supabase variables unset and no `.env`; it takes seconds. `agent-project.md` still says the full suite runs in `.github/workflows/tests.yml`, which is not on `staging`.
 - **In the script shell, write `${var}` shell expansions as `$var` or put the script in a file.** Escaping them as `${'$'}{var}` inside a `$` template prints the text literally: a wait loop for two cloud PRs never matched and sat for 45 minutes. Check the output of a new wait once before trusting it.
 - **A browser check at 390 and 1440 px misses the squeezed range.** Sidebar plus explorer leave the table 263 to 519 px between 768 and 1279 px: two screens shipped the same day lost their names there. Add 768 and 1024 to every table check.
+
+## 2026-12-30
+
+- **"Aurora ended its turn without answering" does not mean the question was lost.** The notice arrived while the item already existed. Run `orca bot item list` before sending it again.
+- **A batch of QA defects fits one cloud session.** One PR per defect, in a fixed order, and the worker waits for the earlier merge only when two replace the same function. One watch script over all its PRs replaced a watcher per PR, and a small deliver script did the signed rebuild, merge and Jira walk. Five defects shipped in about 80 minutes.
+- **A live-database case that loops over pairs can hit its own per-test timeout.** The two-session case of BK-3619 failed twice at 60 s against the shared database. It was time, not a race: read the failure line before suspecting the fix.
+- **The preview check keeps finding what unit tests miss.** The duplicate-module dialog suggested the name of an archived sibling while the toggle was off; happy-dom tests and the diff review both passed it.
