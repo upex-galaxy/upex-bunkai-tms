@@ -2,7 +2,7 @@ import type { AcceptanceCriterion, Module, UserStory } from '@lib/types';
 import type { Database } from '@lib/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllPages } from '@lib/atcs/export-query';
-import { dedupeById, fetchTreeAcceptanceCriteria, fetchTreeStories } from '@lib/projects/workbench-tree-query';
+import { batchIds, dedupeById, fetchTreeAcceptanceCriteria, fetchTreeStories } from '@lib/projects/workbench-tree-query';
 
 type Db = SupabaseClient<Database>;
 
@@ -39,4 +39,13 @@ export async function fetchAnchoringOptions(db: Db, projectId: string): Promise<
   for (const criterion of criteria) { storyAcs[criterion.user_story_id].push(criterion); }
 
   return { modules, stories, storyAcs };
+}
+
+export async function fetchCriteriaByIds(db: Db, criterionIds: string[]): Promise<AcceptanceCriterion[]> {
+  const batches = await Promise.all(batchIds(criterionIds).map(async (batch) => {
+    const { data, error } = await db.from('acceptance_criteria').select('*').in('id', batch);
+    if (error) { throw new Error(error.message); }
+    return data as AcceptanceCriterion[];
+  }));
+  return batches.flat().sort((a, b) => a.position - b.position);
 }

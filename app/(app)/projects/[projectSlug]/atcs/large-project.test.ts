@@ -191,4 +191,27 @@ describe('ATC pages in a large Project (BK-3695)', () => {
       expect(await failureOf(openNewAtc())).toBe(`${failure.table} could not be read`);
     });
   }
+
+  it('an archived ATC lists every criterion it covers, in order, past the address limit', async () => {
+    state.tables.atcs[0].archived_at = '2026-01-02';
+    const criteria = Array.from({ length: 700 }, (_, i) => ({ id: uuid(5, i), user_story_id: storyId(LAST_STORY), position: 700 - i, archived_at: null }));
+    state.tables.acceptance_criteria = criteria;
+    state.tables.atc_acceptance_criteria = criteria.map(ac => ({ atc_id: ATC_ID, acceptance_criterion_id: ac.id }));
+
+    expect((await openEditor()).acs.map(ac => ac.id)).toEqual(criteria.map(ac => ac.id).reverse());
+  });
+
+  it('an archived ATC does not open without its criteria when their read fails', async () => {
+    state.tables.atcs[0].archived_at = '2026-01-02';
+    state.failure = { table: 'acceptance_criteria' };
+
+    expect(await failureOf(openEditor())).toBe('acceptance_criteria could not be read');
+  });
+
+  for (const failure of [{ table: 'atc_steps' }, { table: 'atc_assertions' }, { table: 'atc_acceptance_criteria' }, { table: 'modules', column: 'id' }, { table: 'user_stories', column: 'id' }]) {
+    it(`the editor does not open half empty when the ${failure.table} read of the ATC fails`, async () => {
+      state.failure = failure;
+      expect(await failureOf(openEditor())).toBe(`${failure.table} could not be read`);
+    });
+  }
 });
