@@ -112,7 +112,7 @@ erDiagram
 | `modules` | `id`, `project_id`, `parent_module_id`, `path` (materialized) | Tree. Depth ≤ 6. |
 | `user_stories` | `id`, `module_id`, `title`, `description`, `external_id`, `external_url` | Markdown body. |
 | `acceptance_criteria` | `id`, `user_story_id`, `title`, `description`, `position` | Sortable. |
-| `atcs` | `id`, `project_id`, `module_id`, `user_story_id`, `slug`, `title`, `layer`, `version`, `tsvector` | Searchable. |
+| `atcs` | `id`, `project_id`, `module_id`, `user_story_id`, `slug`, `title`, `layer`, `version`, `tsvector` | Searchable. Clients never write `atcs`, `atc_steps`, `atc_assertions` or `atc_acceptance_criteria` directly: every write goes through the SECURITY DEFINER ATC, User Story and Module functions or the service role (migration `0172`). |
 | `atc_steps` | `id`, `atc_id`, `position`, `content`, `input_data`, `expected` | Ordered. |
 | `atc_assertions` | `id`, `atc_id`, `position`, `content` | Ordered. |
 | `atc_acceptance_criteria` | `atc_id`, `acceptance_criterion_id` | M:N. |
