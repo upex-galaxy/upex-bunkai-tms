@@ -21,6 +21,7 @@ void mock.module('sonner', () => ({
 }));
 void mock.module('@app/(app)/atcs/actions', () => ({
   revalidateAfterArchiveChange: async () => {},
+  revalidateAfterAtcBulkEdit: async () => {},
   revalidateAfterAtcCreated: async () => {},
 }));
 

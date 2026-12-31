@@ -9,6 +9,7 @@ export const EXPLORER_INITIAL_FOCUS = {
   moveModule: '[data-testid="move-module-target"]:not(:disabled), [data-testid="move-module-cancel"]',
   deleteModule: '[data-testid="delete-module-cancel"]',
   removeStory: '[data-testid="delete-user-story-cancel"]',
+  moveStory: '[data-testid="move-user-story-target"]:not(:disabled), [data-testid="move-user-story-cancel"]',
   createModule: '[data-testid="create-module-name"]',
   duplicateModule: '[data-testid="duplicate-module-name"]',
   renameModule: '[data-testid="rename-module-name"]',

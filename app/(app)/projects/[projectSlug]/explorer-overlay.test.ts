@@ -10,7 +10,7 @@ afterAll(async () => { await GlobalRegistrator.unregister(); });
 const router = { push: () => {}, refresh: () => {} };
 void mock.module('next/navigation', () => ({ useRouter: () => router }));
 void mock.module('sonner', () => ({ toast: { success: () => {}, error: () => {} } }));
-void mock.module('@app/(app)/atcs/actions', () => ({ revalidateAfterArchiveChange: async () => {}, revalidateAfterAtcCreated: async () => {} }));
+void mock.module('@app/(app)/atcs/actions', () => ({ revalidateAfterArchiveChange: async () => {}, revalidateAfterAtcCreated: async () => {}, revalidateAfterAtcBulkEdit: async () => {} }));
 
 const { act, createElement } = await import('react');
 const { createRoot } = await import('react-dom/client');
@@ -18,6 +18,7 @@ const { EXPLORER_INITIAL_FOCUS, ExplorerOverlay } = await import('./explorer-ove
 const { DeleteModuleDialog } = await import('./delete-module-dialog');
 const { DeleteUserStoryDialog } = await import('./delete-user-story-dialog');
 const { MoveModuleDialog } = await import('./move-module-dialog');
+const { MoveUserStoryDialog } = await import('./move-user-story-dialog');
 const { CreateModuleForm } = await import('./create-module-form');
 const { RenameModuleForm } = await import('./rename-module-form');
 const { DuplicateModuleDialog } = await import('./duplicate-module-dialog');
@@ -193,6 +194,8 @@ describe('bK-2791 — every other explorer overlay', () => {
     ['duplicate module', EXPLORER_INITIAL_FOCUS.duplicateModule, createElement(DuplicateModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', siblings: [], onDuplicated: noop, onPendingChange: noop, onCancel: noop }), 'duplicate-module-name'],
     ['restore module', EXPLORER_INITIAL_FOCUS.restoreModule, createElement(RestoreModuleDialog, { moduleId: 'm1', moduleName: 'Checkout', onRestored: noop, onCancel: noop }), 'restore-module-cancel'],
     ['restore user story', EXPLORER_INITIAL_FOCUS.restoreStory, createElement(RestoreUserStoryDialog, { storyId: 's1', storyTitle: 'Pay by card', onRestored: noop, onCancel: noop }), 'restore-user-story-cancel'],
+    ['move user story', EXPLORER_INITIAL_FOCUS.moveStory, createElement(MoveUserStoryDialog, { storyId: 's1', storyTitle: 'Pay by card', currentModuleId: 'm1', modules: [MODULE, OTHER], onMoved: noop, onPendingChange: noop, onCancel: noop }), 'move-user-story-target'],
+    ['move user story with no destination', EXPLORER_INITIAL_FOCUS.moveStory, createElement(MoveUserStoryDialog, { storyId: 's1', storyTitle: 'Pay by card', currentModuleId: 'm1', modules: [MODULE], onMoved: noop, onPendingChange: noop, onCancel: noop }), 'move-user-story-cancel'],
     ['new user story', EXPLORER_INITIAL_FOCUS.userStory, createElement(UserStoryForm, { moduleId: 'm1', onSaved: noop, onCancel: noop }), 'user-story-title'],
     ['manage criteria', EXPLORER_INITIAL_FOCUS.manageCriteria, createElement(AcceptanceCriteriaPanel, { storyId: 's1', storyTitle: 'Checkout total', initialStatus: 'draft', onCancel: noop }), 'ac-new-title'],
     ['import from Jira', EXPLORER_INITIAL_FOCUS.importFromJira, createElement(ImportFromJiraDialog, { projectId: 'p1', onClose: noop }), 'import-jql'],

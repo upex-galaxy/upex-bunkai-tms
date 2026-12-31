@@ -67,6 +67,7 @@ interface SidebarProps {
   onNewUserStory?: (node: ModuleTreeNode) => void
   // Opens the edit form for a user story.
   onEditUserStory?: (story: UserStoryWithChildren) => void
+  onMoveUserStory?: (story: UserStoryWithChildren) => void
   // Opens the remove confirmation for a user story.
   onDeleteUserStory?: (story: UserStoryWithChildren) => void
   // Opens the acceptance-criteria management panel for a user story (BK-15).
@@ -94,6 +95,12 @@ interface SidebarProps {
   onRestoreUserStory?: (story: UserStoryWithChildren) => void
   // Replaces the "ask a member" line when nobody can add a module (a read-only project).
   emptyHint?: ReactNode
+  reveal?: ExplorerReveal | null
+}
+
+export interface ExplorerReveal {
+  storyId: string
+  moduleIds: readonly string[]
 }
 
 export function Sidebar({
@@ -110,6 +117,7 @@ export function Sidebar({
   onDeleteModule,
   onNewUserStory,
   onEditUserStory,
+  onMoveUserStory,
   onDeleteUserStory,
   onManageCriteria,
   onSelect,
@@ -123,6 +131,7 @@ export function Sidebar({
   onRestoreModule,
   onRestoreUserStory,
   emptyHint,
+  reveal = null,
 }: SidebarProps) {
   const router = useRouter();
   const [filter, setFilter] = useState<ExplorerFilter>('all');
@@ -259,6 +268,7 @@ export function Sidebar({
                 onOpenAtc={onOpenAtc}
                 onRestoreModule={onRestoreModule}
                 onRestoreUserStory={onRestoreUserStory}
+                reveal={reveal}
               />
             ))}
       </nav>
@@ -277,6 +287,7 @@ export function Sidebar({
           onDeleteModule={onDeleteModule}
           onNewUserStory={onNewUserStory}
           onEditUserStory={onEditUserStory}
+          onMoveUserStory={onMoveUserStory}
           onDeleteUserStory={onDeleteUserStory}
           onManageCriteria={onManageCriteria}
           onDuplicateAtc={onDuplicateAtc}
@@ -311,6 +322,7 @@ interface ModuleNodeProps {
   onOpenAtc?: (atc: Atc) => void
   onRestoreModule?: (node: ModuleTreeNode) => void
   onRestoreUserStory?: (story: UserStoryWithChildren) => void
+  reveal: ExplorerReveal | null
 }
 
 // BK-601 — the marker every archived row carries (BK-571's badge), never color alone.
@@ -355,11 +367,16 @@ function ModuleNode({
   onOpenAtc,
   onRestoreModule,
   onRestoreUserStory,
+  reveal,
 }: ModuleNodeProps) {
   const archived = node.archived_at !== null;
   const hasChildren
     = node.children.length > 0 || node.user_stories.length > 0 || node.atcs.length > 0;
-  const [open, setOpen] = useState(depth < 2);
+  const revealed = reveal !== null && reveal.moduleIds.includes(node.id);
+  const [open, setOpen] = useState(depth < 2 || revealed);
+  useEffect(() => {
+    if (revealed) { setOpen(true); }
+  }, [revealed]);
   const indent = 8 + depth * 12;
   const selected = node.id === selectedModuleId;
   const moduleRollup = rollupStatus(moduleStatuses(node));
@@ -525,6 +542,7 @@ function ModuleNode({
               onOpenAtc={onOpenAtc}
               onRestoreModule={onRestoreModule}
               onRestoreUserStory={onRestoreUserStory}
+              reveal={reveal}
             />
           ))}
           {node.user_stories.map(story => (
@@ -542,6 +560,7 @@ function ModuleNode({
               onContextMenu={onContextMenu}
               onOpenAtc={onOpenAtc}
               onRestoreUserStory={onRestoreUserStory}
+              reveal={reveal}
             />
           ))}
           {visibleAtcs.map(atc => (
@@ -589,6 +608,7 @@ function StoryNode({
   onContextMenu,
   onOpenAtc,
   onRestoreUserStory,
+  reveal,
 }: {
   story: UserStoryWithChildren
   indent: number
@@ -602,8 +622,13 @@ function StoryNode({
   onContextMenu: OpenCtx
   onOpenAtc?: (atc: Atc) => void
   onRestoreUserStory?: (story: UserStoryWithChildren) => void
+  reveal: ExplorerReveal | null
 }) {
-  const [open, setOpen] = useState(false);
+  const revealed = reveal !== null && reveal.storyId === story.id;
+  const [open, setOpen] = useState(revealed);
+  useEffect(() => {
+    if (revealed) { setOpen(true); }
+  }, [revealed]);
   const acs = story.acceptance_criteria;
   const storyAtcs = story.atcs.filter(atc => atcMatches(atc, filter));
   const storyRollup = rollupStatus(story.atcs.filter(isLiveAtc).map(a => a.status));
@@ -883,6 +908,7 @@ interface ContextMenuProps {
   onDeleteModule?: (node: ModuleTreeNode) => void
   onNewUserStory?: (node: ModuleTreeNode) => void
   onEditUserStory?: (story: UserStoryWithChildren) => void
+  onMoveUserStory?: (story: UserStoryWithChildren) => void
   onDeleteUserStory?: (story: UserStoryWithChildren) => void
   onManageCriteria?: (story: UserStoryWithChildren) => void
   onDuplicateAtc?: (atc: Atc) => void
@@ -906,6 +932,7 @@ function ExplorerContextMenu({
   onDeleteModule,
   onNewUserStory,
   onEditUserStory,
+  onMoveUserStory,
   onDeleteUserStory,
   onManageCriteria,
   onDuplicateAtc,
@@ -1037,6 +1064,7 @@ function ExplorerContextMenu({
           'divider',
           ...(onManageCriteria ? [{ label: 'Manage criteria', icon: ListChecks, onClick: () => onManageCriteria(story) }] : []),
           ...(onEditUserStory ? [{ label: 'Edit', icon: Pencil, shortcut: 'E', onClick: () => onEditUserStory(story) }] : []),
+          ...(onMoveUserStory ? [{ label: 'Move', icon: FolderInput, onClick: () => onMoveUserStory(story) }] : []),
         );
       }
       entries.push(
