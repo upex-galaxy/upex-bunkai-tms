@@ -114,5 +114,11 @@ export const TestPlanCreateBodySchema = z.object({
 // schema).
 export const TestPlanUpdateBodySchema = TestPlanCreateBodySchema;
 
+export const TestPlanDuplicateBodySchema = z.object({
+  name: TestPlanNameSchema,
+  description: TestPlanDescriptionSchema.unwrap(),
+  goal: TestPlanGoalSchema.unwrap(),
+});
+
 export type TestPlanCreateBody = z.infer<typeof TestPlanCreateBodySchema>;
 export type TestPlanUpdateBody = z.infer<typeof TestPlanUpdateBodySchema>;

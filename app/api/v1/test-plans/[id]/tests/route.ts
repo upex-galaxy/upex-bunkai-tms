@@ -42,7 +42,8 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
     .from('test_plan_tests')
     .select('id, test_id, added_by, created_at, tests(id, title, tags, archived_at)')
     .eq('test_plan_id', testPlanId)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true });
   if (rowsError) {
     throw new ApiError('internal_error', rowsError.message);
   }

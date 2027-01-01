@@ -83,6 +83,13 @@ export function mapTestPlanRpcError(error: { code?: string, message: string }): 
   }
 }
 
+export function mapTestPlanDuplicateRpcError(error: { code?: string, message: string }): never {
+  if (error.code === '42501') {
+    throw forbiddenRole('Duplicating test plans requires the member role or higher.');
+  }
+  return mapTestPlanRpcError(error);
+}
+
 // BK-203 — map a bunkai_add_tests_to_plan / bunkai_remove_test_from_plan RPC
 // error. New codes in the SAME 456xx block 0073 claims for this domain:
 // 45604 test_outside_plan_project (AC E2 — nonexistent / foreign-workspace /

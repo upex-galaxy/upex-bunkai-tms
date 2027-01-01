@@ -127,4 +127,12 @@ describe('TestPlanDetailView on a read-only project (BK-2541)', () => {
     const closed = renderDetail({ canEdit: true, readOnly: false, plan: CLOSED });
     expect(has(closed, 'test-plan-reopen-button')).toBe(true);
   });
+
+  it('offers Duplicate to a writer on open and closed plans only when the project is writable (BK-3350)', () => {
+    for (const plan of [PLAN, CLOSED]) {
+      expect(has(renderDetail({ canEdit: true, readOnly: false, plan }), 'test-plan-detail-duplicate-button')).toBe(true);
+      expect(has(renderDetail({ canEdit: false, readOnly: false, plan }), 'test-plan-detail-duplicate-button')).toBe(false);
+      expect(has(renderDetail({ canEdit: true, readOnly: true, plan }), 'test-plan-detail-duplicate-button')).toBe(false);
+    }
+  });
 });

@@ -5,6 +5,7 @@ import type { TestPlanMemberTest } from '@components/test-plans/TestPlanTestsTab
 import type { PlanProgress } from '@lib/test-plans/progress-view';
 import { READ_ONLY_PROJECT_NOTE } from '@components/billing/ReadOnlyProjectNotice';
 import { CloseTestPlanDialog } from '@components/test-plans/CloseTestPlanDialog';
+import { DuplicateTestPlanDialog } from '@components/test-plans/DuplicateTestPlanDialog';
 import { TestPickerDialog } from '@components/test-plans/TestPickerDialog';
 import { TestPlanClosedBanner } from '@components/test-plans/TestPlanClosedBanner';
 import { TestPlanForm } from '@components/test-plans/TestPlanForm';
@@ -15,10 +16,10 @@ import { Button } from '@components/ui/button';
 import { Card, CardContent, CardHeader } from '@components/ui/card';
 import { parseVerdict } from '@lib/test-plans/close-view';
 import { planProgressByTest } from '@lib/test-plans/progress-view';
-import { ChevronLeft, Lock, Pencil, Plus } from 'lucide-react';
+import { ChevronLeft, Files, Lock, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 // BK-202/BK-203 — the Test Plan detail view (`/projects/[projectSlug]/plans/
 // [planId]`). BK-202 shipped the plan's own identity (name, goal, status,
@@ -81,6 +82,8 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
   const [pickerOpen, setPickerOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const duplicateButtonRef = useRef<HTMLButtonElement>(null);
 
   const isClosed = testPlan.status === 'closed';
 
@@ -133,8 +136,8 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
           </Link>
 
           <Card>
-            <CardHeader className="flex-row items-start justify-between">
-              <div>
+            <CardHeader className="flex-row flex-wrap items-start justify-between">
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 data-testid="test-plan-detail-name" className="m-0 text-md font-semibold text-fg-0">
                     {testPlan.name}
@@ -155,7 +158,7 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {canEditMembership && (
                   <Button
                     type="button"
@@ -179,6 +182,19 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
                   >
                     <Lock size={13} />
                     Close plan
+                  </Button>
+                )}
+                {canEdit && (
+                  <Button
+                    ref={duplicateButtonRef}
+                    type="button"
+                    data-testid="test-plan-detail-duplicate-button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDuplicateOpen(true)}
+                  >
+                    <Files size={13} />
+                    Duplicate
                   </Button>
                 )}
                 {canEdit && !editing && !isClosed && (
@@ -262,6 +278,17 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
         planName={testPlan.name}
         notRunCount={progress ? progress.counts.not_run : null}
         onClosed={() => { setCloseOpen(false); router.refresh(); }}
+      />
+
+      <DuplicateTestPlanDialog
+        open={duplicateOpen}
+        onClose={() => { setDuplicateOpen(false); duplicateButtonRef.current?.focus(); }}
+        source={testPlan}
+        onDuplicated={(result) => {
+          setDuplicateOpen(false);
+          router.push(`/projects/${testPlan.projectSlug}/plans/${result.test_plan.id}`);
+          router.refresh();
+        }}
       />
 
       <TestPickerDialog
