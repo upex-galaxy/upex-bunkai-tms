@@ -528,3 +528,8 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 - **A batch of QA defects fits one cloud session.** One PR per defect, in a fixed order, and the worker waits for the earlier merge only when two replace the same function. One watch script over all its PRs replaced a watcher per PR, and a small deliver script did the signed rebuild, merge and Jira walk. Five defects shipped in about 80 minutes.
 - **A live-database case that loops over pairs can hit its own per-test timeout.** The two-session case of BK-3619 failed twice at 60 s against the shared database. It was time, not a race: read the failure line before suspecting the fix.
 - **The preview check keeps finding what unit tests miss.** The duplicate-module dialog suggested the name of an archived sibling while the toggle was off; happy-dom tests and the diff review both passed it.
+
+## 2026-12-31
+
+- **Gate the merge on the status, never chain it.** The docs PR #630 was merged after a wait loop ended in `vercel=failure` (a transient `next/font` fetch). Write the merge as `[ "$s" = success ] && gh pr merge`, and read the build log before retrying.
+- **"Known limits" in a delivery PR are the next verify-first job.** The limit noted on BK-3349 was a real write path past the ATC anchor rules (BK-3697), filed and fixed the same afternoon.
