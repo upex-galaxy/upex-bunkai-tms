@@ -169,6 +169,7 @@ async function TestPlanDetailSection({ projectSlug, planId }: { projectSlug: str
 
   return (
     <TestPlanDetailView
+      key={row.id}
       testPlan={testPlan}
       initialTests={initialTests}
       progress={progress}
