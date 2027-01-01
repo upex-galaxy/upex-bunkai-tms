@@ -1608,6 +1608,22 @@ export async function updateTestPlan(supabase: Client, args: UpdateTestPlanArgs)
   });
 }
 
+export interface DuplicateTestPlanArgs {
+  testPlanId: string
+  name: string
+  description?: string
+  goal?: string
+}
+
+export async function duplicateTestPlan(supabase: Client, args: DuplicateTestPlanArgs) {
+  return supabase.rpc('bunkai_duplicate_test_plan', {
+    p_test_plan_id: args.testPlanId,
+    p_name: args.name,
+    p_description: args.description,
+    p_goal: args.goal,
+  });
+}
+
 // BK-207 — close and reopen a Test Plan (0095_plan_close.sql). Same posture as
 // create/update: NO p_actor_user_id, auth.uid() is read inside the SECURITY DEFINER
 // function, so call these ONLY through the caller's own RLS-scoped client, never

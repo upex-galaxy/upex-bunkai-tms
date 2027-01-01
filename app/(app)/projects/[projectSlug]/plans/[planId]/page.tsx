@@ -98,7 +98,8 @@ async function TestPlanDetailSection({ projectSlug, planId }: { projectSlug: str
     .from('test_plan_tests')
     .select('id, test_id, added_by, created_at, tests(id, title, tags, archived_at)')
     .eq('test_plan_id', row.id)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true });
 
   const rowsForActors = memberRows ?? [];
   const addedByIds = [...new Set(

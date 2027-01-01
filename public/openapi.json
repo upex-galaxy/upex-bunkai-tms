@@ -8395,6 +8395,41 @@
         },
         "required": ["verdict"]
       },
+      "TestPlanDuplicateResponse": {
+        "type": "object",
+        "properties": {
+          "test_plan": {
+            "$ref": "#/components/schemas/TestPlan"
+          },
+          "copied_count": {
+            "type": "integer",
+            "description": "Tests copied into the new plan."
+          },
+          "left_out_count": {
+            "type": "integer",
+            "description": "Archived Tests of the source that were not copied."
+          }
+        },
+        "required": ["test_plan", "copied_count", "left_out_count"]
+      },
+      "TestPlanDuplicateBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Required. 1–100 chars after normalize. Unique per project, case-insensitive."
+          },
+          "description": {
+            "type": "string",
+            "description": "0–500 chars. Leave it out to keep the source's; send an empty string to clear it."
+          },
+          "goal": {
+            "type": "string",
+            "description": "0–100 chars after normalize. Leave it out to keep the source's; send an empty string to clear it."
+          }
+        },
+        "required": ["name"]
+      },
       "TestPlanUpdateResponse": {
         "type": "object",
         "properties": {
@@ -21793,6 +21828,125 @@
           },
           "409": {
             "description": "The plan is already open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-plans/{id}/duplicate": {
+      "post": {
+        "tags": ["Test Plans"],
+        "summary": "Duplicate a test plan with its active tests",
+        "description": "Member-only (role >= member), whoever created the source. Copies an Open or Closed plan of the caller's workspace into a new Open plan of the same project, all or nothing. Every Test of the source that is not archived is copied in the source order and attributed to the caller, who becomes the creator of the new plan. The verdict, summary, closure and frozen progress of the source and its Milestones are never copied, and the source does not change.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The test plan to duplicate."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{8,128}$"
+            },
+            "description": "Required. 8–128 chars, [a-zA-Z0-9_-]. A replay with the same key and payload returns the stored success snapshot; the same key with a different payload returns 409 `conflict`; a concurrent request with the same key while the first is still in flight also returns 409 `conflict`. Window: 24h."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestPlanDuplicateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Duplicated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPlanDuplicateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed test plan id or JSON body, or missing/invalid Idempotency-Key (`idempotency_key_required`, `idempotency_key_invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:write scope, a token of another workspace, or a Viewer (`details.reason = forbidden_role`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Test plan not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A test plan with this name already exists in the project (`details.reason = test_plan_name_taken`). Also: Idempotency-Key reused with a different request payload, or a request with the same key is still in flight (`conflict`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Name, description or goal length, or a read-only project (`project_read_only`).",
             "content": {
               "application/json": {
                 "schema": {
