@@ -533,3 +533,7 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 
 - **Gate the merge on the status, never chain it.** The docs PR #630 was merged after a wait loop ended in `vercel=failure` (a transient `next/font` fetch). Write the merge as `[ "$s" = success ] && gh pr merge`, and read the build log before retrying.
 - **"Known limits" in a delivery PR are the next verify-first job.** The limit noted on BK-3349 was a real write path past the ATC anchor rules (BK-3697), filed and fixed the same afternoon.
+
+## 2027-01-01 · No login check is needed for a launch without wake-up
+
+- A cloud launch with `CF_WAKE=0` needs no `wake-session.sh --check`. Running it anyway (from the state dir) still left a snapshot under the checkout's `.playwright/`, and the next push failed `format:check`. Check the login only when the session must be woken from the web.
