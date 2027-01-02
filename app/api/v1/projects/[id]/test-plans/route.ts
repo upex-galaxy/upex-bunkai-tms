@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ApiError } from '@lib/api/error-envelope';
 import { getAuth, jsonResponse, withApiHandler } from '@lib/api/handler';
+import { wantsArchivedRows } from '@lib/api/include-archived';
 import { throwIfMemberBelowWriteRole } from '@lib/api/role-refusal';
 import { assertResourceTokenWorkspace } from '@lib/api/token-workspace';
 import { createTestPlan } from '@lib/supabase/rpc';
@@ -44,10 +45,13 @@ export const GET = withApiHandler(async (request: NextRequest, ctx) => {
   // scanned backwards.
   let query = db
     .from('test_plans')
-    .select('id, project_id, name, description, goal, status, created_by, created_at, verdict, summary, closed_by, closed_at')
+    .select('id, project_id, name, description, goal, status, created_by, created_at, verdict, summary, closed_by, closed_at, archived_at, archived_by')
     .eq('project_id', projectId);
   if (status?.success) {
     query = query.eq('status', status.data);
+  }
+  if (!wantsArchivedRows(request)) {
+    query = query.is('archived_at', null);
   }
   const { data, error } = await query
     .order('created_at', { ascending: false })

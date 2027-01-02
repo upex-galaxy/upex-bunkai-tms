@@ -39,6 +39,6 @@ registry.registerPath({
     401: { description: 'Caller is not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope, or the caller is a viewer. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Test plan not found, or this test is not a member of it.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    409: { description: 'The plan is closed.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'The plan is closed or archived (`test_plan_archived`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

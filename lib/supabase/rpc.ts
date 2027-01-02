@@ -1648,6 +1648,14 @@ export async function reopenTestPlan(supabase: Client, args: { testPlanId: strin
   return supabase.rpc('bunkai_reopen_test_plan', { p_test_plan_id: args.testPlanId });
 }
 
+export async function archiveTestPlan(supabase: Client, args: { testPlanId: string }) {
+  return supabase.rpc('bunkai_archive_test_plan', { p_test_plan_id: args.testPlanId });
+}
+
+export async function restoreTestPlan(supabase: Client, args: { testPlanId: string }) {
+  return supabase.rpc('bunkai_restore_test_plan', { p_test_plan_id: args.testPlanId });
+}
+
 // BK-230 — webhook-only. The caller MUST be createAdminClient() (migration
 // 0077's own comment: the webhook request carries no Supabase session, so
 // this RPC is SECURITY DEFINER and granted to service_role only — passing
