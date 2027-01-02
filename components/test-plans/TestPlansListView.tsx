@@ -198,7 +198,10 @@ export function TestPlansListView({ projectId, projectSlug, testPlans, progressU
                               <th
                                 key={column}
                                 scope="col"
-                                className="whitespace-nowrap border-b border-stroke-2 bg-surface-1 px-3 py-2 text-left text-2xs font-medium uppercase tracking-[0.06em] text-fg-3"
+                                className={cn(
+                                'whitespace-nowrap border-b border-stroke-2 bg-surface-1 px-3 py-2 text-left text-2xs font-medium uppercase tracking-[0.06em] text-fg-3',
+                                column === ACTIONS_COLUMN && 'sticky right-0 border-l border-l-stroke-1',
+                              )}
                               >
                                 {column === ACTIONS_COLUMN ? <span className="sr-only">Actions</span> : column}
                               </th>
@@ -257,8 +260,8 @@ function TestPlanRow({ testPlan, projectSlug, progressUnavailable, canManage, sh
       data-closed={testPlan.status === 'closed' ? 'true' : undefined}
       data-archived={archived ? 'true' : undefined}
       className={cn(
-        'cursor-pointer transition-colors duration-token ease-token hover:bg-surface-3',
-        testPlan.status === 'closed' && 'opacity-70',
+        'group cursor-pointer transition-colors duration-token ease-token hover:bg-surface-3',
+        testPlan.status === 'closed' && '[&>td:not([data-actions])]:opacity-70',
       )}
     >
       <td className="border-t border-stroke-1 px-3 py-1.5">
@@ -310,7 +313,7 @@ function TestPlanRow({ testPlan, projectSlug, progressUnavailable, canManage, sh
         <span className="text-sm text-fg-2">{testPlan.creatorLabel || UNRESOLVED_CREATOR}</span>
       </td>
       {canManage && (
-        <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5 text-right">
+        <td data-actions className="sticky right-0 whitespace-nowrap border-l border-t border-stroke-1 bg-surface-2 px-1.5 py-1.5 text-right transition-colors duration-token ease-token group-hover:bg-surface-3">
           <TestPlanArchiveButton
             testPlanId={testPlan.id}
             name={testPlan.name}
