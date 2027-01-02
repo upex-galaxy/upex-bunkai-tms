@@ -50,7 +50,7 @@ registry.registerPath({
     401: { description: 'Caller is not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope, or the caller is neither the plan\'s creator nor an admin / owner.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Test plan not found (or not visible to the caller).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    409: { description: 'The plan is already closed.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'The plan is already closed, or it is archived (`test_plan_archived`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Verdict missing or invalid, or summary longer than 4000 characters.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });
@@ -73,6 +73,6 @@ registry.registerPath({
     401: { description: 'Caller is not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope, or the caller is neither the plan\'s creator nor an admin / owner.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Test plan not found (or not visible to the caller).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    409: { description: 'The plan is already open.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'The plan is already open, or it is archived (`test_plan_archived`).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

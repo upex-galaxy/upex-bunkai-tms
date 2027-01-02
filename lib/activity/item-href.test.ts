@@ -15,6 +15,7 @@ const ATC = '00000000-0000-4000-8000-0000000000c1';
 const BUG = '00000000-0000-4000-8000-0000000000c2';
 const RUN = '00000000-0000-4000-8000-0000000000c3';
 const MILESTONE = '00000000-0000-4000-8000-0000000000c4';
+const PLAN = 'abababab-abab-4bab-8bab-abababababab';
 const TEST = '00000000-0000-4000-8000-0000000000c5';
 const GONE = '00000000-0000-4000-8000-0000000000c9';
 
@@ -42,6 +43,7 @@ const FIXTURES: Fixtures = {
   bugs: { data: [{ id: BUG, project_id: PROJECT_A }], error: null },
   runs: { data: [{ id: RUN, project_id: PROJECT_B }], error: null },
   milestones: { data: [{ id: MILESTONE, project_id: PROJECT_A }], error: null },
+  test_plans: { data: [{ id: PLAN, project_id: PROJECT_A }], error: null },
   test_steps: {
     data: [
       { test_id: TEST, atcs: { project_id: PROJECT_A } },
@@ -56,8 +58,8 @@ const FIXTURES: Fixtures = {
 };
 
 describe('isLinkableActivityEntity', () => {
-  it('accepts the five kinds that have a page and nothing else', () => {
-    for (const type of ['atc', 'test', 'run', 'bug', 'milestone']) {
+  it('accepts the six kinds that have a page and nothing else', () => {
+    for (const type of ['atc', 'test', 'run', 'bug', 'milestone', 'test_plan']) {
       expect(isLinkableActivityEntity(type)).toBe(true);
     }
     for (const type of ['module', 'workspace_member', 'workspace', 'workspace_jira_connection', '']) {
@@ -74,6 +76,7 @@ describe('buildActivityItemHref', () => {
     expect(buildActivityItemHref({ ...base, entityType: 'run' })).toBe(`/projects/checkout/runs/${ATC}`);
     expect(buildActivityItemHref({ ...base, entityType: 'bug' })).toBe(`/projects/checkout/bugs/${ATC}`);
     expect(buildActivityItemHref({ ...base, entityType: 'milestone' })).toBe(`/projects/checkout/milestones/${ATC}`);
+    expect(buildActivityItemHref({ ...base, entityType: 'test_plan' })).toBe(`/projects/checkout/plans/${ATC}`);
   });
 });
 
@@ -88,6 +91,7 @@ describe('resolveActivityItemHrefs', () => {
         { entityType: 'bug', entityId: BUG },
         { entityType: 'run', entityId: RUN },
         { entityType: 'milestone', entityId: MILESTONE },
+        { entityType: 'test_plan', entityId: PLAN },
         { entityType: 'test', entityId: TEST },
       ],
     });
@@ -96,8 +100,9 @@ describe('resolveActivityItemHrefs', () => {
     expect(hrefs.get(activityItemKey('bug', BUG))).toBe(`/projects/checkout/bugs/${BUG}`);
     expect(hrefs.get(activityItemKey('run', RUN))).toBe(`/projects/payments/runs/${RUN}`);
     expect(hrefs.get(activityItemKey('milestone', MILESTONE))).toBe(`/projects/checkout/milestones/${MILESTONE}`);
+    expect(hrefs.get(activityItemKey('test_plan', PLAN))).toBe(`/projects/checkout/plans/${PLAN}`);
     expect(hrefs.get(activityItemKey('test', TEST))).toBe(`/projects/checkout/tests/${TEST}`);
-    expect(calls.map(call => call.table).sort()).toEqual(['atcs', 'bugs', 'milestones', 'projects', 'runs', 'test_steps']);
+    expect(calls.map(call => call.table).sort()).toEqual(['atcs', 'bugs', 'milestones', 'projects', 'runs', 'test_plans', 'test_steps']);
   });
 
   it('reads each id once however many entries name it', async () => {

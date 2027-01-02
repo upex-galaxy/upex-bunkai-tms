@@ -20,6 +20,8 @@ const TestPlanSchema = z
     summary: z.string().nullable().optional().describe('Optional plain-text outcome summary recorded at close (at most 4000 characters, trimmed). Null when none was given or the plan is open.'),
     closed_by: z.string().uuid().nullable().optional().describe('User who closed the plan. Null while open.'),
     closed_at: z.string().datetime().nullable().optional().describe('When the plan was closed. Null while open.'),
+    archived_at: z.string().datetime({ offset: true }).nullable().optional().describe('When the plan was archived. Null while active. Returned by the list only.'),
+    archived_by: z.string().uuid().nullable().optional().describe('Who archived the plan. Null while active. Returned by the list only.'),
   })
   .openapi('TestPlan');
 
@@ -54,7 +56,7 @@ registry.registerPath({
   tags: ['Test Plans'],
   summary: 'List a project\'s test plans',
   description:
-    'Lists the project\'s test plans newest first (created_at descending, id descending as the tie-break). Visible to any workspace member including viewers; a non-member receives an empty list.',
+    'Lists the project\'s test plans newest first (created_at descending, id descending as the tie-break). Active plans only by default; `include_archived=true` adds the archived ones, and both parameters combine. Visible to any workspace member including viewers; a non-member receives an empty list.',
   security: [{ cookieAuth: [] }, { bearerAuth: [] }],
   parameters: [
     IdParam,
@@ -64,6 +66,13 @@ registry.registerPath({
       required: false,
       description: 'Filter by status, applied on the server before any paging. Omit for all plans.',
       schema: { type: 'string' as const, enum: ['open', 'closed'] },
+    },
+    {
+      name: 'include_archived',
+      in: 'query' as const,
+      required: false,
+      description: '`true` adds archived plans to the list. Combines with `status`.',
+      schema: { type: 'string' as const, enum: ['true', 'false'] },
     },
   ],
   responses: {
@@ -101,7 +110,7 @@ registry.registerPath({
     401: { description: 'Caller is not signed in.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     403: { description: 'Missing atc:write scope, or the caller is a viewer / not a member. A Viewer gets `details.reason = forbidden_role`.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     404: { description: 'Project not found.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
-    409: { description: 'A test plan with this name already exists in the project.', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
+    409: { description: 'A test plan with this name already exists in the project (`test_plan_name_taken`), or an archived one holds it (`test_plan_name_archived`, with `details.archived_name` naming it).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
     422: { description: 'Validation failed (name, description or goal length).', content: { 'application/json': { schema: ErrorEnvelopeSchema } } },
   },
 });

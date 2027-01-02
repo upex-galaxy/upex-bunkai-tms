@@ -4,6 +4,7 @@ import type { PlanProgressSummary } from '@lib/test-plans/progress-view';
 import { TestPlansListSkeleton, TestPlansListView } from '@components/test-plans/TestPlansListView';
 import { ACTIVE_WORKSPACE_COOKIE } from '@lib/api/workspace-cookie';
 import { readProjectReadOnly } from '@lib/billing/project-read-only-state';
+import { isShowArchived } from '@lib/milestones/archive-view';
 import { plansProgress, resolveActivityActors } from '@lib/supabase/rpc';
 import { createClient } from '@lib/supabase/server';
 import { parseStatusFilter, parseVerdict } from '@lib/test-plans/close-view';
@@ -15,7 +16,7 @@ import { Suspense } from 'react';
 
 interface PageProps {
   params: Promise<{ projectSlug: string }>
-  searchParams: Promise<{ status?: string | string[] }>
+  searchParams: Promise<{ status?: string | string[], archived?: string | string[] }>
 }
 
 // BK-202 — the "Test Plans" list view (`/projects/[projectSlug]/plans`, the
@@ -26,16 +27,18 @@ interface PageProps {
 export default async function ProjectTestPlansPage({ params, searchParams }: PageProps) {
   const { projectSlug } = await params;
   // BK-207 — `?status=open|closed`, server-side, default All; an unknown value is All.
-  const statusFilter = parseStatusFilter((await searchParams).status);
+  const query = await searchParams;
+  const statusFilter = parseStatusFilter(query.status);
+  const showArchived = isShowArchived(query.archived);
 
   return (
     <Suspense fallback={<TestPlansListSkeleton />}>
-      <ProjectTestPlansSection projectSlug={projectSlug} statusFilter={statusFilter} />
+      <ProjectTestPlansSection projectSlug={projectSlug} statusFilter={statusFilter} showArchived={showArchived} />
     </Suspense>
   );
 }
 
-async function ProjectTestPlansSection({ projectSlug, statusFilter }: { projectSlug: string, statusFilter: 'open' | 'closed' | null }) {
+async function ProjectTestPlansSection({ projectSlug, statusFilter, showArchived }: { projectSlug: string, statusFilter: 'open' | 'closed' | null, showArchived: boolean }) {
   const supabase = await createClient();
 
   const { data: workspaceRows } = await supabase
@@ -83,14 +86,25 @@ async function ProjectTestPlansSection({ projectSlug, statusFilter }: { projectS
   // (there is no paging on this list today, and a future one inherits the right order).
   let plansQuery = supabase
     .from('test_plans')
-    .select('id, name, description, goal, status, created_by, verdict, progress_snapshot')
+    .select('id, name, description, goal, status, created_by, verdict, progress_snapshot, archived_at')
     .eq('project_id', project.id);
   if (statusFilter) {
     plansQuery = plansQuery.eq('status', statusFilter);
   }
-  const { data: rows } = await plansQuery
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false });
+  if (!showArchived) {
+    plansQuery = plansQuery.is('archived_at', null);
+  }
+  const [{ data: rows }, { data: archivedRows }] = await Promise.all([
+    plansQuery
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false }),
+    supabase
+      .from('test_plans')
+      .select('status')
+      .eq('project_id', project.id)
+      .not('archived_at', 'is', null),
+  ]);
+  const archivedPlans = archivedRows ?? [];
 
   const planRows = rows ?? [];
   const creatorIds = [...new Set(
@@ -152,6 +166,7 @@ async function ProjectTestPlansSection({ projectSlug, statusFilter }: { projectS
     progress: frozenProgressByPlanId.get(row.id) ?? progressByPlanId.get(row.id) ?? null,
     verdict: row.status === 'closed' ? parseVerdict(row.verdict) : null,
     creatorLabel: row.created_by ? (emailByUserId.get(row.created_by) ?? '') : '',
+    archivedAt: row.archived_at,
   }));
 
   return (
@@ -161,6 +176,9 @@ async function ProjectTestPlansSection({ projectSlug, statusFilter }: { projectS
       testPlans={testPlans}
       progressUnavailable={progressUnavailable}
       statusFilter={statusFilter}
+      showArchived={showArchived}
+      archivedInProject={archivedPlans.length}
+      archivedInFilter={archivedPlans.filter(row => statusFilter === null || row.status === statusFilter).length}
       canCreate={canCreate}
       readOnly={readOnly}
     />

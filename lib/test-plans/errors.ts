@@ -32,8 +32,24 @@ import {
 // project.") was explicitly NOT chosen — the ruling names consistency across
 // the app's error surface as the reason.
 
-export function mapTestPlanRpcError(error: { code?: string, message: string }): never {
+interface RpcError { code?: string, message: string, details?: string | null }
+
+function throwIfPlanArchived(error: RpcError): void {
+  if (error.code === '45607') {
+    throw new ApiError('conflict', 'This test plan is archived. Restore it before changing it.', {
+      details: { reason: 'test_plan_archived' },
+    });
+  }
+}
+
+export function archivedPlanNameMessage(archivedName: string | null | undefined): string {
+  const name = typeof archivedName === 'string' && archivedName.trim() !== '' ? ` “${archivedName}”` : '';
+  return `An archived test plan${name} already has this name. Restore it or choose another name.`;
+}
+
+export function mapTestPlanRpcError(error: RpcError): never {
   throwIfProjectReadOnly(error);
+  throwIfPlanArchived(error);
   switch (error.code) {
     case '42501':
       // Non-member, or a viewer — member+ write access is required to create
@@ -52,6 +68,10 @@ export function mapTestPlanRpcError(error: { code?: string, message: string }): 
       // Case-insensitive, whitespace-collapsed duplicate name in the project.
       throw new ApiError('conflict', 'A test plan with this name already exists.', {
         details: { reason: 'test_plan_name_taken' },
+      });
+    case '45608':
+      throw new ApiError('conflict', archivedPlanNameMessage(error.details), {
+        details: { reason: 'test_plan_name_archived', archived_name: error.details ?? null },
       });
     // BK-592 — these three strings are the SAME constants the Zod pre-check
     // uses (lib/test-plans/validation.ts). Do not re-inline them as literals:
@@ -83,9 +103,16 @@ export function mapTestPlanRpcError(error: { code?: string, message: string }): 
   }
 }
 
-export function mapTestPlanDuplicateRpcError(error: { code?: string, message: string }): never {
+export function mapTestPlanDuplicateRpcError(error: RpcError): never {
   if (error.code === '42501') {
     throw forbiddenRole('Duplicating test plans requires the member role or higher.');
+  }
+  return mapTestPlanRpcError(error);
+}
+
+export function mapTestPlanArchiveRpcError(error: RpcError): never {
+  if (error.code === '42501') {
+    throw forbiddenRole('Archiving or restoring test plans requires the member role or higher.');
   }
   return mapTestPlanRpcError(error);
 }
@@ -102,6 +129,7 @@ export function mapTestPlanDuplicateRpcError(error: { code?: string, message: st
 
 export function mapTestPlanTestsRpcError(error: { code?: string, message: string }): never {
   throwIfProjectReadOnly(error);
+  throwIfPlanArchived(error);
   switch (error.code) {
     case '42501':
       // BK-2842: both RPCs answer a non-member P0002 first, so 42501 is a member below the write role.
@@ -152,6 +180,7 @@ export function mapTestPlanTestsRpcError(error: { code?: string, message: string
 
 export function mapTestPlanCloseRpcError(error: { code?: string, message: string }): never {
   throwIfProjectReadOnly(error);
+  throwIfPlanArchived(error);
   switch (error.code) {
     case 'P0002':
       // Missing plan, a plan in another workspace, a non-member: uniform 404.

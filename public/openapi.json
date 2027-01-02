@@ -431,6 +431,12 @@
             "$ref": "#/components/schemas/ActivityItemMilestoneRestored"
           },
           {
+            "$ref": "#/components/schemas/ActivityItemTestPlanArchived"
+          },
+          {
+            "$ref": "#/components/schemas/ActivityItemTestPlanRestored"
+          },
+          {
             "$ref": "#/components/schemas/ActivityItemTestRenamed"
           },
           {
@@ -496,6 +502,8 @@
             "bug.restored": "#/components/schemas/ActivityItemBugRestored",
             "milestone.archived": "#/components/schemas/ActivityItemMilestoneArchived",
             "milestone.restored": "#/components/schemas/ActivityItemMilestoneRestored",
+            "test_plan.archived": "#/components/schemas/ActivityItemTestPlanArchived",
+            "test_plan.restored": "#/components/schemas/ActivityItemTestPlanRestored",
             "test.renamed": "#/components/schemas/ActivityItemTestRenamed",
             "test.archived": "#/components/schemas/ActivityItemTestArchived",
             "test.restored": "#/components/schemas/ActivityItemTestRestored",
@@ -583,7 +591,7 @@
           },
           "href": {
             "type": ["string", "null"],
-            "description": "The page of the ATC, Test, Run, Bug or Milestone the entry is about, relative to the app; null when there is no page to open (a Module, Member, Workspace or Billing entry, or an item that no longer exists)."
+            "description": "The page of the ATC, Test, Run, Bug, Milestone or Test Plan the entry is about, relative to the app; null when there is no page to open (a Module, Member, Workspace or Billing entry, or an item that no longer exists)."
           }
         },
         "required": ["label", "entity_id", "href"]
@@ -2283,6 +2291,114 @@
         ]
       },
       "ActivityPayloadMilestoneRestored": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["name"]
+      },
+      "ActivityItemTestPlanArchived": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["test_plan"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["test_plan.archived"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadTestPlanArchived"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadTestPlanArchived": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["name"]
+      },
+      "ActivityItemTestPlanRestored": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["test_plan"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["test_plan.restored"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadTestPlanRestored"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadTestPlanRestored": {
         "type": "object",
         "properties": {
           "name": {
@@ -6819,6 +6935,16 @@
             "type": ["string", "null"],
             "format": "date-time",
             "description": "When the plan was closed. Null while open."
+          },
+          "archived_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the plan was archived. Null while active. Returned by the list only."
+          },
+          "archived_by": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "Who archived the plan. Null while active. Returned by the list only."
           }
         },
         "required": [
@@ -8353,6 +8479,42 @@
           "href"
         ]
       },
+      "TestPlanArchiveResponse": {
+        "type": "object",
+        "properties": {
+          "test_plan": {
+            "$ref": "#/components/schemas/TestPlanArchiveState"
+          }
+        },
+        "required": ["test_plan"]
+      },
+      "TestPlanArchiveState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "archived_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the plan was archived. Null once it is active again."
+          },
+          "archived_by": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "Who archived it. Null once it is active again."
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "False when the plan was already in the state the call asks for."
+          }
+        },
+        "required": ["id", "name", "archived_at", "archived_by", "changed"]
+      },
       "TestPlanClosureResponse": {
         "type": "object",
         "properties": {
@@ -8722,11 +8884,16 @@
                 },
                 "status": {
                   "type": "string"
+                },
+                "archived_at": {
+                  "type": ["string", "null"],
+                  "format": "date-time",
+                  "description": "Set while the plan is archived."
                 }
               },
-              "required": ["id", "name", "status"]
+              "required": ["id", "name", "status", "archived_at"]
             },
-            "description": "The Test Plans that hold this Test. Archiving never edits them."
+            "description": "The Test Plans that hold this Test, archived ones included. Archiving the Test never edits them."
           },
           "atc_count": {
             "type": "integer",
@@ -11989,6 +12156,7 @@
                 "runs",
                 "bugs",
                 "milestones",
+                "plans",
                 "members",
                 "workspace",
                 "billing"
@@ -17849,7 +18017,7 @@
             }
           },
           "409": {
-            "description": "A selected plan is already attached (details.reason milestone_plan_exists), the milestone is archived and read-only until restored (details.reason milestone_archived), or the Idempotency-Key was reused with a different body.",
+            "description": "A selected plan is already attached (details.reason milestone_plan_exists), a selected plan is archived (details.reason test_plan_archived, nothing is attached), the milestone is archived and read-only until restored (details.reason milestone_archived), or the Idempotency-Key was reused with a different body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18990,7 +19158,7 @@
       "get": {
         "tags": ["Test Plans"],
         "summary": "List a project's test plans",
-        "description": "Lists the project's test plans newest first (created_at descending, id descending as the tie-break). Visible to any workspace member including viewers; a non-member receives an empty list.",
+        "description": "Lists the project's test plans newest first (created_at descending, id descending as the tie-break). Active plans only by default; `include_archived=true` adds the archived ones, and both parameters combine. Visible to any workspace member including viewers; a non-member receives an empty list.",
         "security": [
           {
             "cookieAuth": []
@@ -19017,6 +19185,16 @@
             "schema": {
               "type": "string",
               "enum": ["open", "closed"]
+            }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "description": "`true` adds archived plans to the list. Combines with `status`.",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
             }
           }
         ],
@@ -19148,7 +19326,7 @@
             }
           },
           "409": {
-            "description": "A test plan with this name already exists in the project.",
+            "description": "A test plan with this name already exists in the project (`test_plan_name_taken`), or an archived one holds it (`test_plan_name_archived`, with `details.archived_name` naming it).",
             "content": {
               "application/json": {
                 "schema": {
@@ -21643,6 +21821,184 @@
         }
       }
     },
+    "/api/v1/test-plans/{id}/archive": {
+      "post": {
+        "tags": ["Test Plans"],
+        "summary": "Archive a test plan",
+        "description": "Member-only (role >= member), whoever created or closed the plan. Archives an Open or Closed plan: it leaves the default list (`include_archived=true` returns it) and becomes read-only, so editing, closing, reopening, adding or removing Tests and attaching it to a Milestone answer 409 `test_plan_archived` until it is restored. Its status, verdict, summary, progress, Tests and Milestones do not change, its name stays reserved, and it can still be duplicated or detached from a Milestone. Each real change adds one `test_plan.archived` entry to the Activity Stream. Archiving an archived plan answers 200 with `changed: false`, keeps the first archiver and time, and adds no entry.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The test plan to archive."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archived, or already archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPlanArchiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed test plan id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:write scope, a token of another workspace, or a Viewer (`details.reason = forbidden_role`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Test plan not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The project is read-only (`project_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-plans/{id}/restore": {
+      "post": {
+        "tags": ["Test Plans"],
+        "summary": "Restore an archived test plan",
+        "description": "Member-only (role >= member). Returns an archived plan to the default list with the status and Tests it had. Each real change adds one `test_plan.restored` entry to the Activity Stream. Restoring an active plan answers 200 with `changed: false` and adds no entry.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The test plan to restore."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restored, or already active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPlanArchiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed test plan id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing atc:write scope, a token of another workspace, or a Viewer (`details.reason = forbidden_role`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Test plan not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The project is read-only (`project_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/test-plans/{id}/close": {
       "post": {
         "tags": ["Test Plans"],
@@ -21729,7 +22085,7 @@
             }
           },
           "409": {
-            "description": "The plan is already closed.",
+            "description": "The plan is already closed, or it is archived (`test_plan_archived`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -21827,7 +22183,7 @@
             }
           },
           "409": {
-            "description": "The plan is already open.",
+            "description": "The plan is already open, or it is archived (`test_plan_archived`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -21843,7 +22199,7 @@
       "post": {
         "tags": ["Test Plans"],
         "summary": "Duplicate a test plan with its active tests",
-        "description": "Member-only (role >= member), whoever created the source. Copies an Open or Closed plan of the caller's workspace into a new Open plan of the same project, all or nothing. Every Test of the source that is not archived is copied in the source order and attributed to the caller, who becomes the creator of the new plan. The verdict, summary, closure and frozen progress of the source and its Milestones are never copied, and the source does not change.",
+        "description": "Member-only (role >= member), whoever created the source. Copies an Open or Closed plan, archived or not, of the caller's workspace into a new Open plan of the same project, all or nothing. Every Test of the source that is not archived is copied in the source order and attributed to the caller, who becomes the creator of the new plan. The verdict, summary, closure and frozen progress of the source and its Milestones are never copied, and the source does not change.",
         "security": [
           {
             "cookieAuth": []
@@ -21936,7 +22292,7 @@
             }
           },
           "409": {
-            "description": "A test plan with this name already exists in the project (`details.reason = test_plan_name_taken`). Also: Idempotency-Key reused with a different request payload, or a request with the same key is still in flight (`conflict`).",
+            "description": "A test plan with this name already exists in the project (`details.reason = test_plan_name_taken`), or an archived one holds it (`test_plan_name_archived`, with `details.archived_name`). Also: Idempotency-Key reused with a different request payload, or a request with the same key is still in flight (`conflict`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -22044,7 +22400,7 @@
             }
           },
           "409": {
-            "description": "A test plan with this name already exists in the project, or the plan is no longer open.",
+            "description": "The plan is archived (`test_plan_archived`) or no longer open (`test_plan_not_open`), a test plan with this name already exists in the project (`test_plan_name_taken`), or an archived one holds it (`test_plan_name_archived`, with `details.archived_name` naming it).",
             "content": {
               "application/json": {
                 "schema": {
@@ -22151,7 +22507,7 @@
             }
           },
           "409": {
-            "description": "The plan is closed.",
+            "description": "The plan is closed or archived (`test_plan_archived`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -22325,7 +22681,7 @@
             }
           },
           "409": {
-            "description": "A submitted test is already in the plan, or is archived (`test_archived`), or the plan is closed.",
+            "description": "A submitted test is already in the plan, or is archived (`test_archived`), or the plan is closed or archived (`test_plan_archived`).",
             "content": {
               "application/json": {
                 "schema": {

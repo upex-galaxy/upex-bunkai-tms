@@ -120,6 +120,7 @@ describe('BK-3101 ActivityView narrows the feed by kind', () => {
       'Runs',
       'Bugs',
       'Milestones',
+      'Test Plans',
       'Members',
       'Workspace',
     ]);
@@ -371,6 +372,7 @@ describe('BK-3218 ActivityView opens the item an entry is about', () => {
       entry('e-run', 'run', 'run.finished', 'a run', '/projects/checkout/runs/r1'),
       entry('e-bug', 'bug', 'bug.status_changed', 'a bug', '/projects/checkout/bugs/b1'),
       entry('e-ms', 'milestone', 'milestone.archived', 'Release 2', '/projects/checkout/milestones/m1'),
+      entry('e-plan', 'test_plan', 'test_plan.archived', 'Sprint 12', '/projects/checkout/plans/p1'),
     ]);
 
     expect(itemLink('e-atc')?.getAttribute('href')).toBe('/projects/checkout/atcs/a1');
@@ -380,6 +382,7 @@ describe('BK-3218 ActivityView opens the item an entry is about', () => {
     expect(itemLink('e-bug')?.getAttribute('href')).toBe('/projects/checkout/bugs/b1');
     expect(itemLink('e-bug')?.textContent).toBe('a bug');
     expect(itemLink('e-ms')?.getAttribute('href')).toBe('/projects/checkout/milestones/m1');
+    expect(itemLink('e-plan')?.getAttribute('href')).toBe('/projects/checkout/plans/p1');
   });
 
   it('opens by keyboard because the name is a real anchor, in the same tab', () => {

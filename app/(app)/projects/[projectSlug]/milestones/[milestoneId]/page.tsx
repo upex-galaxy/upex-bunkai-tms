@@ -97,6 +97,7 @@ export default async function MilestoneDetailPage({ params }: PageProps) {
       .select('id, name')
       .eq('project_id', row.project_id)
       .eq('status', 'open')
+      .is('archived_at', null)
       .order('name', { ascending: true })
       .order('id', { ascending: true });
     attachablePlans = openPlans ?? [];

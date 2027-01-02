@@ -99,6 +99,10 @@ export function mapMilestonePlanRpcError(error: { code?: string, message: string
       throw new ApiError('conflict', 'This milestone is archived. Restore it before attaching or detaching test plans.', {
         details: { reason: 'milestone_archived' },
       });
+    case '45607':
+      throw new ApiError('conflict', 'An archived test plan cannot be attached to a milestone. Restore it first.', {
+        details: { reason: 'test_plan_archived' },
+      });
     case '45504':
     case '23505':
       throw new ApiError('conflict', 'A selected test plan is already attached to this milestone.', {

@@ -1905,6 +1905,8 @@ export interface Database {
       }
       test_plans: {
         Row: {
+          archived_at: string | null
+          archived_by: string | null
           closed_at: string | null
           closed_by: string | null
           created_at: string
@@ -1922,6 +1924,8 @@ export interface Database {
           workspace_id: string
         }
         Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
           closed_at?: string | null
           closed_by?: string | null
           created_at?: string
@@ -1939,6 +1943,8 @@ export interface Database {
           workspace_id: string
         }
         Update: {
+          archived_at?: string | null
+          archived_by?: string | null
           closed_at?: string | null
           closed_by?: string | null
           created_at?: string
@@ -2686,6 +2692,7 @@ export interface Database {
         Args: { p_actor_user_id: string, p_test_id: string }
         Returns: Json
       }
+      bunkai_archive_test_plan: { Args: { p_test_plan_id: string }, Returns: Json }
       bunkai_archive_user_story: { Args: { p_story_id: string }, Returns: Json }
       bunkai_assert_actor_can_read_workspace: {
         Args: { p_actor_user_id: string, p_workspace_id: string }
@@ -3368,6 +3375,7 @@ export interface Database {
         Args: { p_actor_user_id: string, p_test_id: string }
         Returns: Json
       }
+      bunkai_restore_test_plan: { Args: { p_test_plan_id: string }, Returns: Json }
       bunkai_restore_user_story: { Args: { p_story_id: string }, Returns: Json }
       bunkai_restore_workspace_deletion: {
         Args: { p_workspace_id: string }

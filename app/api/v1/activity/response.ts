@@ -193,6 +193,9 @@ export function deriveItemLabel(row: Pick<ActivityRpcRow, 'action' | 'entity_typ
     case 'milestone.archived': // BK-1899: the Milestone's name (0130).
     case 'milestone.restored':
       return nonEmptyString(row.payload.name) ?? fallback;
+    case 'test_plan.archived':
+    case 'test_plan.restored':
+      return nonEmptyString(row.payload.name) ?? 'a test plan';
     // BK-1619 — the Jira site host (migration 0120), never an email or a secret.
     case 'jira_connection.connected':
     case 'jira_connection.changed':

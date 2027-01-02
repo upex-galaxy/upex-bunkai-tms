@@ -216,6 +216,8 @@ describe('deriveItemLabel / buildActivityItem (payload projection table)', () =>
     expect(deriveItemLabel({ action: 'milestone.archived', entity_type: 'milestone', payload: { name: 'Release 1.0' } })).toBe('Release 1.0');
     expect(deriveItemLabel({ action: 'milestone.restored', entity_type: 'milestone', payload: { name: 'Release 1.0' } })).toBe('Release 1.0');
     expect(deriveItemLabel({ action: 'milestone.restored', entity_type: 'milestone', payload: {} })).toBe('a milestone');
+    expect(deriveItemLabel({ action: 'test_plan.archived', entity_type: 'test_plan', payload: { name: 'Sprint 12' } })).toBe('Sprint 12');
+    expect(deriveItemLabel({ action: 'test_plan.restored', entity_type: 'test_plan', payload: {} })).toBe('a test plan');
     // BK-596 — a Test's name; a rename names the Test by its new name.
     expect(deriveItemLabel({ action: 'test.archived', entity_type: 'test', payload: { title: 'Checkout - guest' } })).toBe('Checkout - guest');
     expect(deriveItemLabel({ action: 'test.restored', entity_type: 'test', payload: { title: 'Checkout - guest' } })).toBe('Checkout - guest');
