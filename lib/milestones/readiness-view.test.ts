@@ -130,6 +130,8 @@ describe('parseMilestonesReadiness', () => {
   test('drops an element that breaks the contract and survives a non-array answer', () => {
     expect(parseMilestonesReadiness([{ ...good, passed_pct: 101 }]).size).toBe(0);
     expect(parseMilestonesReadiness([{ ...good, plans: [{ ...good.plans[0], status: 'archived' }] }]).size).toBe(0);
+    const archivedAt = '2027-01-02T12:00:00+00:00';
+    expect(parseMilestonesReadiness([{ ...good, plans: [{ ...good.plans[0], archived_at: archivedAt }] }]).get(good.milestone_id)?.plans[0]?.archived_at).toBe(archivedAt);
     expect(parseMilestonesReadiness(null).size).toBe(0);
     expect(parseMilestonesReadiness({}).size).toBe(0);
   });

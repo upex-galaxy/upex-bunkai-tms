@@ -29,6 +29,7 @@ const AttachedPlanSchema = z.object({
   name: z.string(),
   status: z.enum(['open', 'closed']),
   frozen: z.boolean(),
+  archived_at: z.string().nullish(),
   member_count: z.number().int().nonnegative(),
   passed_pct: z.number().int().min(0).max(100).nullable(),
   counts: CountsSchema,

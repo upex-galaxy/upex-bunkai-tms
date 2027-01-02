@@ -59,6 +59,26 @@ function has(html: string, testId: string): boolean {
   return html.includes(`data-testid="${testId}"`);
 }
 
+describe('an archived plan attached to a Milestone', () => {
+  it('keeps its row, the plan count and Detach, and is marked Archived', () => {
+    const active = READINESS.plans[0];
+    const html = renderToStaticMarkup(
+      <MilestoneDetailView
+        milestone={detail(null)}
+        canEdit
+        readiness={{ ...READINESS, plan_count: 2, plans: [active, { ...active, plan_id: 'p2', name: 'Release 1', archived_at: '2027-01-02T12:00:00Z' }] }}
+        overdue={null}
+        attachablePlans={[]}
+        todayIso={TODAY}
+      />,
+    );
+    expect(has(html, 'milestone-attached-archived-p2')).toBe(true);
+    expect(has(html, 'milestone-attached-archived-p1')).toBe(false);
+    expect(has(html, 'milestone-attached-detach-p2')).toBe(true);
+    expect(html).toMatch(/data-testid="milestone-attached-count"[^>]*>2</);
+  });
+});
+
 describe('MilestoneDetailView — BK-1899', () => {
   it('offers Archive next to Edit and Attach on an active Milestone, to a member', () => {
     const html = renderDetail(null, true);
