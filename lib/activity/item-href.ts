@@ -23,6 +23,9 @@ export function buildActivityItemHref(params: {
   if (params.entityType === 'milestone') {
     return `/projects/${encodeURIComponent(params.projectSlug)}/milestones/${encodeURIComponent(params.entityId)}`;
   }
+  if (params.entityType === 'test_plan') {
+    return `/projects/${encodeURIComponent(params.projectSlug)}/plans/${encodeURIComponent(params.entityId)}`;
+  }
   return buildEntityHref(params.entityType, { projectSlug: params.projectSlug, entityId: params.entityId });
 }
 
@@ -34,7 +37,7 @@ function fail(message: string): never {
 
 async function projectIdsByRow(
   db: Db,
-  table: 'atcs' | 'bugs' | 'runs' | 'milestones',
+  table: 'atcs' | 'bugs' | 'runs' | 'milestones' | 'test_plans',
   ids: string[],
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
@@ -89,11 +92,12 @@ export async function resolveActivityItemHrefs(
   }
   const idsOf = (type: LinkableActivityEntityType): string[] => [...(idsByType.get(type) ?? [])];
 
-  const [atcs, bugs, runs, milestones, tests] = await Promise.all([
+  const [atcs, bugs, runs, milestones, testPlans, tests] = await Promise.all([
     projectIdsByRow(db, 'atcs', idsOf('atc')),
     projectIdsByRow(db, 'bugs', idsOf('bug')),
     projectIdsByRow(db, 'runs', idsOf('run')),
     projectIdsByRow(db, 'milestones', idsOf('milestone')),
+    projectIdsByRow(db, 'test_plans', idsOf('test_plan')),
     projectIdsByTest(db, idsOf('test')),
   ]);
   const projectIdsByType: Record<LinkableActivityEntityType, Map<string, string>> = {
@@ -101,10 +105,11 @@ export async function resolveActivityItemHrefs(
     bug: bugs,
     run: runs,
     milestone: milestones,
+    test_plan: testPlans,
     test: tests,
   };
 
-  const projectIds = [...new Set([atcs, bugs, runs, milestones, tests].flatMap(found => [...found.values()]))];
+  const projectIds = [...new Set([atcs, bugs, runs, milestones, testPlans, tests].flatMap(found => [...found.values()]))];
   const slugByProjectId = new Map<string, string>();
   if (projectIds.length > 0) {
     const { data, error } = await db

@@ -8,6 +8,7 @@ export const ACTIVITY_KINDS = [
   'runs',
   'bugs',
   'milestones',
+  'plans',
   'members',
   'workspace',
   'billing',
@@ -24,6 +25,7 @@ export const ACTIVITY_KIND_LABELS: Record<ActivityKind, string> = {
   runs: 'Runs',
   bugs: 'Bugs',
   milestones: 'Milestones',
+  plans: 'Test Plans',
   members: 'Members',
   workspace: 'Workspace',
   billing: 'Billing',
@@ -59,6 +61,7 @@ export const ACTIVITY_KIND_ACTIONS: Record<ActivityKind, readonly ActivityAction
     'bug.restored',
   ],
   milestones: ['milestone.archived', 'milestone.restored'],
+  plans: ['test_plan.archived', 'test_plan.restored'],
   members: ['member.removed', 'member.role_changed'],
   workspace: [
     'export.requested',

@@ -431,6 +431,12 @@
             "$ref": "#/components/schemas/ActivityItemMilestoneRestored"
           },
           {
+            "$ref": "#/components/schemas/ActivityItemTestPlanArchived"
+          },
+          {
+            "$ref": "#/components/schemas/ActivityItemTestPlanRestored"
+          },
+          {
             "$ref": "#/components/schemas/ActivityItemTestRenamed"
           },
           {
@@ -496,6 +502,8 @@
             "bug.restored": "#/components/schemas/ActivityItemBugRestored",
             "milestone.archived": "#/components/schemas/ActivityItemMilestoneArchived",
             "milestone.restored": "#/components/schemas/ActivityItemMilestoneRestored",
+            "test_plan.archived": "#/components/schemas/ActivityItemTestPlanArchived",
+            "test_plan.restored": "#/components/schemas/ActivityItemTestPlanRestored",
             "test.renamed": "#/components/schemas/ActivityItemTestRenamed",
             "test.archived": "#/components/schemas/ActivityItemTestArchived",
             "test.restored": "#/components/schemas/ActivityItemTestRestored",
@@ -583,7 +591,7 @@
           },
           "href": {
             "type": ["string", "null"],
-            "description": "The page of the ATC, Test, Run, Bug or Milestone the entry is about, relative to the app; null when there is no page to open (a Module, Member, Workspace or Billing entry, or an item that no longer exists)."
+            "description": "The page of the ATC, Test, Run, Bug, Milestone or Test Plan the entry is about, relative to the app; null when there is no page to open (a Module, Member, Workspace or Billing entry, or an item that no longer exists)."
           }
         },
         "required": ["label", "entity_id", "href"]
@@ -2283,6 +2291,114 @@
         ]
       },
       "ActivityPayloadMilestoneRestored": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["name"]
+      },
+      "ActivityItemTestPlanArchived": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["test_plan"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["test_plan.archived"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadTestPlanArchived"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadTestPlanArchived": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["name"]
+      },
+      "ActivityItemTestPlanRestored": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "activity_log row id — stable React key."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": ["test_plan"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["test_plan.restored"]
+          },
+          "action_label": {
+            "type": "string",
+            "description": "Server-rendered, from ACTION_LABELS — never re-derived client-side."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityActor"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ActivityItemLabel"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityPayloadTestPlanRestored"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity_type",
+          "action",
+          "action_label",
+          "actor",
+          "item",
+          "payload",
+          "created_at"
+        ]
+      },
+      "ActivityPayloadTestPlanRestored": {
         "type": "object",
         "properties": {
           "name": {
@@ -12040,6 +12156,7 @@
                 "runs",
                 "bugs",
                 "milestones",
+                "plans",
                 "members",
                 "workspace",
                 "billing"
