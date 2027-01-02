@@ -199,9 +199,9 @@ export function TestPlansListView({ projectId, projectSlug, testPlans, progressU
                                 key={column}
                                 scope="col"
                                 className={cn(
-                                'whitespace-nowrap border-b border-stroke-2 bg-surface-1 px-3 py-2 text-left text-2xs font-medium uppercase tracking-[0.06em] text-fg-3',
-                                column === ACTIONS_COLUMN && 'sticky right-0 border-l border-l-stroke-1',
-                              )}
+                                  'whitespace-nowrap border-b border-stroke-2 bg-surface-1 px-3 py-2 text-left text-2xs font-medium uppercase tracking-[0.06em] text-fg-3',
+                                  column === ACTIONS_COLUMN && 'sticky right-0 border-l border-l-stroke-1',
+                                )}
                               >
                                 {column === ACTIONS_COLUMN ? <span className="sr-only">Actions</span> : column}
                               </th>
