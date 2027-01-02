@@ -537,3 +537,7 @@ Format: `## AAAA-MM-DD · <title>` then what happened, the evidence, and what to
 ## 2027-01-01 · No login check is needed for a launch without wake-up
 
 - A cloud launch with `CF_WAKE=0` needs no `wake-session.sh --check`. Running it anyway (from the state dir) still left a snapshot under the checkout's `.playwright/`, and the next push failed `format:check`. Check the login only when the session must be woken from the web.
+
+## 2027-01-01 · A QA data request in a story comment wakes nobody
+
+- The QA of BK-3318 asked in a Jira comment on 2026-12-30 for data the app cannot create. The watcher only sees status changes, so it went unanswered until the story reached `QA Approved` with 9 cases deferred. A story in `In Test` with a fresh comment asking for a precondition is a gank: read the comments of the `In Test` stories once a day. Seeding 5 of the 9 took a sonnet subagent 80 seconds.
