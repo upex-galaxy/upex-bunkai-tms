@@ -1,6 +1,8 @@
+import { TestPlanArchivedBadge } from '@components/test-plans/TestPlanArchivedBadge';
 import { ChainedAtcCard } from '@components/tests/ChainedAtcCard';
 import { TestReorderClient } from '@components/tests/TestReorderClient';
 import { TestTagEditor } from '@components/tests/TestTagEditor';
+import Link from 'next/link';
 
 // BK-32 — expanded Test view, the "Steps" tab of the Test detail route. A
 // presentational server component: a pure projection of the composed RPC
@@ -55,7 +57,7 @@ export interface ExpandedTest {
   archived_by: string | null
   // BK-596 — what the archive confirmation names.
   run_count: number
-  plans: { id: string, name: string, status: string }[]
+  plans: { id: string, name: string, status: string, archived_at: string | null }[]
   atc_count: number
   atcs: ChainedAtc[]
 }
@@ -117,6 +119,23 @@ export function TestDetailView({ test, projectSlug, canReorder: canWrite = false
           max-width reading column, aligned with the layout's header content. */}
       <div className="flex-1 overflow-auto p-4">
         <div className="mx-auto flex max-w-[820px] flex-col gap-3">
+          {test.plans.length > 0 && (
+            <div data-testid="test-detail-plans" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+              <span className="text-fg-3">{test.plans.length === 1 ? 'Test Plan' : 'Test Plans'}</span>
+              {test.plans.map(plan => (
+                <span key={plan.id} className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                  <Link
+                    href={`/projects/${projectSlug}/plans/${plan.id}`}
+                    data-testid={`test-detail-plan-${plan.id}`}
+                    className={`truncate font-medium hover:underline focus-visible:underline ${plan.archived_at ? 'text-fg-2' : 'text-fg-0'}`}
+                  >
+                    {plan.name}
+                  </Link>
+                  {plan.archived_at && <TestPlanArchivedBadge testId={`test-detail-plan-archived-${plan.id}`} />}
+                </span>
+              ))}
+            </div>
+          )}
           {canReorder
             ? (
                 // Key on id+version so a router.refresh() that brings fresh server

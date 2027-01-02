@@ -30,11 +30,13 @@ describe('ArchiveTestDialog', () => {
   });
 
   it('names the holding plans and still offers the archive', () => {
-    const html = renderToStaticMarkup(<ArchiveTestDialog test={{ ...BASE, plans: [{ id: 'p1', name: 'Release 3' }, { id: 'p2', name: 'Smoke' }] }} onArchived={noop} onCancel={noop} />);
+    const html = renderToStaticMarkup(<ArchiveTestDialog test={{ ...BASE, plans: [{ id: 'p1', name: 'Release 3', archived_at: null }, { id: 'p2', name: 'Smoke', archived_at: '2027-01-02T12:00:00Z' }] }} onArchived={noop} onCancel={noop} />);
     expect(html).toContain('2 Test Plans hold this Test.');
     expect(html).toContain('Release 3');
     expect(html).toContain('Smoke');
     expect(html).toContain('Nothing in them changes.');
+    expect(html).toContain('data-testid="archive-test-plan-archived-p2"');
+    expect(html).not.toContain('data-testid="archive-test-plan-archived-p1"');
     expect(html).not.toMatch(/data-testid="archive-test-confirm"[^>]*disabled/);
   });
 });

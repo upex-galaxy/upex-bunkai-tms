@@ -4,7 +4,7 @@
 // never blocks, a banner on the archived detail), so the product has one archive
 // dialect; only the host and the nouns differ.
 
-import { boundUsageTitles } from '@lib/atcs/archive-usage';
+import { ARCHIVE_USAGE_LIST_CAP } from '@lib/atcs/archive-usage';
 
 export const TEST_ARCHIVE_REVERSIBLE_COPY = 'Archiving is reversible: restore it any time from this Test\'s page.';
 export const TEST_ARCHIVED_BANNER_COPY = 'This Test is archived. It is read-only until it is restored.';
@@ -31,8 +31,9 @@ export function testArchivePlansHeadline(planCount: number): string | null {
 
 export const TEST_ARCHIVE_PLANS_KEEP_COPY = 'Those plans keep it, shown as archived. Nothing in them changes.';
 
-export function boundPlanNames(names: readonly string[]) {
-  return boundUsageTitles(names);
+export function boundPlans<T>(plans: readonly T[]): { shown: T[], more: number } {
+  const shown = plans.slice(0, ARCHIVE_USAGE_LIST_CAP);
+  return { shown, more: plans.length - shown.length };
 }
 
 export function testArchivedToast(title: string): string {
