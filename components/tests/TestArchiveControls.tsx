@@ -1,11 +1,12 @@
 'use client';
 
+import { TestPlanArchivedBadge } from '@components/test-plans/TestPlanArchivedBadge';
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { backdropDismissProps, useGuardedDismiss, useModalDismiss } from '@lib/hooks/use-modal-dismiss';
 import { archiveTest, renameTest, restoreTest } from '@lib/tests/archive-client';
 import {
-  boundPlanNames,
+  boundPlans,
   TEST_ARCHIVE_FAILURE_COPY,
   TEST_ARCHIVE_PLANS_KEEP_COPY,
   TEST_ARCHIVE_REVERSIBLE_COPY,
@@ -36,7 +37,7 @@ export interface TestArchiveSubject {
   title: string
   version: number
   runCount: number
-  plans: { id: string, name: string }[]
+  plans: { id: string, name: string, archived_at: string | null }[]
 }
 
 // Set by a successful archive in this tab, read once by the banner it brings.
@@ -166,7 +167,7 @@ export function ArchiveTestDialog({ test, onArchived, onCancel, onSubmittingChan
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const plansHeadline = testArchivePlansHeadline(test.plans.length);
-  const { shown, more } = boundPlanNames(test.plans.map(p => p.name));
+  const { shown, more } = boundPlans(test.plans);
 
   const onConfirm = async () => {
     setSubmitting(true);
@@ -224,8 +225,11 @@ export function ArchiveTestDialog({ test, onArchived, onCancel, onSubmittingChan
           <div className="flex min-w-0 flex-col gap-1.5">
             <p className="m-0 font-semibold text-fg-0">{plansHeadline}</p>
             <ul data-testid="archive-test-plans" className="m-0 flex list-none flex-col gap-0.5 p-0 text-xs text-fg-1">
-              {shown.map((name, i) => (
-                <li key={`${i}-${name}`} className="truncate" title={name}>{name}</li>
+              {shown.map(plan => (
+                <li key={plan.id} className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate" title={plan.name}>{plan.name}</span>
+                  {plan.archived_at && <TestPlanArchivedBadge testId={`archive-test-plan-archived-${plan.id}`} />}
+                </li>
               ))}
               {more > 0 && <li className="text-fg-3">{`and ${more} more`}</li>}
             </ul>
