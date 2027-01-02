@@ -66,6 +66,8 @@ export const ACTIVITY_ALLOWED_ACTIONS = [
   // none for a no-op (migration 0130). Payload: the Milestone's name.
   'milestone.archived',
   'milestone.restored',
+  'test_plan.archived',
+  'test_plan.restored',
   // BK-596 — one entry per real rename, archive and restore of a Test, none for
   // a no-op (migration 0134). Payload: the name before and after for a rename,
   // the Test's name otherwise.
@@ -106,7 +108,7 @@ export function isBillingActivityAction(action: string): boolean {
 
 export type ActivityAction = (typeof ACTIVITY_ALLOWED_ACTIONS)[number];
 
-export const LINKABLE_ACTIVITY_ENTITY_TYPES = ['atc', 'test', 'run', 'bug', 'milestone'] as const;
+export const LINKABLE_ACTIVITY_ENTITY_TYPES = ['atc', 'test', 'run', 'bug', 'milestone', 'test_plan'] as const;
 
 export type LinkableActivityEntityType = (typeof LINKABLE_ACTIVITY_ENTITY_TYPES)[number];
 

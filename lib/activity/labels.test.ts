@@ -52,6 +52,8 @@ describe('aCTION_LABELS coverage (Risk R1)', () => {
       'bug.restored': 'restored this defect',
       'milestone.archived': 'archived a milestone',
       'milestone.restored': 'restored a milestone',
+      'test_plan.archived': 'archived a test plan',
+      'test_plan.restored': 'restored a test plan',
       'test.renamed': 'renamed a Test',
       'test.archived': 'archived a Test',
       'test.restored': 'restored a Test',
