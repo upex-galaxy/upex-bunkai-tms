@@ -43,6 +43,8 @@ const PLAN: TestPlanDetail = {
   summary: null,
   closedByLabel: 'mateo@x.test',
   closedAtIso: '2026-11-10T12:00:00Z',
+  archivedAt: null,
+  archivedByLabel: '',
 };
 
 let unmount = () => {};

@@ -7,6 +7,8 @@ import { READ_ONLY_PROJECT_NOTE } from '@components/billing/ReadOnlyProjectNotic
 import { CloseTestPlanDialog } from '@components/test-plans/CloseTestPlanDialog';
 import { DuplicateTestPlanDialog } from '@components/test-plans/DuplicateTestPlanDialog';
 import { TestPickerDialog } from '@components/test-plans/TestPickerDialog';
+import { TestPlanArchiveButton } from '@components/test-plans/TestPlanArchiveButton';
+import { TestPlanArchivedBadge } from '@components/test-plans/TestPlanArchivedBadge';
 import { TestPlanClosedBanner } from '@components/test-plans/TestPlanClosedBanner';
 import { TestPlanForm } from '@components/test-plans/TestPlanForm';
 import { TestPlanProgress, TestPlanProgressUnavailable } from '@components/test-plans/TestPlanProgress';
@@ -14,9 +16,10 @@ import { TestPlanStatusChip } from '@components/test-plans/TestPlanStatusChip';
 import { TestPlanTestsTable } from '@components/test-plans/TestPlanTestsTable';
 import { Button } from '@components/ui/button';
 import { Card, CardContent, CardHeader } from '@components/ui/card';
+import { ARCHIVED_PLAN_NOTE, plansListHref } from '@lib/test-plans/archive-view';
 import { parseVerdict } from '@lib/test-plans/close-view';
 import { planProgressByTest } from '@lib/test-plans/progress-view';
-import { ChevronLeft, Files, Lock, Pencil, Plus } from 'lucide-react';
+import { Archive, ChevronLeft, Files, Lock, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
@@ -49,6 +52,8 @@ export interface TestPlanDetail {
   summary: string | null
   closedByLabel: string
   closedAtIso: string | null
+  archivedAt: string | null
+  archivedByLabel: string
 }
 
 interface TestPlanDetailViewProps {
@@ -74,8 +79,10 @@ interface TestPlanDetailViewProps {
 const UNRESOLVED_CREATOR = 'a workspace member';
 
 export function TestPlanDetailView({ testPlan, initialTests, progress, progressUnavailable = false, canEdit: canEditRole, canClose: canCloseRole, readOnly = false }: TestPlanDetailViewProps) {
-  const canEdit = canEditRole && !readOnly;
-  const canClose = canCloseRole && !readOnly;
+  const archived = testPlan.archivedAt !== null;
+  const canWrite = canEditRole && !readOnly;
+  const canEdit = canWrite && !archived;
+  const canClose = canCloseRole && !readOnly && !archived;
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [tests, setTests] = useState<TestPlanMemberTest[]>(initialTests);
@@ -91,7 +98,7 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
   // entirely, not disabled, matching the viewer treatment above. The server
   // RPCs enforce the identical gate as a backstop.
   const canEditMembership = canEdit && testPlan.status === 'open';
-  const canRemoveMembers = canEditRole && testPlan.status === 'open';
+  const canRemoveMembers = canEditRole && !archived && testPlan.status === 'open';
 
   const refetchTests = async () => {
     setRefreshing(true);
@@ -143,6 +150,7 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
                     {testPlan.name}
                   </h1>
                   <TestPlanStatusChip status={testPlan.status} testId="test-plan-detail-status" />
+                  {archived && <TestPlanArchivedBadge testId="test-plan-detail-archived-badge" />}
                   {testPlan.goal.length > 0 && (
                     <span
                       data-testid="test-plan-detail-goal"
@@ -184,7 +192,7 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
                     Close plan
                   </Button>
                 )}
-                {canEdit && (
+                {canWrite && (
                   <Button
                     ref={duplicateButtonRef}
                     type="button"
@@ -208,6 +216,16 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
                     <Pencil size={13} />
                     Edit details
                   </Button>
+                )}
+                {canWrite && (archived || !editing) && (
+                  <TestPlanArchiveButton
+                    testPlanId={testPlan.id}
+                    name={testPlan.name}
+                    archived={archived}
+                    showArchivedHref={plansListHref(testPlan.projectSlug, { showArchived: true })}
+                    testId={archived ? 'test-plan-detail-restore-button' : 'test-plan-detail-archive-button'}
+                    variant={archived ? 'primary' : 'ghost'}
+                  />
                 )}
                 {readOnly && (
                   <span data-testid="test-plan-detail-read-only-note" className="text-xs text-fg-3">
@@ -237,7 +255,24 @@ export function TestPlanDetailView({ testPlan, initialTests, progress, progressU
             </CardContent>
           </Card>
 
-          {editing && (
+          {archived && (
+            <div
+              data-testid="test-plan-detail-archived-note"
+              role="status"
+              className="flex items-start gap-3 rounded-3 border border-stroke-2 bg-surface-2 p-3 text-sm text-fg-1"
+            >
+              <Archive size={16} className="mt-px shrink-0 text-fg-3" aria-hidden="true" />
+              <span className="flex flex-col gap-0.5">
+                <b className="font-semibold text-fg-0">{ARCHIVED_PLAN_NOTE}</b>
+                <span className="text-xs text-fg-2" data-testid="test-plan-detail-archived-by">
+                  {`Archived by ${testPlan.archivedByLabel || UNRESOLVED_CREATOR} · `}
+                  <span className="font-mono">{testPlan.archivedAt?.slice(0, 10)}</span>
+                </span>
+              </span>
+            </div>
+          )}
+
+          {editing && canEdit && (
             <TestPlanForm
               mode="edit"
               targetId={testPlan.id}
