@@ -1,6 +1,7 @@
 'use client';
 
 import type { AttachedPlanReadiness } from '@lib/milestones/readiness-view';
+import { TestPlanArchivedBadge } from '@components/test-plans/TestPlanArchivedBadge';
 import { PlanMiniBar } from '@components/test-plans/TestPlanProgress';
 import { TestPlanStatusChip } from '@components/test-plans/TestPlanStatusChip';
 import { Button } from '@components/ui/button';
@@ -135,12 +136,15 @@ export function MilestoneAttachedPlans({ projectId, projectSlug, milestoneId, pl
                     {plans.map(plan => (
                       <tr key={plan.plan_id} data-testid={`milestone-attached-row-${plan.plan_id}`}>
                         <td className="border-t border-stroke-1 px-3 py-1.5">
-                          <Link
-                            href={`/projects/${projectSlug}/plans/${plan.plan_id}`}
-                            className="text-sm font-medium text-fg-0 hover:underline focus-visible:underline"
-                          >
-                            {plan.name}
-                          </Link>
+                          <span className="inline-flex items-center gap-2">
+                            <Link
+                              href={`/projects/${projectSlug}/plans/${plan.plan_id}`}
+                              className={`text-sm font-medium hover:underline focus-visible:underline ${plan.archived_at ? 'text-fg-2' : 'text-fg-0'}`}
+                            >
+                              {plan.name}
+                            </Link>
+                            {plan.archived_at && <TestPlanArchivedBadge testId={`milestone-attached-archived-${plan.plan_id}`} />}
+                          </span>
                         </td>
                         <td className="whitespace-nowrap border-t border-stroke-1 px-3 py-1.5">
                           <TestPlanStatusChip status={plan.status} testId={`milestone-attached-status-${plan.plan_id}`} />
