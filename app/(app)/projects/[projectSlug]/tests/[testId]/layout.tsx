@@ -49,8 +49,8 @@ export default async function TestDetailLayout({ children, params }: LayoutProps
           tab content below, so the whole screen shares one reading column. A
           back link + breadcrumb mirror the ATC detail page chrome (way back to
           the project). */}
-      <div className="flex h-9 flex-shrink-0 items-center border-b border-stroke-1 px-4">
-        <div className="mx-auto flex w-full max-w-[820px] items-center gap-2">
+      <div className="flex min-h-9 flex-shrink-0 items-center border-b border-stroke-1 px-4 py-1 xl:h-9 xl:py-0">
+        <div className="mx-auto flex w-full max-w-[820px] flex-wrap items-center gap-2 xl:flex-nowrap">
           <Link
             href={`/projects/${projectSlug}`}
             data-testid="test-detail-back"
@@ -78,7 +78,7 @@ export default async function TestDetailLayout({ children, params }: LayoutProps
           )}
           {/* BK-227 — member+ on a live Test changes it here; anyone else reads the badge. */}
           <AutomationStatusControl testId={test.id} status={automationStatus} canChange={canChange} />
-          <div data-testid="test-detail-actions" className="ml-auto flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] *:shrink-0">
+          <div data-testid="test-detail-actions" className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 *:shrink-0 xl:flex-nowrap xl:overflow-x-auto xl:[scrollbar-width:none]">
             {canChange && <TestRenameControl test={subject} />}
             {canChange && <TestArchiveButton test={subject} />}
             {canDuplicate && (
