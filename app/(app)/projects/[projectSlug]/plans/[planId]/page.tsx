@@ -57,7 +57,7 @@ async function TestPlanDetailSection({ projectSlug, planId }: { projectSlug: str
   // workspace the cookie currently makes active.
   const { data: row, error } = await supabase
     .from('test_plans')
-    .select('id, project_id, workspace_id, name, description, goal, status, created_by, created_at, verdict, summary, closed_by, closed_at, progress_snapshot')
+    .select('id, project_id, workspace_id, name, description, goal, status, created_by, created_at, verdict, summary, closed_by, closed_at, progress_snapshot, archived_at, archived_by')
     .eq('id', planId)
     .maybeSingle();
   if (error || !row) { notFound(); }
@@ -111,6 +111,7 @@ async function TestPlanDetailSection({ projectSlug, planId }: { projectSlug: str
     ...addedByIds,
     ...(row.created_by ? [row.created_by] : []),
     ...(row.closed_by ? [row.closed_by] : []),
+    ...(row.archived_by ? [row.archived_by] : []),
   ])];
 
   const emailById = new Map<string, string>();
@@ -148,6 +149,8 @@ async function TestPlanDetailSection({ projectSlug, planId }: { projectSlug: str
     summary: row.summary,
     closedByLabel: row.closed_by ? (emailById.get(row.closed_by) ?? '') : '',
     closedAtIso: row.closed_at,
+    archivedAt: row.archived_at,
+    archivedByLabel: row.archived_by ? (emailById.get(row.archived_by) ?? '') : '',
   };
 
   // BK-204 — one RPC per view (ratified fetch-on-view). It runs with the caller's

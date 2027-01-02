@@ -23,6 +23,8 @@ const PLAN: TestPlanDetail = {
   summary: null,
   closedByLabel: '',
   closedAtIso: null,
+  archivedAt: null,
+  archivedByLabel: '',
 };
 const CLOSED: TestPlanDetail = { ...PLAN, status: 'closed', verdict: 'passed', closedByLabel: 'mateo@x.test', closedAtIso: '2026-11-10T12:00:00Z' };
 const MEMBER = { id: 't1', title: 'Checkout happy path', tags: [], archivedAt: null, addedByLabel: 'mateo@x.test' };
@@ -37,6 +39,7 @@ const ITEM: TestPlanListItem = {
   progress: null,
   verdict: null,
   creatorLabel: 'mateo@x.test',
+  archivedAt: null,
 };
 
 function has(html: string, testId: string): boolean {
